@@ -105,6 +105,19 @@ const JOB_COLUMNS = `id, type, key, state, order_id, amount_cents::float8 AS amo
   simulate, attempts, failures, lookups, maybe_paid, next_run_at, payment_id, last_error, created_at,
   updated_at, payment_reference, test`;
 
+// PostgreSQL cannot store a zero character. And a request nested thousands of levels deep
+// would use up the stack of whatever walks through it, so this stops at 20.
+const unfit = (value: unknown, depth = 0): string | null => {
+  if (typeof value === "string") return value.includes("\0") ? "the request contains a zero character" : null;
+  if (typeof value !== "object" || value === null) return null;
+  if (depth === 20) return "the request is nested too deeply";
+  for (const [key, inner] of Object.entries(value)) {
+    const problem = unfit(key) ?? unfit(inner, depth + 1);
+    if (problem) return problem;
+  }
+  return null;
+};
+
 export function createApp(services: Services, options: AppOptions) {
   const { pool, engine, provider, copier, monitor, live } = services;
   const lab = new Lab(engine, provider, live.notify);
@@ -127,9 +140,8 @@ export function createApp(services: Services, options: AppOptions) {
     const from = req.get("Sec-Fetch-Site");
     if (!["GET", "HEAD"].includes(req.method) && from && from !== "same-origin" && from !== "none")
       return void res.status(403).json(failure("other_site", "requests from other sites are not allowed"));
-    // PostgreSQL cannot store this character, so it would only cause an error later.
-    if (/%00/.test(req.originalUrl) || JSON.stringify(req.body ?? null).includes("\\u0000"))
-      return void res.status(400).json(failure("bad_request", "the request contains a zero character"));
+    const problem = unfit(/%00/.test(req.originalUrl) ? "\0" : req.body);
+    if (problem) return void res.status(400).json(failure("bad_request", problem));
     next();
   });
   // No CORS headers are sent, so browsers keep other sites out by default.

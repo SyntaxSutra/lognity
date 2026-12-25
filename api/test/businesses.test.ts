@@ -137,6 +137,14 @@ describe("accounts", () => {
     await admin.post("/api/admin/pause").set("Sec-Fetch-Site", "same-origin").expect(200);
     await admin.get("/api/jobs?q=%00").expect(400);
     await admin.post("/api/businesses").send({ name: "a\u0000b" }).expect(400);
+    await admin.post("/api/businesses").send({ name: [{ "a\u0000b": 1 }] }).expect(400, /zero character/);
+  });
+  it("refuses a request that is nested thousands of levels deep", async () => {
+    const { app } = makeApp();
+    const nested = (levels: number) => request(app).post("/api/auth/login").type("json").send("[".repeat(levels) + "]".repeat(levels));
+    await nested(8000).expect(400, /nested too deeply/);
+    await nested(21).expect(400, /nested too deeply/);
+    expect((await nested(20).expect(400)).text).not.toMatch(/nested/); // refused only for what it says
   });
   it("keeps the audit log as it was written", async () => {
     const { app } = makeApp();
