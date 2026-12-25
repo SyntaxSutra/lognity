@@ -39,6 +39,11 @@ days. Admins can also change roles and remove people. They can make a link for a
 password only for somebody who works nowhere else, because it opens the whole account.
 Nobody can do these things to their own account, so one admin always remains.
 
+An owner who forgot the password gets a link from a command on the server itself
+([how](deploy.md#when-something-is-wrong)). It works once and for one hour, ends all other sessions,
+and leaves a line in the audit log. No page or API does this. Whoever can run commands on the
+server can also read its database, so the command gives them nothing new.
+
 | | API key | Refund link |
 |---|---|---|
 | Send refunds | yes, unless the key is read-only | one, with a fixed order and amount |

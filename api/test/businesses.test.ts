@@ -9,6 +9,7 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { copyOnce, rebuildCopy } from "../src/copier.js";
 import { openapi } from "../src/openapi.js";
+import { ownerLink } from "../src/owner-link.js";
 import { isPublicAddress, post, publicOnly, urlProblem, WebhookSender } from "../src/webhooks.js";
 import { engine, fake, login, makeApp, pool, reset, setUp, tearDown } from "./helpers.js";
 
@@ -62,6 +63,35 @@ describe("accounts", () => {
     expect((await pool.query("SELECT 1 FROM users")).rowCount).toBe(0);
     await register({ setup_code: "the-code-from-setup" }).expect(201);
     await register({ email: "b@example.com", setup_code: "the-code-from-setup" }).expect(403); // it is of no use a second time
+  });
+
+  it("lets the owner back in with a link that works once, for an hour, and for nobody else", async () => {
+    expect(await ownerLink(pool, "https://refunds.example")).toBeNull(); // nobody has an account yet
+    const { app } = makeApp();
+    const old = await login(app);
+    await login(app, "b@example.com", "admin");
+    const first = (await ownerLink(pool, "https://refunds.example"))!;
+    const { email, url } = (await ownerLink(pool, "https://refunds.example"))!;
+    expect(email).toBe("a@example.com");
+    expect(url).toMatch(/^https:\/\/refunds\.example\/reset#[A-Za-z0-9_-]{43}$/);
+    const token = url.split("#")[1]!;
+    const save = (token: string, password = "a brand new one") => request(app).post("/api/auth/reset").send({ token, password });
+    await save(first.url.split("#")[1]!).expect(404); // a newer link replaces it
+    expect((await pool.query("SELECT 1 FROM invites WHERE token_hash = $1", [token])).rowCount).toBe(0); // only its hash is stored
+    expect(Number((await pool.query("SELECT extract(epoch FROM expires_at - now()) AS s FROM invites")).rows[0].s)).toBeLessThanOrEqual(3600);
+
+    await pool.query("UPDATE invites SET expires_at = now() - interval '1 second'");
+    await save(token).expect(404);
+    await pool.query("UPDATE invites SET expires_at = now() + interval '1 minute'");
+    await save(token, "password123").expect(400); // an easy one is refused, and the link still works
+    await save(token).expect(200);
+    await save(token).expect(404); // used up
+    await old.get("/api/me").expect(401); // whoever was logged in before is out
+    const log = (who: string, password: string) => request(app).post("/api/auth/login").send({ email: who, password });
+    await log("a@example.com", "correct horse").expect(401);
+    await log("a@example.com", "a brand new one").expect(200);
+    await log("b@example.com", "correct horse").expect(200); // the other account did not change
+    expect((await pool.query("SELECT email, action, target FROM audit_log WHERE action = 'user.reset'")).rows[0]).toEqual({ email: "command on the server", action: "user.reset", target: "a@example.com" });
   });
 
   it("makes only one admin when many register at the same moment", async () => {

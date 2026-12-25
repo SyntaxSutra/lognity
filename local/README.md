@@ -18,6 +18,10 @@ This folder is made for one computer: the engine and PostgreSQL are in Ubuntu (W
 `~/lognity-build` and `~/onceonly-build/pg`. `api/` and `web/` are built copies. On any
 other computer, use `docker compose up` in the folder above.
 
+Forgot your password? While Lognity runs, this shows a link for a new one:
+
+    powershell -ExecutionPolicy Bypass -File owner-link.ps1
+
 To save your data into the folder `backups`, while Lognity runs:
 
     powershell -ExecutionPolicy Bypass -File backup.ps1

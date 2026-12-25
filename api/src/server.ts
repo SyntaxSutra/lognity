@@ -5,12 +5,29 @@ import { createPool, databaseReady, migrate } from "./db.js";
 import { EngineClient, ProviderClient } from "./engine.js";
 import { LiveUpdates } from "./live.js";
 import { Monitor } from "./monitor.js";
+import { ownerLink } from "./owner-link.js";
 import { loadSamplesWhenReady } from "./samples.js";
 import { masterSecret } from "./secrets.js";
 import { WebhookSender } from "./webhooks.js";
 
 const config = readConfig(process.env);
 const pool = createPool(config.databaseUrl);
+
+const command = process.argv[2];
+if (command) {
+  // A command does its work and ends. It never starts a second server.
+  try {
+    if (command !== "owner-link") throw new Error(`there is no command "${command}". There is: owner-link`);
+    const link = await ownerLink(pool, config.publicUrl);
+    if (!link) throw new Error("there is no account yet. Open the site to make the first one");
+    console.log(`A new password for ${link.email}. The link works once, for one hour. Show it to nobody.\n\n  ${link.url}\n`);
+    process.exit(0);
+  } catch (err) {
+    const { code, message } = err as { code?: string; message: string };
+    console.error(code === "ECONNREFUSED" ? "The database does not answer. Start Lognity first." : `That did not work: ${message}`);
+    process.exit(1);
+  }
+}
 await databaseReady(pool);
 await migrate(pool);
 const master = await masterSecret(pool, config.secret);

@@ -116,7 +116,7 @@ export function Login() {
   return (
     <Frame title="Log in">
       <AccountForm askEmail newPassword={false} action="Log in" send={({ email, password }) => post("/auth/login", { email, password })} />
-      <p className="mt-6 text-sm text-muted">No account, or lost your password? Ask an admin for a link.</p>
+      <p className="mt-6 text-sm text-muted">No account, or lost your password? Ask an admin for a link. The owner makes one on the computer where Lognity runs.</p>
     </Frame>
   );
 }
