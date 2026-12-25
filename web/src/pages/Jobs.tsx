@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Plus, SearchX } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { JobRows } from "../components/JobTable";
 import { JobDialog } from "../components/JobDialog";
@@ -11,6 +11,15 @@ import { GROUPS, KINDS, TYPES } from "../lib/plain";
 
 const states = (ids: string[]) => GROUPS.filter((g) => ids.includes(g.id)).flatMap((g) => g.states).join(",");
 const STATUSES = [...GROUPS.map((g) => [g.states.join(","), g.label]), [states(["waiting", "processing"]), "Waiting or processing"]];
+
+// Keeps the letters itself. The address follows a moment later, and a box that
+// waited for it would lose what somebody types quickly.
+function Search({ value, onChange }: { value: string; onChange: (words: string) => void }) {
+  const [words, setWords] = useState(value);
+  // Changed from outside, such as by "Show all jobs". The address itself is always up to date.
+  useEffect(() => setWords(currentParams().get("q") ?? ""), [value]);
+  return <input type="search" aria-label="Search jobs" placeholder="Order or payment ID" className={`${inputClass} sm:max-w-72`} value={words} onChange={(e) => { setWords(e.target.value); onChange(e.target.value); }} />;
+}
 
 export function Jobs() {
   // The filters live in the address, so a filtered list can be shared.
@@ -57,7 +66,7 @@ export function Jobs() {
         <Button tone="primary" icon={Plus} disabled={!canSend} title={canSend ? undefined : "Needs the operator role"} onClick={() => setAdding(true)}>New job</Button>
       </PageTitle>
       <div className="mb-5 flex flex-wrap gap-3">
-        <input type="search" aria-label="Search jobs" placeholder="Order or payment ID" className={`${inputClass} sm:max-w-72`} value={get("q")} onChange={(e) => set({ q: e.target.value })} />
+        <Search value={get("q")} onChange={(q) => set({ q })} />
         <select aria-label="Status" className={`${inputClass} w-auto!`} value={get("state")} onChange={(e) => set({ state: e.target.value })}>
           <option value="">Any status</option>
           {STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}

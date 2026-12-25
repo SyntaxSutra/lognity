@@ -77,6 +77,18 @@ test("finds a refund by order, payment, status and dates", async ({ page }) => {
   await expect(row(page, mine)).toBeVisible();
 });
 
+test("the search keeps every letter that is typed quickly, and Show all jobs empties it", async ({ page }) => {
+  await page.goto("/app/jobs");
+  await search(page).pressSequentially("no-such-order-12345", { delay: 20 });
+  await expect(page.getByText("No jobs match")).toBeVisible();
+  await expect(page).toHaveURL(/q=no-such-order-12345$/);
+  await expect(search(page)).toHaveValue("no-such-order-12345");
+  await page.getByRole("button", { name: "Show all jobs" }).click();
+  await expect(search(page)).toHaveValue("");
+  await page.goto("/app/jobs?q=from-a-link");
+  await expect(search(page)).toHaveValue("from-a-link");
+});
+
 test("a job that was closed stays closed when a filter changes in the same moment", async ({ page }) => {
   await send(page, unique("QUICK"));
   await page.evaluate(() => {
