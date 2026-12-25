@@ -1,11 +1,11 @@
-import { Ban, Check, CircleCheck, CircleX, FlaskConical, Landmark, MousePointerClick, NotebookPen, PlugZap, Play, Search, Store, Unplug, Undo2, type LucideIcon } from "lucide-react";
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { CircleCheck, CircleX, FlaskConical, MousePointerClick, Play, PlugZap, Unplug, type LucideIcon } from "lucide-react";
+import { useRef, useState, type ComponentProps } from "react";
 import { Link } from "react-router";
 import { api, type LabRun } from "../lib/api";
 import { duration } from "../lib/format";
 import { useAction, useCan, useGet, useOpenJob, useStatus } from "../lib/hooks";
 import { demoResult } from "../lib/plain";
-import type { Route3d, RouteState } from "../lib/route3d";
+import { Route, STEPS, usePaced } from "./Route";
 import { Button, Confirm } from "./ui";
 
 const TESTS: { id: string; title: string; note: string; icon: LucideIcon }[] = [
@@ -20,19 +20,6 @@ const TestButton = ({ test: t, ...props }: { test: (typeof TESTS)[number] } & Co
     <span><span className="block font-medium">{t.title}</span><span className="block text-sm text-soft">{t.note}</span></span>
   </button>
 );
-type Code = LabRun["steps"][number]["code"];
-// What each step means, and which of the three places it happens in.
-const STEPS: Record<Code, { text: string; icon: LucideIcon; at: 0 | 1 | 2; bad?: boolean }> = {
-  sent: { text: "Your shop asks for a refund of ₹499", icon: Store, at: 0 },
-  saved: { text: "Lognity writes it down before it does anything else", icon: NotebookPen, at: 1 },
-  no_answer: { text: "Your shop gets no answer", icon: Ban, at: 0, bad: true },
-  crash: { text: "The server stops, right after the money was sent", icon: PlugZap, at: 1, bad: true },
-  recovered: { text: "The server is back and reads what it had written down", icon: Undo2, at: 1 },
-  again: { text: "The same request arrives again. Lognity knows it and makes nothing new", icon: MousePointerClick, at: 1 },
-  trouble: { text: "The money is sent, but the reply gets lost", icon: Unplug, at: 2, bad: true },
-  checked: { text: "Lognity asks the simulator if it already paid", icon: Search, at: 2 },
-  result: { text: "The customer has the money", icon: Check, at: 2 },
-};
 const PACE_MS = 1100; // the real thing is too fast to follow
 
 // Once there is real work on Home, the demo waits behind one line.
@@ -52,28 +39,18 @@ function Stage() {
   const status = useStatus();
   const [, openJob] = useOpenJob();
   const [mine, setMine] = useState(0); // the start time of the run that this page started
-  const [shown, setShown] = useState(0);
   const panel = useRef<HTMLDivElement>(null);
   const latest = useGet<{ run: LabRun | null }>("/lab").data?.run;
   const run = latest && latest.startedAt === mine ? latest : null;
   const start = useAction(async (scenario: string) => {
     const { run } = await api<{ run: LabRun }>("/lab", { method: "POST", body: { scenario } });
-    setShown(1);
     setMine(run.startedAt);
     // On a phone the steps are below the buttons.
     if (window.innerWidth < 1024) panel.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   });
-  const more = !!run && shown < run.steps.length;
-  useEffect(() => {
-    if (!more) return;
-    const timer = setTimeout(() => setShown((n) => n + 1), PACE_MS);
-    return () => clearTimeout(timer);
-  }, [more, shown]);
-
-  const ended = !!run && run.finished && !more;
+  const { steps, ended, more } = usePaced(run, PACE_MS);
   const busy = start.isPending || (mine > 0 && !ended);
   const off = !canRun || busy || !status?.engine.up || status.paused;
-  const steps = run?.steps.slice(0, shown) ?? [];
   const now = steps.at(-1);
   const why = !canRun ? "Your account can look but not send refunds. Ask an admin for the operator role." : status?.paused ? "Lognity is paused. The owner of this server can resume it in Settings." : "";
 
@@ -116,7 +93,7 @@ function Stage() {
           </ol>
           {!mine && <p className="mt-6 text-center text-soft">The steps appear here.</p>}
           {busy && !more && <p className="mt-4 animate-pulse text-sm text-soft">{now?.code === "crash" ? "Waiting for the server to come back" : "Working on it"}</p>}
-          {ended && (
+          {run && ended && (
             <div role="status" className={`anim-rise mt-6 rounded-md border p-4 ${run.passed ? "border-ok/50 bg-ok/10" : "border-bad/50 bg-bad/10"}`}>
               <h3 className={`flex items-center gap-2 font-semibold ${run.passed ? "text-ok-ink" : "text-bad-ink"}`}>{run.passed ? <CircleCheck className="size-5" aria-hidden /> : <CircleX className="size-5" aria-hidden />} What happened?</h3>
               <p className="mt-1.5">{demoResult(run)}</p>
@@ -127,53 +104,5 @@ function Stage() {
         </div>
       </div>
     </section>
-  );
-}
-
-const PLACES: [string, LucideIcon][] = [["Your shop", Store], ["Lognity", NotebookPen], ["Simulator", Landmark]];
-// The way of the refund in 3D, or with flat icons until that is loaded and where it cannot run.
-function Route({ at, bad, done }: RouteState) {
-  const host = useRef<HTMLDivElement>(null);
-  const route = useRef<Route3d | null>(null);
-  const [solid, setSolid] = useState(false);
-  useEffect(() => {
-    let gone = false;
-    const close = () => {
-      route.current?.dispose();
-      route.current = null;
-    };
-    import("../lib/route3d")
-      .then(({ openRoute }) => {
-        if (gone) return;
-        route.current = openRoute(host.current!, () => {
-          close();
-          setSolid(false);
-        });
-        setSolid(true);
-      })
-      .catch(() => undefined);
-    return () => {
-      gone = true;
-      close();
-    };
-  }, []);
-  useEffect(() => route.current?.show({ at, bad, done }), [at, bad, done, solid]);
-  return (
-    <div className="relative" aria-hidden data-3d={solid ? "ready" : "flat"}>
-      <div ref={host} className={`relative h-44 sm:h-52 ${solid ? "anim-fade" : "-mb-44 opacity-0 sm:-mb-52"}`} />
-      <div className="relative grid grid-cols-3">
-        {!solid && <span className="absolute top-6 right-[16.7%] left-[16.7%] h-0.5 bg-line" />}
-        {!solid && <span className={`absolute top-6 left-[16.7%] h-0.5 transition-[width] duration-700 ${bad ? "bg-bad" : "bg-ok"}`} style={{ width: `${(done ? 2 : (at ?? 0)) * 33.3}%` }} />}
-        {PLACES.map(([name, Icon], i) => {
-          const on = done || i === at;
-          return (
-            <span key={name} className="relative flex flex-col items-center gap-2 text-center text-sm">
-              {!solid && <span className={`grid size-12 place-items-center rounded-full border-2 bg-card transition-all duration-500 ${on ? (bad ? "scale-110 border-bad text-bad-ink" : "scale-110 border-ok text-ok-ink") : "border-line text-muted"}`}><Icon className="size-5" /></span>}
-              <span className={on ? "font-semibold" : "text-soft"}>{name}</span>
-            </span>
-          );
-        })}
-      </div>
-    </div>
   );
 }

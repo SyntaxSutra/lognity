@@ -146,6 +146,46 @@ summary {
     animation-range: entry 0% entry 35%;
   }
 }
+/* A page settles into place. Opacity only from a little, so nothing flashes. */
+@keyframes settle {
+  from {
+    opacity: 0.2;
+    transform: translateY(10px);
+  }
+}
+.page {
+  animation: settle 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes sprout {
+  from {
+    transform: scaleY(0);
+  }
+}
+.anim-sprout {
+  animation: sprout 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
+  transform-origin: bottom;
+}
+@keyframes pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.25);
+  }
+}
+.anim-pop {
+  animation: pop 0.35s ease-out;
+}
+/* A line that was not there a moment ago. */
+@keyframes arrived {
+  from {
+    background: color-mix(in srgb, var(--color-ok) 26%, transparent);
+  }
+}
+.anim-new {
+  animation: arrived 2.4s ease-out;
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

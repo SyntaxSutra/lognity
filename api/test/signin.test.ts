@@ -156,6 +156,16 @@ it("refuses a way back that this browser did not start, that was used, or that i
   expect(await comeBack(mine, wrong)).toBe("/login?problem=expired&with=github");
 });
 
+it("limits how many trips start, but not the way back", async () => {
+  const app = open({ loginLimit: 3 });
+  await login(app, "owner@example.com"); // one
+  const agent = request.agent(app);
+  const link = await leave(agent);
+  await leave(request.agent(app));
+  await agent.post("/api/auth/with/google/start").send({}).expect(429);
+  expect(await comeBack(agent, link)).toBe("/app");
+});
+
 it("says so when the person cancels, and when the provider does not accept the code", async () => {
   const app = open();
   await login(app, "owner@example.com");

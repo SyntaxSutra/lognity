@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import type { Job } from "../lib/api";
 import { clock, day, money } from "../lib/format";
 import { useOpenJob } from "../lib/hooks";
@@ -8,6 +9,10 @@ import { StateBadge, Td, TestBadge } from "./ui";
 // only while the lines are in order of time.
 export function JobRows({ jobs, byDay = true }: { jobs: Job[]; byDay?: boolean }) {
   const [, open] = useOpenJob();
+  const known = useRef(new Set<string>());
+  const [first] = useState(() => Date.now()); // what was here before the page is not news
+  const fresh = (j: Job) => !known.current.has(j.id) && new Date(j.created_at).getTime() > first - 3000;
+  useEffect(() => { for (const j of jobs) if (new Date(j.created_at).getTime() < Date.now() - 2500) known.current.add(j.id); });
   return (
     <tbody>
       {jobs.map((j, i) => {
@@ -16,7 +21,7 @@ export function JobRows({ jobs, byDay = true }: { jobs: Job[]; byDay?: boolean }
         const trouble = j.state === "DEAD" ? problem(j) : null;
         const advice = trouble && <><span className="block">{trouble.what}</span><span className="block text-ink"><b className="font-semibold">Next:</b> {trouble.next}</span></>;
         return (
-          <tr key={j.id} onClick={() => open(j.id)} className="cursor-pointer border-t border-line align-baseline hover:bg-raised/60">
+          <tr key={j.id} onClick={() => open(j.id)} className={`${fresh(j) ? "anim-new " : ""}cursor-pointer border-t border-line align-baseline transition-colors hover:bg-raised/60`}>
             <Td className="w-px whitespace-nowrap tabular-nums max-sm:hidden"><span className={same ? "sr-only" : "font-medium"}>{date}</span></Td>
             <Td className="w-px whitespace-nowrap text-muted tabular-nums max-sm:hidden">{clock(j.created_at).slice(0, 5)}</Td>
             <Td className="max-sm:pl-0! sm:min-w-44">

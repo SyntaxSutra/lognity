@@ -26,7 +26,7 @@ export function Button({
       type="button"
       {...props}
       disabled={disabled || busy}
-      className={`inline-flex h-9 items-center justify-center gap-2 rounded-md px-3.5 text-sm font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${TONES[tone]} ${className}`}
+      className={`inline-flex h-9 items-center justify-center gap-2 rounded-md px-3.5 text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,filter,transform] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 ${TONES[tone]} ${className}`}
     >
       {busy ? <Loader className="size-4 animate-spin" /> : Icon && <Icon className="size-4" aria-hidden />}
       {children}
@@ -92,7 +92,7 @@ export function StateBadge({ state }: { state: JobState }) {
   const { label, icon: Icon, className } = LOOK[state];
   return (
     <span className={`inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap ${className}`}>
-      <Icon className={`size-3.5 ${Icon === Loader ? "animate-spin" : ""}`} aria-hidden />
+      <Icon key={state} className={`size-3.5 ${Icon === Loader ? "animate-spin" : "anim-pop"}`} aria-hidden />
       {label}
     </span>
   );
@@ -127,8 +127,8 @@ export const Empty = ({ icon: Icon, title, children }: { icon: LucideIcon; title
 
 // Counts up to a new value. The real number is there at once for screen readers.
 export function Counter({ value, format = whole }: { value: number; format?: (n: number) => string }) {
-  const [shown, setShown] = useState(value);
-  const last = useRef(value);
+  const [shown, setShown] = useState(0);
+  const last = useRef(0);
   const still = useReducedMotion();
   useEffect(() => {
     const from = last.current;

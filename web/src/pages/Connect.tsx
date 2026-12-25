@@ -34,7 +34,7 @@ export function Connect() {
 function Step({ n, title, done, children }: { n: number; title: string; done: boolean; children: ReactNode }) {
   return (
     <li className="grid gap-x-5 gap-y-3 rounded-md border border-line bg-card p-5 sm:grid-cols-[2.25rem_minmax(0,1fr)] sm:p-7">
-      <span className={`display grid size-9 place-items-center rounded-full font-bold ${done ? "bg-ok text-white" : "border-2 border-ink"}`} aria-hidden>{done ? <Check className="size-5" /> : n}</span>
+      <span className={`display grid size-9 place-items-center rounded-full font-bold transition-colors duration-500 ${done ? "bg-ok text-white" : "border-2 border-ink"}`} aria-hidden>{done ? <Check className="anim-pop size-5" /> : n}</span>
       <div className="min-w-0"><h2 className="mb-3 text-xl font-bold tracking-tight sm:mt-1">{title}{done && <span className="sr-only"> (done)</span>}</h2>{children}</div>
     </li>
   );
@@ -48,7 +48,7 @@ function Steps({ data }: { data: Data }) {
     .then((r) => { knownKey = r.key; setKey(r.key); }));
   const keys = data.keys.filter((k) => !k.revoked_at);
   return (
-    <ol className="space-y-4">
+    <ol className="stagger space-y-4">
       <Step n={1} title="Copy your key" done={keys.length > 0}>
         {key ? (
           <>

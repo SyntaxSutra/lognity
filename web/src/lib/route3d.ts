@@ -1,14 +1,17 @@
 // The demo's three places as small models, and a coin that goes where the
 // refund really is. The names stay normal text below the picture.
-import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial, OrthographicCamera, type BufferGeometry } from "three";
+import { ConeGeometry, CylinderGeometry, Group, OrthographicCamera, type Color } from "three";
+import { box, light, makeCoin, PAPER, PINE, part, RED, type Part } from "./three-parts";
 import { openStage } from "./three-stage";
 
 export interface RouteState { at: 0 | 1 | 2 | null; bad: boolean; done: boolean }
-export interface Route3d { show(state: RouteState): void; dispose(): void }
+export interface Route3d {
+  show(state: RouteState): void;
+  burst(count: number, pays: boolean): void; // many requests at once, of which one may go through
+  dispose(): void;
+}
 
 const WIDTH = 6; // each place gets 2, like the three columns of text
-const PINE = "#1d6549";
-const PAPER = "#f6f4ee";
 
 export function openRoute(host: HTMLElement, onLost: () => void): Route3d {
   const camera = new OrthographicCamera(-WIDTH / 2, WIDTH / 2, 1, -1, 0.1, 30);
@@ -23,24 +26,7 @@ export function openRoute(host: HTMLElement, onLost: () => void): Route3d {
     frame,
   });
   const { scene, pointer, still } = stage;
-  scene.add(new HemisphereLight("#fffaf0", "#5d6b60", 1.7));
-  const sun = new DirectionalLight("#fff4dc", 2.8);
-  sun.position.set(-3, 6, 4);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 3, bottom: -3, near: 1, far: 14 });
-  sun.shadow.normalBias = 0.02;
-  scene.add(sun);
-
-  const part = (to: Group, geometry: BufferGeometry, color: string, x: number, y: number, z = 0) => {
-    const mesh = new Mesh(geometry, new MeshStandardMaterial({ color, roughness: 0.7 }));
-    mesh.position.set(x, y, z);
-    mesh.castShadow = mesh.receiveShadow = true;
-    mesh.userData.color = new Color(color);
-    to.add(mesh);
-    return mesh;
-  };
-  const box = (w: number, h: number, d: number) => new BoxGeometry(w, h, d);
+  light(scene);
   const places = [-2, 0, 2].map((x) => {
     const place = new Group();
     place.position.x = x;
@@ -70,14 +56,18 @@ export function openRoute(host: HTMLElement, onLost: () => void): Route3d {
   roof.scale.z = 0.58;
 
   // The road between them, in dashes.
-  const dashes = [-1, 1].flatMap((x) => [-0.18, 0, 0.18].map((d) => part(scene as unknown as Group, box(0.1, 0.03, 0.06), PINE, x + d, -0.05)));
+  const dashes = [-1, 1].flatMap((x) => [-0.18, 0, 0.18].map((d) => part(scene, box(0.1, 0.03, 0.06), PINE, x + d, -0.05)));
 
-  const coin = new Group();
-  part(coin, new CylinderGeometry(0.19, 0.19, 0.05, 48).rotateX(Math.PI / 2), PAPER, 0, 0);
-  part(coin, new CylinderGeometry(0.14, 0.14, 0.062, 48).rotateX(Math.PI / 2), PINE, 0, 0);
+  const coin = makeCoin();
   scene.add(coin);
+  // A few more for burst(), waiting out of sight.
+  const flock = Array.from({ length: 10 }, () => {
+    const one = makeCoin(0.72);
+    one.visible = false;
+    scene.add(one);
+    return { one, leaves: 0, pays: false };
+  });
 
-  const RED = new Color("#c23a30");
   const HEIGHT: [number, number, number] = [1.0, 0.85, 1.22];
   let state: RouteState = { at: null, bad: false, done: false };
   const from = { x: -2, y: HEIGHT[0] };
@@ -87,6 +77,7 @@ export function openRoute(host: HTMLElement, onLost: () => void): Route3d {
   let fallen = 0;
   let size = 0;
   let sway = 0;
+  let hits = 0; // how much the log is shaking from what arrives
   const goal = () => (state.done ? 2 : (state.at ?? 0));
 
   function frame(seconds: number, step: number) {
@@ -103,7 +94,7 @@ export function openRoute(host: HTMLElement, onLost: () => void): Route3d {
       const wanted = here ? 1.1 : 1;
       place.scale.setScalar(ease(place.scale.x, wanted, 8));
       const blush = state.bad && state.at === i ? red : 0;
-      for (const { material, userData } of place.children as Mesh<BufferGeometry, MeshStandardMaterial>[]) material.color.copy(userData.color as Color).lerp(RED, blush * 0.6);
+      for (const { material, userData } of place.children as Part[]) material.color.copy(userData.color as Color).lerp(RED, blush * 0.6);
     });
     // The sheets of the log sink when the server stops, and come back in order.
     sheets.forEach((s, i) => {
@@ -126,6 +117,33 @@ export function openRoute(host: HTMLElement, onLost: () => void): Route3d {
     coin.rotation.y = still ? 0.3 : 0.5 * Math.sin(seconds * 1.5) + (1 - smooth) * 6.3;
     size = ease(size, state.at === null && !state.done ? 0 : 1, 8);
     coin.scale.setScalar(Math.max(0.001, size));
+
+    hits *= Math.exp(-6 * step);
+    log.position.y = -0.05 * hits;
+    flock.forEach((f, i) => {
+      if (!f.one.visible) return;
+      const t = seconds - f.leaves;
+      if (t < 0) return void f.one.scale.setScalar(0.001);
+      const lane = (i % 5) * 0.13 - 0.26;
+      const arrive = Math.min(1, t / 0.75);
+      if (arrive < 1) {
+        f.one.position.set(-2 + 2 * arrive, HEIGHT[0] + (HEIGHT[1] - HEIGHT[0]) * arrive + Math.sin(Math.PI * arrive) * (0.14 + (i % 3) * 0.09), 0.1 + lane * Math.sin(Math.PI * arrive));
+        f.one.scale.setScalar(Math.min(1, t * 8));
+      } else if (f.pays) {
+        const on = Math.min(1, Math.max(0, t - 1) / 0.8);
+        f.one.position.set(2 * on, HEIGHT[1] + (HEIGHT[2] - HEIGHT[1]) * on + Math.sin(Math.PI * on) * 0.4, 0.1);
+        if (t > 3.2) f.one.scale.setScalar(Math.max(0.001, 1 - (t - 3.2) * 3));
+        if (t > 3.6) f.one.visible = false;
+      } else {
+        // The log knows this one already: it sinks in and is gone.
+        if (t - step < 0.75) hits = Math.min(1.4, hits + 0.5);
+        const gone = Math.min(1, (t - 0.75) / 0.35);
+        f.one.position.set(0, HEIGHT[1] - gone * 0.5, 0.1);
+        f.one.scale.setScalar(Math.max(0.001, 1 - gone));
+        if (gone >= 1) f.one.visible = false;
+      }
+      f.one.rotation.y = seconds * 4 + i;
+    });
   }
 
   return {
@@ -135,6 +153,15 @@ export function openRoute(host: HTMLElement, onLost: () => void): Route3d {
       from.y = next.at === null ? HEIGHT[0] : coin.position.y;
       left = now;
       state = next;
+      stage.redraw();
+    },
+    burst(count, pays) {
+      if (still) return;
+      flock.forEach((f, i) => {
+        f.one.visible = i < count;
+        f.leaves = now + i * 0.07;
+        f.pays = pays && i === 0;
+      });
       stage.redraw();
     },
     dispose: stage.dispose,

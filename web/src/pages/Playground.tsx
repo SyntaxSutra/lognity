@@ -1,7 +1,8 @@
 import { Copy, CopyPlus, Pencil, RotateCcw, Send, Sparkles } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Button, Card, CardTitle, Empty, Field, inputClass, Mono, PageTitle } from "../components/ui";
+import { useRef, useState } from "react";
+import { Route, type RouteHandle } from "../components/Route";
+import { Button, Card, CardTitle, Counter, Empty, Field, inputClass, Mono, PageTitle } from "../components/ui";
 import { businessHeader, ApiError, newKey, type Payment } from "../lib/api";
 import { money, parseAmount, shortKey } from "../lib/format";
 import { useCan, useGet } from "../lib/hooks";
@@ -28,6 +29,10 @@ async function sendOnce(key: string, amount_cents: number): Promise<Omit<Reply, 
   }
 }
 
+const Figure = ({ n, text, good = false }: { n: number; text: string; good?: boolean }) => (
+  <span><span className={`display block text-4xl font-medium tabular-nums ${good ? "text-ok-ink" : ""}`}><Counter value={n} /></span>{" "}<span className="text-sm text-soft">{text}</span></span>
+);
+
 export function Playground() {
   const canSend = useCan("operator");
   const client = useQueryClient();
@@ -35,12 +40,16 @@ export function Playground() {
   const [amount, setAmount] = useState("250.00");
   const [replies, setReplies] = useState<Reply[]>([]);
   const [busy, setBusy] = useState(false);
+  const route = useRef<RouteHandle>(null);
   const cents = parseAmount(amount);
   const ledger = useGet<{ payments: Payment[] }>(replies.length ? `/ledger?q=${encodeURIComponent(key)}` : null).data?.payments ?? [];
 
   const send = async (amounts: number[]) => {
     setBusy(true);
     const got = await Promise.all(amounts.map((a) => sendOnce(key, a)));
+    // Only what the server really answered: a coin flies on if it said "created".
+    const answered = got.filter((r) => r.status);
+    route.current?.burst(answered.length, answered.some((r) => r.status === 201));
     setReplies((old) => [...got.map((r, i) => ({ ...r, n: old.length + i + 1 })).reverse(), ...old]);
     setBusy(false);
     void client.invalidateQueries();
@@ -77,10 +86,12 @@ export function Playground() {
 
         <div className="min-w-0 space-y-6">
           <Card>
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 p-5 text-center">
-              <div><p className="text-4xl font-semibold tabular-nums">{replies.length}</p><p className="text-sm text-muted">request{replies.length === 1 ? "" : "s"} sent</p></div>
-              <svg viewBox="0 0 90 40" className="w-20" aria-hidden><path d="M4 6C44 6 44 20 74 20M4 20H74M4 34C44 34 44 20 74 20" fill="none" stroke="var(--color-accent)" strokeWidth="2" /><path d="M72 14l12 6-12 6z" fill="var(--color-accent)" /></svg>
-              <div><p className="text-4xl font-semibold text-ok-ink tabular-nums">{ledger.length}</p><p className="text-sm text-muted">payment{ledger.length === 1 ? "" : "s"} in the provider's ledger</p></div>
+            <div className="p-5">
+              <Route ref={route} at={null} bad={false} done={false} notes={[
+                <Figure key="a" n={replies.length} text={`request${replies.length === 1 ? "" : "s"} sent`} />,
+                <span key="b" className="self-center text-sm text-soft">Lognity knows the key</span>,
+                <Figure key="c" n={ledger.length} text={`payment${ledger.length === 1 ? "" : "s"} in the simulator's record`} good />,
+              ]} />
             </div>
             {ledger.map((p) => (
               <p key={p.payment_id} className="border-t border-line px-5 py-3 text-sm text-soft"><Mono className="text-ink">{p.payment_id}</Mono> for {money(p.amount_cents, p.currency)}, key <Mono className="break-all">{shortKey(p.key)}</Mono></p>
@@ -91,7 +102,7 @@ export function Playground() {
             {replies.length === 0 ? <Empty icon={Sparkles} title="Send the first request">Then send it again and compare the two answers.</Empty> : (
               <ul className="max-h-96 overflow-y-auto pb-2">
                 {replies.map((r) => (
-                  <li key={r.n} className="anim-fade flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line px-5 py-2.5 text-sm">
+                  <li key={r.n} className="anim-rise flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line px-5 py-2.5 text-sm">
                     <span className="w-6 text-muted tabular-nums">{r.n}</span>
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${LOOKS[r.label]}`}>{r.status || "–"} {r.label}</span>
                     <span className="min-w-0 flex-1 break-words text-soft">{r.text}</span>

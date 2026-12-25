@@ -61,7 +61,7 @@ export function Replay({ onPhase }: { onPhase?: (phase: Phase) => void }) {
         ) : (
           <span className="flex gap-2">
             <button type="button" disabled={!moving} onClick={() => play(CALM, 200, 0)} className="h-10 rounded-md px-3 text-sm font-semibold text-soft hover:bg-raised disabled:opacity-40">Let it finish</button>
-            <button type="button" disabled={!moving} onClick={() => { setCut(true); play(CRASH, 100, 1300); }} className="flex h-10 items-center gap-2 rounded-md bg-bad px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-40"><Plug className="size-4" aria-hidden />Pull the plug</button>
+            <button type="button" disabled={!moving} onClick={() => { setCut(true); play(CRASH, 100, 1300); }} className="flex h-10 items-center gap-2 rounded-md bg-[#b3261e] px-4 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-40"><Plug className="size-4" aria-hidden />Pull the plug</button>
           </span>
         )}
       </div>

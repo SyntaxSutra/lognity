@@ -1,11 +1,16 @@
 import { CircleCheck, CircleX, FlaskConical, Play, Zap } from "lucide-react";
 import { useReducedMotion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Route, STEPS, usePaced } from "../components/Route";
 import { Button, Card, CardTitle, Empty, Mono, PageTitle } from "../components/ui";
 import { api, type LabRun } from "../lib/api";
 import { clock, money } from "../lib/format";
 import { useAction, useCan, useGet, useMe, useOpenJob, useStatus } from "../lib/hooks";
 import { EXPERIMENTS } from "../lib/plain";
+import type { Track3d } from "../lib/track3d";
+import { usePicture } from "../lib/use-picture";
+
+const PACE_MS = 650; // the times beside the steps are the real ones
 
 const STAGES = ["Request", "Write", "Sync to disk", "Pay", "Record", "Done"];
 // `at` is the place on the line above: 1.5 is between Write and Sync.
@@ -29,7 +34,16 @@ export function Lab() {
   const run = useGet<{ run: LabRun | null }>("/lab").data?.run ?? null;
   const scenario = SCENARIOS.find((s) => s.id === picked)!;
   const running = !!run && !run.finished;
-  const start = useAction(() => api("/lab", { method: "POST", body: { scenario: picked } }));
+  // Runs that were over before this page opened are shown at once.
+  const [opened] = useState(() => Date.now());
+  const [mine, setMine] = useState(0);
+  const watched = !!run && (run.startedAt === mine || run.startedAt > opened);
+  const result = useRef<HTMLDivElement>(null);
+  const start = useAction(async () => {
+    const { run } = await api<{ run: LabRun }>("/lab", { method: "POST", body: { scenario: picked } });
+    setMine(run.startedAt);
+    if (window.innerWidth < 1280) result.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  });
 
   return (
     <>
@@ -48,14 +62,14 @@ export function Lab() {
               ))}
             </div>
           </fieldset>
-          <CrashPoint at={scenario.at} />
-          <p className="mb-5 min-h-10 text-sm text-soft">{scenario.text}</p>
+          <CrashPoint at={scenario.at} off={running} onPick={(at) => setPicked((now) => nearest(at, now))} />
+          <p key={scenario.id} className="anim-rise mb-5 min-h-10 text-sm text-soft">{scenario.text}</p>
           <Button tone="primary" icon={Play} busy={running || start.isPending} disabled={!demoMode || !canRun || !status?.engine.up || status.paused} onClick={() => start.mutate()} className="w-full">
             {running ? "Experiment running" : "Run experiment"}
           </Button>
           {status?.paused && <p className="mt-2 text-sm text-warn-ink">Resume the engine in Settings first.</p>}
         </Card>
-        <Result run={run} />
+        <div ref={result} className="min-w-0 scroll-mt-20"><Result run={run} watched={watched} /></div>
       </div>
       <p className="mt-6 max-w-[75ch] text-sm text-muted">
         What this does not prove: ending a process is not the same as losing power, because the operating system keeps unsynced data. “Power cut” imitates
@@ -65,11 +79,38 @@ export function Lab() {
   );
 }
 
-function CrashPoint({ at }: { at: number }) {
+const nearest = (at: number, now: string) => {
+  const gap = Math.min(...SCENARIOS.map((s) => Math.abs(s.at - at)));
+  // Two of them can fail at the same place. A second click takes the other one.
+  const here = SCENARIOS.filter((s) => Math.abs(s.at - at) <= gap + 0.001);
+  return here[(here.findIndex((s) => s.id === now) + 1) % here.length]!.id;
+};
+
+// In 3D, and clickable. The list above does the same for the keyboard and screen readers.
+function CrashPoint({ at, off, onPick }: { at: number; off: boolean; onPick: (at: number) => void }) {
+  const pick = useRef(onPick);
+  pick.current = (x) => !off && onPick(x);
+  const { host, picture, solid } = usePicture<Track3d>((h, lost) => import("../lib/track3d").then((m) => m.openTrack(h, lost, (x) => pick.current(x))));
+  useEffect(() => picture.current?.strike(at), [at, solid]);
+  return (
+    <div data-3d={solid ? "ready" : "flat"} className="my-4">
+      {!solid && <FlatPoint at={at} />}
+      <div ref={host} aria-hidden className={`relative h-32 sm:h-40 ${solid ? "anim-fade" : "-mb-32 opacity-0 sm:-mb-40"}`} />
+      {solid && (
+        <div aria-hidden className="grid grid-cols-6 text-center text-xs leading-tight sm:text-[13px]">
+          {STAGES.map((s, i) => <span key={s} className={`transition-colors ${i < at ? "text-ink" : "text-muted"}`}>{s}</span>)}
+        </div>
+      )}
+      {solid && <p aria-hidden className="mt-2 text-center text-xs text-muted">{off ? "Running this one now" : "Click the track to choose another moment"}</p>}
+    </div>
+  );
+}
+
+function FlatPoint({ at }: { at: number }) {
   const still = useReducedMotion();
   const x = (i: number) => 34 + i * 86.4;
   return (
-    <svg viewBox="0 0 500 92" className="my-4 w-full" role="img" aria-label={`Failure point on the way from request to done`}>
+    <svg viewBox="0 0 500 92" className="w-full" role="img" aria-label={`Failure point on the way from request to done`}>
       <line x1={x(0)} x2={x(5)} y1="38" y2="38" stroke="var(--color-line)" strokeWidth="2" />
       <line x1={x(0)} x2={x(at)} y1="38" y2="38" stroke="var(--color-accent)" strokeWidth="3" />
       {STAGES.map((s, i) => (
@@ -96,27 +137,31 @@ const WHO: Record<LabRun["steps"][number]["who"], [string, string]> = {
   result: ["Result", "bg-ok"],
 };
 
-function Result({ run }: { run: LabRun | null }) {
+function Result({ run, watched }: { run: LabRun | null; watched: boolean }) {
   const [, openJob] = useOpenJob();
+  const { steps, ended } = usePaced(run, PACE_MS, watched);
   if (!run)
     return (
-      <Card className="grid place-items-center">
+      <Card className="h-full p-5">
+        <Route at={null} bad={false} done={false} />
         <Empty icon={FlaskConical} title="No experiment yet">Run one, and every step appears here as it happens.</Empty>
       </Card>
     );
+  const now = steps.at(-1) && STEPS[steps.at(-1)!.code];
   const Icon = run.passed ? CircleCheck : CircleX;
   return (
     <Card>
       <CardTitle title={SCENARIOS.find((s) => s.id === run.scenario)?.title ?? run.scenario} note={`Started ${clock(run.startedAt)} by ${run.by}`}>
-        {run.jobId && run.finished && <Button onClick={() => openJob(run.jobId)}>Full history</Button>}
+        {run.jobId && ended && <Button onClick={() => openJob(run.jobId)}>Full history</Button>}
       </CardTitle>
-      <RecoveryPath key={run.startedAt} run={run} />
+      <div className="px-5 pb-5"><Route at={now?.at ?? null} bad={!!now?.bad || (ended && !run.passed)} done={ended && !!run.passed} /></div>
+      <RecoveryPath key={run.startedAt} run={run} steps={steps} ended={ended} />
       <ol className="px-5 pb-5" aria-live="polite">
-        {run.steps.map((s, i) => {
+        {steps.map((s, i) => {
           const [who, dot] = WHO[s.who];
           return (
-            <li key={i} className="anim-fade relative flex gap-3 pb-4 text-sm last:pb-0">
-              {i < run.steps.length - 1 && <span className="absolute top-4 left-[4.5px] h-full w-px bg-line" aria-hidden />}
+            <li key={i} className="anim-rise relative flex gap-3 pb-4 text-sm last:pb-0">
+              {i < steps.length - 1 && <span className="absolute top-4 left-[4.5px] h-full w-px bg-line" aria-hidden />}
               <span className={`relative mt-1.5 size-2.5 shrink-0 rounded-full ring-4 ring-card ${s.who === "result" && !run.passed ? "bg-bad" : dot}`} aria-hidden />
               <div className="min-w-0 flex-1">
                 <p className="flex justify-between gap-3"><span className="font-medium">{who}</span><span className="text-muted tabular-nums">+{((s.at - run.startedAt) / 1000).toFixed(2)} s</span></p>
@@ -126,8 +171,9 @@ function Result({ run }: { run: LabRun | null }) {
           );
         })}
       </ol>
-      {run.finished && (
-        <div className={`border-t p-5 ${run.passed ? "border-ok/50 bg-ok/10" : "border-bad/50 bg-bad/10"} rounded-b-md`}>
+      {!ended && <p className="animate-pulse px-5 pb-5 text-sm text-soft">{steps.at(-1)?.code === "crash" ? "Waiting for the engine to come back" : "Working on it"}</p>}
+      {ended && (
+        <div role="status" className={`anim-rise border-t p-5 ${run.passed ? "border-ok/50 bg-ok/10" : "border-bad/50 bg-bad/10"} rounded-b-md`}>
           <p className={`flex items-center gap-2 text-lg font-semibold ${run.passed ? "text-ok-ink" : "text-bad-ink"}`}><Icon className="size-5" aria-hidden />{run.passed ? "Paid exactly once" : "Not finished"}</p>
           {run.ledger.map((p) => (
             <p key={p.payment_id} className="mt-1 text-sm text-soft">The provider's ledger: <Mono className="text-ink">{p.payment_id}</Mono>, {money(p.amount_cents, p.currency)}, asked {p.calls} time{p.calls === 1 ? "" : "s"}.</p>
@@ -139,12 +185,12 @@ function Result({ run }: { run: LabRun | null }) {
 }
 
 // Lights up each phase when the run has reached it.
-function RecoveryPath({ run }: { run: LabRun }) {
-  const has = (who: string) => run.steps.some((s) => s.who === who);
+function RecoveryPath({ run, steps, ended }: { run: LabRun; steps: LabRun["steps"]; ended: boolean }) {
+  const has = (who: string) => steps.some((s) => s.who === who);
   const crashing = !["timeout", "lost_reply"].includes(run.scenario);
   const phases = crashing
-    ? [["Request sent", has("client")], ["Engine stopped", has("crash")], ["Log replayed", has("recovery")], ["Outcome settled", run.finished]] as const
-    : [["Request sent", has("client")], ["Answer lost", has("provider")], ["Outcome settled", run.finished]] as const;
+    ? [["Request sent", has("client")], ["Engine stopped", has("crash")], ["Log replayed", has("recovery")], ["Outcome settled", ended]] as const
+    : [["Request sent", has("client")], ["Answer lost", has("provider")], ["Outcome settled", ended]] as const;
   const next = phases.findIndex(([, done]) => !done);
   return (
     <ol className="mx-5 mb-5 flex gap-1.5" aria-label="Progress">

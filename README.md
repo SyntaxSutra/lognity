@@ -24,6 +24,8 @@ does not prove: [Limits](#limits).
 **See it yourself:** *Crash Laboratory* on Home stops the engine at one of nine exact moments
 and then reads the simulator's own record.
 
+![Crash Laboratory: a bolt strikes after the payment, the engine is down, and the steps so far](docs/lab.jpg)
+
 ## Quick start
 
 **1. Start it.** You need [Docker](https://docs.docker.com/get-started/get-docker/). In this folder:

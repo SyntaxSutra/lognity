@@ -4,6 +4,7 @@ import { createContext, use, useRef, useState, type FormEvent, type KeyboardEven
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { Logo } from "../components/Brand";
 import { Log3D, type LogHandle } from "../components/Log3D";
+import { Slide } from "../components/Slide";
 import { signInProblem, SignInWith, type SignIn } from "../components/SignInWith";
 import { Button, ErrorText, Field, inputClass } from "../components/ui";
 import { api, openBusiness, type Me } from "../lib/api";
@@ -108,11 +109,12 @@ interface Setup { needsFirstAccount: boolean; signup: boolean; signIn: SignIn[] 
 
 // Log in and Create account are two pages, so that each has its own address.
 function Switch({ isNew }: { isNew: boolean }) {
-  const look = (on: boolean) => `flex-1 rounded-sm py-2 text-center text-sm font-medium ${on ? "bg-card text-ink shadow-sm" : "text-soft hover:text-ink"}`;
+  const look = (on: boolean) => `relative z-10 flex-1 rounded-sm py-2 text-center text-sm font-medium transition-colors ${on ? "text-ink" : "text-soft hover:text-ink"}`;
   return (
-    <nav aria-label="Account" className="mt-6 flex gap-1 rounded-md bg-raised p-1">
+    <nav aria-label="Account" className="relative mt-6 flex gap-1 rounded-md bg-raised p-1">
       <Link to="/login" aria-current={isNew ? undefined : "page"} className={look(!isNew)}>Log in</Link>
       <Link to="/signup" aria-current={isNew ? "page" : undefined} className={look(isNew)}>Create account</Link>
+      <Slide className="inset-y-1 rounded-sm bg-card shadow-sm" />
     </nav>
   );
 }

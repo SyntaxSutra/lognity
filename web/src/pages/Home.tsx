@@ -1,13 +1,15 @@
-import { ArrowRight, FlaskConical, ReceiptText } from "lucide-react";
+import { ArrowRight, ReceiptText } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { Checklist } from "../components/Checklist";
 import { Demo } from "../components/Demo";
+import { Log3D, type LogHandle } from "../components/Log3D";
 import { JobRows } from "../components/JobTable";
 import { WeekChart } from "../components/WeekChart";
 import { Counter, Empty, ErrorText, Ledger, RowsSkeleton, Skeleton, Th } from "../components/ui";
 import type { Overview } from "../lib/api";
 import { lastDays, startOfDay, whole } from "../lib/format";
-import { useGet, useMe } from "../lib/hooks";
+import { useGet, useMe, useStatus } from "../lib/hooks";
 import { GROUPS } from "../lib/plain";
 
 const NUMBERS = [
@@ -38,7 +40,7 @@ export function Home() {
             const red = n.name === "Needs attention" && count > 0;
             return (
               <li key={n.name} className="group">
-                <Link to={`/app/jobs?state=${states.join(",")}${real}`} className="flex h-full flex-col px-3 py-4 group-first:pl-0 hover:bg-raised/50 sm:px-6">
+                <Link to={`/app/jobs?state=${states.join(",")}${real}`} className="relative flex h-full flex-col px-3 py-4 transition-colors group-first:pl-0 after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 hover:bg-raised/50 hover:after:scale-x-100 sm:px-6">
                   <span className="text-sm font-medium sm:text-base">{n.name}</span>
                   <span className={`display mt-auto pt-2 text-4xl font-medium tabular-nums sm:text-5xl ${red ? "text-bad-ink" : ""}`}>{data ? <Counter value={count} /> : <Skeleton className="h-10 w-12" />}</span>
                   <span className="mt-2 text-sm text-soft max-sm:hidden">{!data ? "Counting" : count ? n.note : n.empty}</span>
@@ -69,7 +71,7 @@ export function Home() {
         </section>
         <div className="space-y-10">
           {data ? <WeekChart more={real} days={week.map((day, i) => ({ day, jobs: data.days[i] ?? 0 }))} /> : <Skeleton className="h-56" />}
-          {demoMode && <LabLink />}
+          {demoMode && <LabLink done={data?.counts.DONE} />}
           <Checklist />
         </div>
       </div>
@@ -78,10 +80,26 @@ export function Home() {
   );
 }
 
-const LabLink = () => (
-  <section aria-labelledby="lab" className="border-t-2 border-ink pt-3">
-    <h2 id="lab" className="flex items-center gap-2 text-2xl font-semibold"><FlaskConical className="size-5 text-accent-ink" aria-hidden /> Crash Laboratory</h2>
-    <p className="mt-1 text-soft">Stop the engine at one of nine exact moments. Then read in the payment records that the money moved once.</p>
-    <Link to="/app/lab" className="mt-2 inline-flex items-center gap-1 font-medium text-accent-ink underline">Run an experiment <ArrowRight className="size-4" aria-hidden /></Link>
-  </section>
-);
+// The log of this server, as a slice of a tree. It goes dark when the engine stops, reads
+// itself again when it is back, and a wave runs through it when a job is done.
+function LabLink({ done }: { done: number | undefined }) {
+  const log = useRef<LogHandle>(null);
+  const up = useStatus()?.engine.up;
+  const before = useRef<{ up?: boolean; done?: number }>({});
+  useEffect(() => {
+    const old = before.current;
+    if (up !== undefined && old.up !== undefined && up !== old.up) log.current?.mood(up ? "back" : "down");
+    else if (done !== undefined && old.done !== undefined && done > old.done) log.current?.mood("good");
+    before.current = { up: up ?? old.up, done: done ?? old.done };
+  }, [up, done]);
+  return (
+    <section aria-labelledby="lab" className="overflow-hidden rounded-md bg-pine text-birch">
+      <Log3D ref={log} className="relative h-48 bg-[radial-gradient(circle_at_50%_55%,#1b5a44,transparent_65%)]" flat="absolute top-1/2 left-1/2 w-56 -translate-1/2" />
+      <div className="px-5 pb-5">
+        <h2 id="lab" className="text-2xl font-semibold">Crash Laboratory</h2>
+        <p className="mt-1 text-birch/85">Stop the engine at one of nine exact moments, and see that the money moved once.</p>
+        <Link to="/app/lab" className="group mt-4 inline-flex h-10 items-center gap-2 rounded-md bg-birch px-4 text-sm font-semibold text-pine outline-offset-4 hover:bg-white focus-visible:outline-birch">Run an experiment <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></Link>
+      </div>
+    </section>
+  );
+}

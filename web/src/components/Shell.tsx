@@ -11,6 +11,7 @@ import { Logo } from "./Brand";
 import { EngineBanner } from "./EngineBanner";
 import { HealthButton } from "./Health";
 import { JobDrawer } from "./JobDrawer";
+import { Slide } from "./Slide";
 import { showTour, Tour } from "./Tour";
 import { Button, Field, inputClass, Modal } from "./ui";
 
@@ -26,7 +27,7 @@ function Tabs({ phone = false }: { phone?: boolean }) {
     <NavLink key={to} to={to} end={to === "/app"} data-tour={id}
       className={({ isActive }) => phone
         ? `relative flex flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium ${isActive ? "text-accent-ink" : "text-soft"}`
-        : `-mb-px flex h-16 items-center gap-2 border-b-2 px-3 font-medium transition-colors ${isActive ? "border-ink text-ink" : "border-transparent text-soft hover:text-ink"}`}>
+        : `flex h-16 items-center gap-2 px-3 font-medium transition-colors ${isActive ? "text-ink" : "text-soft hover:text-ink"}`}>
       <Icon className={phone ? "size-5" : "size-[1.125rem]"} aria-hidden />{label}
       {id === "jobs" && dead > 0 && <span className={`rounded-md bg-[#b3261e] px-1.5 text-xs leading-5 font-semibold text-white tabular-nums ${phone ? "absolute top-1 left-[calc(50%+0.5rem)]" : ""}`}><span className="sr-only">, needs attention: </span>{dead}</span>}
     </NavLink>
@@ -46,7 +47,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-3 sm:px-6">
           <Link to="/app" aria-label="Lognity home" className="shrink-0 max-sm:[&_.name]:hidden"><Logo /></Link>
           <Switcher />
-          <nav aria-label="Main" className="ml-3 hidden gap-1 self-stretch md:flex"><Tabs /></nav>
+          <nav aria-label="Main" className="relative ml-3 hidden gap-1 self-stretch md:flex"><Tabs /><Slide className="-bottom-px h-0.5 bg-ink" /></nav>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
             <span className="hidden border-r border-line pr-3 text-sm text-muted lg:inline" title="No real money moves">Test mode</span>
             <HealthButton connected={connected} status={status} />
@@ -57,9 +58,10 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       <main id="content" className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
         <EngineBanner />
-        {children}
+        {/* The tabs inside Settings belong to one page. */}
+        <div key={pathname.split("/")[2] ?? ""} className="page">{children}</div>
       </main>
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden"><Tabs phone /></nav>
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden"><Tabs phone /><Slide className="-top-px h-0.5 bg-accent" /></nav>
       <JobDrawer />
       <Tour />
     </div>

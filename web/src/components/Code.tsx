@@ -17,7 +17,7 @@ export function CopyButton({ text, label = "Copy", className = "" }: { text: str
   return (
     <button type="button" aria-label={label} title={label} className={`grid size-8 shrink-0 place-items-center rounded-md ${className}`}
       onClick={() => void copyText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); })}>
-      <Icon className="size-4" />
+      <Icon key={String(done)} className={`size-4 ${done ? "anim-pop" : ""}`} />
     </button>
   );
 }
@@ -40,7 +40,7 @@ export function CodeTabs({ tabs }: { tabs: { name: string; code: string }[] }) {
   const [picked, pick] = useState(0);
   return (
     <div>
-      <div role="group" aria-label="Language" className="mb-2 flex flex-wrap gap-1">
+      <div role="group" aria-label="Language" className="relative mb-2 flex flex-wrap gap-1">
         {tabs.map((t, i) => (
           <button key={t.name} type="button" aria-pressed={i === picked} onClick={() => pick(i)} className={`rounded-md px-3 py-1.5 text-sm font-medium ${i === picked ? "bg-ink text-bg" : "text-soft hover:bg-raised"}`}>{t.name}</button>
         ))}

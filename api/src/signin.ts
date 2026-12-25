@@ -133,7 +133,9 @@ export function signInRoutes(app: Express, pool: Pool, o: {
     return { id, email: who.email };
   };
 
-  app.get("/api/auth/with/:provider/callback", o.attempts, async (req: Request, res: Response) => {
+  // Not counted as an attempt: there is nothing to guess here, the state is 256 random bits
+  // and in a cookie too. /start is counted, and nobody should end a trip on an error page.
+  app.get("/api/auth/with/:provider/callback", async (req: Request, res: Response) => {
     const p = find(req.params.provider);
     const cookie = (req.headers.cookie ?? "").split(";").map((c) => c.trim().split("=")).find(([name]) => name === COOKIE)?.[1];
     res.clearCookie(COOKIE, { path: "/api/auth/with" });

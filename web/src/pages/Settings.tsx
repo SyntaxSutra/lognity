@@ -2,6 +2,7 @@ import { CircleCheck, CircleX, Pause, Play, RefreshCw, Skull, UserPlus } from "l
 import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, NavLink, useParams, useSearchParams } from "react-router";
 import { CopyButton } from "../components/Code";
+import { Slide } from "../components/Slide";
 import { leaveFor, Mark, signInProblem, type SignIn } from "../components/SignInWith";
 import { Button, Card, CardTitle, Confirm, ErrorText, Field, inputClass, Modal, Mono, PageTitle, RowsSkeleton, Td, Th } from "../components/ui";
 import { api, type EngineSettings, type Role, type System } from "../lib/api";
@@ -25,15 +26,16 @@ export function Settings() {
   return (
     <>
       <PageTitle title="Settings" note={{ "": "How you log in.", people: `Who works for ${business!.name}, and what they may do.`, server: "All businesses share this server, so only you, the owner, see this part. Changes apply at once and survive a restart.", audit: `Who did what in ${business!.name}, newest first.` }[tab]!} />
-      <nav aria-label="Settings" className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
+      <nav aria-label="Settings" className="relative mb-6 flex gap-1 overflow-x-auto border-b border-line">
         {mine.map(([id, name]) => (
-          <NavLink key={id} end to={`/app/settings${id && `/${id}`}`} className={({ isActive }) => `border-b-2 px-3 py-2.5 font-medium whitespace-nowrap -outline-offset-2 ${isActive ? "border-ink text-ink" : "border-transparent text-soft hover:text-ink"}`}>{name}</NavLink>
+          <NavLink key={id} end to={`/app/settings${id && `/${id}`}`} className={({ isActive }) => `px-3 py-2.5 font-medium whitespace-nowrap -outline-offset-2 transition-colors ${isActive ? "text-ink" : "text-soft hover:text-ink"}`}>{name}</NavLink>
         ))}
+        <Slide className="bottom-0 h-0.5 bg-ink" />
       </nav>
-      {tab === "" && <Account />}
-      {tab === "people" && <Users />}
-      {tab === "server" && <Server />}
-      {tab === "audit" && <AuditLog />}
+      {tab === "" && <div className="page"><Account /></div>}
+      {tab === "people" && <div className="page"><Users /></div>}
+      {tab === "server" && <div className="page"><Server /></div>}
+      {tab === "audit" && <div className="page"><AuditLog /></div>}
     </>
   );
 }
@@ -292,7 +294,7 @@ function AuditLog() {
   return (
     <Card>
       {data.entries.length === 0 && <p className="p-5 text-sm text-muted">Nothing yet. Retries, crashes and changes to settings are recorded here.</p>}
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Audit log">
+      <div className="max-h-[70dvh] overflow-auto" tabIndex={0} role="region" aria-label="Audit log">
         <table className="w-full text-left text-sm">
           <thead className="sr-only"><tr><Th>When</Th><Th>Who</Th><Th>What</Th></tr></thead>
           <tbody>
