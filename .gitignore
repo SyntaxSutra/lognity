@@ -9,6 +9,8 @@ local/migrations/
 local/razorpay.env
 local/sign-in.env
 local/secret.txt
+local/*.env
+local/*-first-account.txt
 __pycache__/
 backups/
 video/

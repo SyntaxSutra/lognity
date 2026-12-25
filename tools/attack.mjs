@@ -205,7 +205,7 @@ console.log("\nGuessing and flooding");
   const live = await Promise.all(Array.from({ length: 40 }, async () => {
     const stop = new AbortController();
     const res = await fetch(`${base}/api/stream`, { headers: { cookie }, signal: stop.signal });
-    return { status: res.status, stop };
+    return { status: res.status, stop, res }; // an answer that nobody keeps closes its connection
   }));
   const held = live.filter((s) => s.status === 200).length;
   live.forEach((s) => s.stop.abort());
