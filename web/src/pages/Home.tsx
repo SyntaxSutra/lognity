@@ -1,15 +1,17 @@
-import { ArrowRight, ReceiptText } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { ArrowRight, CircleCheck, Plus, ReceiptText } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Checklist } from "../components/Checklist";
 import { Demo } from "../components/Demo";
 import { Log3D, type LogHandle } from "../components/Log3D";
+import { JobDialog } from "../components/JobDialog";
 import { JobRows } from "../components/JobTable";
+import { Slide } from "../components/Slide";
 import { WeekChart } from "../components/WeekChart";
-import { Counter, Empty, ErrorText, Ledger, RowsSkeleton, Skeleton, Th } from "../components/ui";
-import type { Overview } from "../lib/api";
+import { Button, Counter, Empty, ErrorText, Ledger, RowsSkeleton, Skeleton, Th } from "../components/ui";
+import type { Job, Overview } from "../lib/api";
 import { lastDays, startOfDay, whole } from "../lib/format";
-import { useGet, useMe, useStatus } from "../lib/hooks";
+import { useCan, useGet, useMe, useStatus } from "../lib/hooks";
 import { GROUPS } from "../lib/plain";
 
 const NUMBERS = [
@@ -18,7 +20,11 @@ const NUMBERS = [
   { name: "Needs attention", ids: ["attention"], note: "Open them to see what to do", empty: "Nothing needs you" },
 ];
 
+const statesOf = (ids: string[]) => GROUPS.filter((g) => ids.includes(g.id)).flatMap((g) => g.states);
+
 export function Home() {
+  const canSend = useCan("operator");
+  const [adding, setAdding] = useState(false);
   const { demoMode, business } = useMe();
   const week = lastDays(7);
   const { data, error } = useGet<Overview>(`/overview?days=${[...week.map((d) => startOfDay(d)), startOfDay(week[6]!, 1)].join(",")}`);
@@ -29,19 +35,22 @@ export function Home() {
   return (
     <div className="space-y-10">
       <section>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 pb-4">
-          <h1 className="text-3xl font-semibold tracking-[-0.015em] sm:text-4xl">{business!.name}</h1>
-          <p className="text-soft">{new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</p>
+        <div className="flex items-end justify-between gap-4 pb-4">
+          <div className="min-w-0">
+            <h1 className="text-3xl font-semibold tracking-[-0.015em] sm:text-4xl">{business!.name}</h1>
+            <p className="mt-1 text-soft">{new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</p>
+          </div>
+          <Button tone="primary" icon={Plus} className="shrink-0" disabled={!canSend} title={canSend ? undefined : "Needs the operator role"} onClick={() => setAdding(true)}>New job</Button>
         </div>
         <ul className="double-rule grid grid-cols-3 divide-x divide-line border-b border-line">
           {NUMBERS.map((n) => {
-            const states = GROUPS.filter((g) => n.ids.includes(g.id)).flatMap((g) => g.states);
+            const states = statesOf(n.ids);
             const count = states.reduce((sum, s) => sum + (data?.counts[s] ?? 0), 0);
             const red = n.name === "Needs attention" && count > 0;
             return (
               <li key={n.name} className="group">
                 <Link to={`/app/jobs?state=${states.join(",")}${real}`} className="relative flex h-full flex-col px-3 py-4 transition-colors group-first:pl-0 after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 hover:bg-raised/50 hover:after:scale-x-100 sm:px-6">
-                  <span className="text-sm font-medium sm:text-base">{n.name}</span>
+                  <span className="flex justify-between gap-2 text-sm font-medium sm:text-base">{n.name}<ArrowRight className="mt-1 size-4 shrink-0 -translate-x-2 text-accent-ink opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-100 max-sm:hidden" aria-hidden /></span>
                   <span className={`display mt-auto pt-2 text-4xl font-medium tabular-nums sm:text-5xl ${red ? "text-bad-ink" : ""}`}>{data ? <Counter value={count} /> : <Skeleton className="h-10 w-12" />}</span>
                   <span className="mt-2 text-sm text-soft max-sm:hidden">{!data ? "Counting" : count ? n.note : n.empty}</span>
                 </Link>
@@ -55,20 +64,7 @@ export function Home() {
       </section>
       {demoMode && data && !hasWork && <Demo folded={false} />}
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
-        <section>
-          <div className="flex items-baseline justify-between gap-4 pb-3">
-            <h2 className="text-2xl font-semibold">Latest jobs</h2>
-            <Link to="/app/jobs" className="flex items-center gap-1 text-sm font-medium text-accent-ink hover:underline">See all <ArrowRight className="size-4" aria-hidden /></Link>
-          </div>
-          {!data ? <RowsSkeleton rows={4} /> : data.recent.length === 0 ? (
-            <div className="border-t-2 border-b border-ink border-b-line"><Empty icon={ReceiptText} title="No jobs yet">{demoMode ? "Send a test refund above, and it appears here." : "Open Jobs and press New job, or connect your app."}</Empty></div>
-          ) : (
-            <Ledger>
-              <thead><tr><Th className="max-sm:hidden">Date</Th><Th className="max-sm:hidden">Time</Th><Th className="max-sm:pl-0!">Order</Th><Th>Status</Th><Th className="text-right">Amount</Th></tr></thead>
-              <JobRows jobs={data.recent} />
-            </Ledger>
-          )}
-        </section>
+        <Latest data={data} real={real} />
         <div className="space-y-10">
           {data ? <WeekChart more={real} days={week.map((day, i) => ({ day, jobs: data.days[i] ?? 0 }))} /> : <Skeleton className="h-56" />}
           {demoMode && <LabLink done={data?.counts.DONE} />}
@@ -76,7 +72,51 @@ export function Home() {
         </div>
       </div>
       {demoMode && hasWork && <Demo folded />}
+      <JobDialog open={adding} onOpenChange={setAdding} />
     </div>
+  );
+}
+
+const SHOWN = 6;
+const EMPTY: Record<string, [string, string]> = {
+  "Needs attention": ["Nothing needs you", "A job that could not be finished would wait here, with the next step."],
+  Waiting: ["Nothing is waiting", "Most jobs take less than a second, so this is usually empty."],
+  Done: ["Nothing done yet", "A finished job appears here."],
+};
+// The newest jobs. The tabs look at one kind of them without leaving the page.
+function Latest({ data, real }: { data: Overview | undefined; real: string }) {
+  const { demoMode } = useMe();
+  const [tab, setTab] = useState("All");
+  const picked = NUMBERS.find((n) => n.name === tab);
+  const filter = picked ? `?state=${statesOf(picked.ids).join(",")}${real}` : "";
+  const list = useGet<{ jobs: Job[] }>(filter ? `/jobs${filter}` : null);
+  // The last answer may still belong to another tab.
+  const jobs = filter ? (list.isPlaceholderData ? undefined : list.data?.jobs.slice(0, SHOWN)) : data?.recent;
+  const [title, help] = EMPTY[tab] ?? ["No jobs yet", demoMode ? "Send a test refund, and it appears here." : "Press New job, or connect your app."];
+  return (
+    <section aria-labelledby="latest" className="min-w-0">
+      <div className="flex items-baseline justify-between gap-4 pb-2">
+        <h2 id="latest" className="text-2xl font-semibold">Latest jobs</h2>
+        <Link to={`/app/jobs${filter}`} className="group flex items-center gap-1 text-sm font-medium text-accent-ink hover:underline">See all <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden /></Link>
+      </div>
+      <div role="group" aria-label="Show" className="relative flex overflow-x-auto">
+        {["All", ...NUMBERS.map((n) => n.name).reverse()].map((name) => (
+          <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)} className={`px-3 py-2 text-sm font-medium whitespace-nowrap -outline-offset-2 transition-colors ${tab === name ? "text-ink" : "text-soft hover:text-ink"}`}>{name}</button>
+        ))}
+        <Slide className="bottom-0 h-0.5 bg-accent" />
+      </div>
+      {/* Keeps its height, so the page below does not jump when a tab is short. */}
+      <div key={tab} className="anim-fade min-h-72">
+        {filter && list.error ? <ErrorText>{list.error.message}</ErrorText> : !jobs ? <RowsSkeleton rows={4} /> : jobs.length === 0 ? (
+          <div className="border-t-2 border-b border-ink border-b-line"><Empty icon={tab === "Needs attention" ? CircleCheck : ReceiptText} title={title}>{help}</Empty></div>
+        ) : (
+          <Ledger>
+            <thead><tr><Th className="max-sm:hidden">Date</Th><Th className="max-sm:hidden">Time</Th><Th className="max-sm:pl-0!">Order</Th><Th>Status</Th><Th className="text-right">Amount</Th></tr></thead>
+            <JobRows jobs={jobs} />
+          </Ledger>
+        )}
+      </div>
+    </section>
   );
 }
 

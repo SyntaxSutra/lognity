@@ -4,8 +4,13 @@ test("the 3D track in the Crash Laboratory chooses a moment, and agrees with the
   await page.goto("/app/lab");
   const track = page.locator("[data-3d=ready]", { hasText: "Sync to disk" });
   await expect(track).toBeVisible();
-  const box = (await track.locator("canvas").boundingBox())!;
-  const at = (stage: number) => page.mouse.click(box.x + (box.width * (stage + 0.5)) / 6, box.y + box.height * 0.62);
+  const at = async (stage: number) => {
+    // Locked while an experiment runs, and another test may have started one.
+    await expect(track.getByText("Click the track")).toBeVisible({ timeout: 40_000 });
+    await track.locator("canvas").scrollIntoViewIfNeeded(); // a banner above can push it out of sight
+    const box = (await track.locator("canvas").boundingBox())!;
+    await page.mouse.click(box.x + (box.width * (stage + 0.5)) / 6, box.y + box.height * 0.62);
+  };
   await at(1);
   await expect(page.getByRole("radio", { name: "Disk full" })).toBeChecked();
   await at(3); // two of them fail here: a second click takes the other one

@@ -25,7 +25,7 @@ const PACE_MS = 1100; // the real thing is too fast to follow
 // Once there is real work on Home, the demo waits behind one line.
 export function Demo({ folded }: { folded: boolean }) {
   const [open, setOpen] = useState(!folded);
-  if (open) return <Stage />;
+  if (open) return <div className={folded ? "anim-rise" : ""}><Stage /></div>;
   return (
     <section data-tour="demo" aria-labelledby="demo" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-y border-line py-4">
       <div><h2 id="demo" className="text-xl font-semibold">Try a refund</h2><p className="text-soft">With play money. Kill the server in the middle, and see that it is paid once.</p></div>

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Code, CodeTabs } from "../components/Code";
 import { samples } from "../lib/samples";
+import { API_AT, SHOWCASE } from "../lib/site";
 import { SiteFooter, SiteHeader } from "./Landing";
 
 const C = ({ children }: { children: ReactNode }) => <code className="rounded-sm bg-raised px-1.5 py-0.5 font-mono text-[0.85em]">{children}</code>;
@@ -10,7 +11,7 @@ const FILES = [["lognity.hpp", "C++11"], ["lognity.mjs", "Node 20"], ["lognity.p
 
 // The whole way to connect an app, on one page.
 export function Developers() {
-  const code = samples(window.location.origin);
+  const code = samples(API_AT);
   return (
     <>
       <SiteHeader />
@@ -62,7 +63,7 @@ export function Developers() {
             [<C>daily_limit</C>, "The daily limit of your business is used up. An admin can raise it."],
             [<C>rate_limited</C>, "More than 600 requests in a minute with one key. Wait a little."],
           ]} />
-          <p>For every other language there is <a href="/v1/openapi.json" className="font-medium text-accent-ink underline">openapi.json</a>.</p>
+          <p>For every other language there is {SHOWCASE ? <>an OpenAPI file, which your own Lognity serves at <C>/v1/openapi.json</C></> : <a href="/v1/openapi.json" className="font-medium text-accent-ink underline">openapi.json</a>}.</p>
         </Step>
 
         <div className="mt-14 border-t-2 border-ink">

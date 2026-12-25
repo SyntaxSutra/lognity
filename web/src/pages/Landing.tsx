@@ -7,6 +7,7 @@ import { Log3D, type LogHandle } from "../components/Log3D";
 import { Replay, type Phase } from "../components/Replay";
 import type { Mood } from "../lib/log3d";
 import { samples } from "../lib/samples";
+import { API_AT, SHOWCASE } from "../lib/site";
 
 const wrap = "mx-auto w-full max-w-6xl px-5 sm:px-8";
 
@@ -17,7 +18,7 @@ export function SiteHeader({ dark = false }: { dark?: boolean }) {
       <Link to="/"><Logo light={dark} /></Link>
       <nav aria-label="Site" className="flex items-center gap-1">
         <Link to="/developers" className={`${link} max-sm:hidden`}>Developers</Link>
-        <Link to="/app" className={`ml-1 rounded-md px-4 py-2 text-sm font-semibold whitespace-nowrap ${dark ? "bg-birch text-pine hover:bg-white" : "bg-accent-fill text-white hover:brightness-110"}`}>Open dashboard</Link>
+        <Link to="/app" className={`ml-1 rounded-md px-4 py-2 text-sm font-semibold whitespace-nowrap ${dark ? "bg-birch text-pine hover:bg-white" : "bg-accent-fill text-white hover:brightness-110"}`}>{SHOWCASE ? "See it work" : "Open dashboard"}</Link>
       </nav>
     </header>
   );
@@ -28,8 +29,9 @@ export const SiteFooter = () => (
       <Logo light />
       <nav aria-label="Footer" className="flex flex-wrap gap-6">
         <Link to="/developers" className="hover:text-birch">Developers</Link>
+        {SHOWCASE ? <Link to="/app" className="hover:text-birch">See it work</Link> : <>
         <a href="/v1/openapi.json" className="hover:text-birch">OpenAPI file</a>
-        <Link to="/app" className="hover:text-birch">Dashboard</Link>
+        <Link to="/app" className="hover:text-birch">Dashboard</Link></>}
       </nav>
     </div>
   </footer>
@@ -49,7 +51,7 @@ export function Landing() {
             <h1 className="text-[clamp(3.2rem,8.5vw,6.2rem)] leading-[0.95] font-semibold tracking-[-0.035em]">Pay it back. Once.</h1>
             <p className="mt-7 max-w-[34rem] text-lg leading-relaxed text-birch/85 sm:text-xl">Lognity sends refunds for your shop or app. If a server dies while the money is moving, it finds out what happened before it does anything else. Your customer is paid, and not twice.</p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Link to="/app" className="group flex h-12 items-center gap-2 rounded-md bg-birch px-6 font-semibold text-pine hover:bg-white">Try it <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></Link>
+              <Link to="/app" className="group flex h-12 items-center gap-2 rounded-md bg-birch px-6 font-semibold text-pine hover:bg-white">{SHOWCASE ? "Watch it work" : "Try it"} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></Link>
               <Link to="/developers" className="flex h-12 items-center rounded-md border border-birch/35 px-6 font-semibold hover:border-birch">Add it to your platform</Link>
             </div>
           </div>
@@ -83,7 +85,7 @@ export function Landing() {
           <div className="min-w-0">
             <h3 className="display text-2xl font-bold tracking-tight">From your server</h3>
             <p className="mt-2 mb-6 max-w-[52ch] text-soft">One call per job. Name it with something you already have, such as the return's ID. Call again as often as you like: the name decides, not the number of calls.</p>
-            <CodeTabs tabs={samples(window.location.origin).create} />
+            <CodeTabs tabs={samples(API_AT).create} />
           </div>
           <div>
             <h3 className="display text-2xl font-bold tracking-tight">On your page</h3>

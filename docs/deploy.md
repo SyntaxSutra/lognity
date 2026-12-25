@@ -1,5 +1,7 @@
 # Put Lognity on a server
 
+Only want the website online, with the guide and the film? See [the website on Vercel](#the-website-on-vercel).
+
 You need a server with Ubuntu or Debian, [Docker](https://docs.docker.com/engine/install/)
 with Compose 2.24 or newer, and a domain name. About half an hour. It stays test mode: no real
 money moves.
@@ -99,3 +101,15 @@ Watch from outside: let a service such as Uptime Kuma ask for `/api/health` ever
 One server and one disk: if it is down, new jobs wait until it is back. There is no email, no
 second factor at the login, and nobody outside has checked the security. Real money needs an
 adapter for your payment company, and such a check first.
+
+## The website on Vercel
+
+Vercel runs pages and short functions. The engine is one program that never stops and keeps its
+log on a disk, so **the dashboard cannot run on Vercel**. What can: the front page, the
+developer guide, and a page with a 90-second film where the dashboard would open.
+
+1. On Vercel, *Add New*, *Project*, and choose this repository.
+2. Set **Root Directory** to `web`. [web/vercel.json](../web/vercel.json) holds everything else.
+3. *Deploy*. Every push to `main` then updates the site.
+
+The same build on your computer: `npm run build:site` in `web`, result in `web/dist`.
