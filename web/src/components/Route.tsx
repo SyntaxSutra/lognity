@@ -43,7 +43,7 @@ export function Route({ at, bad, done, notes, ref }: RouteState & { notes?: [Rea
   useImperativeHandle(ref, () => ({ burst: (n, pays) => picture.current?.burst(n, pays) }), []);
   return (
     <div className="relative" data-3d={solid ? "ready" : "flat"}>
-      <div ref={host} aria-hidden className={`relative h-44 sm:h-52 ${solid ? "anim-fade" : "-mb-44 opacity-0 sm:-mb-52"}`} />
+      <div ref={host} aria-hidden className={`relative h-44 sm:h-52 ${solid ? "anim-fade" : "pointer-events-none -mb-44 opacity-0 sm:-mb-52"}`} />
       <div className="relative grid grid-cols-3">
         {!solid && <span className="absolute top-6 right-[16.7%] left-[16.7%] h-0.5 bg-line" />}
         {!solid && <span className={`absolute top-6 left-[16.7%] h-0.5 transition-[width] duration-700 ${bad ? "bg-bad" : "bg-ok"}`} style={{ width: `${(done ? 2 : (at ?? 0)) * 33.3}%` }} />}

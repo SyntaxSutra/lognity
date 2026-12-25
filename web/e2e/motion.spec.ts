@@ -1,6 +1,7 @@
 import { expect, openDemo, test } from "./helpers";
 
 test("the 3D track in the Crash Laboratory chooses a moment, and agrees with the list", async ({ page }) => {
+  test.skip(!!process.env.CI, "GitHub's machines have no graphics card, so there is no 3D to test");
   await page.goto("/app/lab");
   const track = page.locator("[data-3d=ready]", { hasText: "Sync to disk" });
   await expect(track).toBeVisible();
@@ -37,6 +38,8 @@ test("everything works without 3D", async ({ page }) => {
   await expect(page.getByText("Click the track")).toHaveCount(0);
   await page.getByRole("radio", { name: "Power cut" }).check();
   await expect(page.getByText("half of the unsynced bytes disappear")).toBeVisible();
+  // The empty place of the 3D picture must not lie over the button. Only tries the click.
+  await page.getByRole("button", { name: "Run experiment" }).click({ trial: true, timeout: 40_000 });
   await page.goto("/app/playground");
   await page.getByRole("button", { name: "Send 10 at the same time" }).click();
   await expect(page.getByText(/^New refund job-/)).toHaveCount(1);

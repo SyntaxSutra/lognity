@@ -6,7 +6,7 @@ const picture = "main [data-3d]";
 
 test("refuses a wrong password, logs in with the right one, and logs out for good", async ({ page, context }) => {
   await page.goto("/login");
-  await expect(page.locator(picture)).toHaveAttribute("data-3d", "ready");
+  await expect(page.locator(picture)).toHaveAttribute("data-3d", /ready|flat/);
   const password = page.getByLabel(/^Password/);
   await page.getByLabel("Email").fill(OWNER);
   await password.fill("not the password");
@@ -56,7 +56,30 @@ test("still works where the browser has no 3D", async ({ page }) => {
   await expect(page.locator("[data-3d=flat]").getByText("Simulator")).toBeVisible();
 });
 
+test("draws flat where 3D would make the computer crawl", async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (name) {
+      return name === 0x9246 ? "ANGLE (Google, SwiftShader driver)" : real.call(this, name);
+    };
+  });
+  await page.goto("/login");
+  await expect(page.locator("[data-3d=flat] svg")).toBeVisible();
+});
+
+test("gives up 3D when every picture takes too long", async ({ page }) => {
+  test.skip(!!process.env.CI, "GitHub's machines have no graphics card, so there is no 3D to test");
+  await page.addInitScript(() => {
+    const real = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (draw) => window.setTimeout(() => real(draw), 150);
+  });
+  await page.goto("/login");
+  await expect(page.locator(picture)).toHaveAttribute("data-3d", "ready");
+  await expect(page.locator("[data-3d=flat] svg")).toBeVisible();
+});
+
 test("the 3D log moves, but not for people who asked for less motion", async ({ page }) => {
+  test.skip(!!process.env.CI, "GitHub's machines have no graphics card, so there is no 3D to test");
   const moves = async () => {
     await page.goto("/login");
     await expect(page.locator(picture)).toHaveAttribute("data-3d", "ready");
