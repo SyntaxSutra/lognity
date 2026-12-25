@@ -32,6 +32,24 @@ To save your data into the folder `backups`, while Lognity runs:
 To put a backup back, close the Lognity window and add `-Restore ..\backups\<name>`. Nothing is
 deleted: the old data is moved aside.
 
+## Put the dashboard online from this computer, for free
+
+`online.ps1` runs a second Lognity beside this one, made for visitors from the internet. It has
+its own accounts, jobs, passwords and database, and no crash buttons. New people need an
+invitation. It is online only while this computer is on and awake.
+
+1. Install [Tailscale](https://tailscale.com/download) and log in. The free plan is enough. Your
+   address is in its admin page, such as `my-laptop.something.ts.net`.
+2. Start it: `powershell -ExecutionPolicy Bypass -File online.ps1 -Address my-laptop.something.ts.net`
+3. Open it to the internet: `tailscale funnel --bg 8081`. To close it again: `tailscale funnel reset`
+4. Make the first account with the link in `online-first-account.txt`, then delete that file.
+
+`online.env` holds the secrets. Keep a copy in a password manager. `online.ps1 -Backup` saves the
+data into `backups/online`, and `online.ps1 -OwnerLink` helps when you forgot the password. The data
+is in `~/lognity-online` in Ubuntu. Delete `~/lognity-online/bin` to take over a newly built engine.
+
+## Where things are
+
 Your data: the database `lognity_live`, and `~/lognity-build/live-data` (the log). Razorpay mode uses `lognity_razorpay` and `~/lognity-build/razorpay-data`,
 and `secret.txt` here, from which the webhook secrets are made.
 

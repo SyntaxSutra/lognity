@@ -5,7 +5,9 @@ WORKDIR /src
 COPY CMakeLists.txt ./
 COPY engine engine
 COPY provider provider
-RUN cmake -G Ninja -B /build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF && cmake --build /build
+# Compilers at once. Each needs about 400 MB, so a server with 1 GB of memory needs --build-arg JOBS=1.
+ARG JOBS=
+RUN cmake -G Ninja -B /build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF && cmake --build /build ${JOBS:+-j$JOBS}
 
 FROM debian:trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 && rm -rf /var/lib/apt/lists/* \

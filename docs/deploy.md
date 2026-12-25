@@ -31,6 +31,9 @@ docker compose up -d --build
 docker compose ps
 ```
 
+A small server with 1 GB of memory needs 4 GB of swap, and builds one file at a time:
+`docker compose build --build-arg JOBS=1 engine && docker compose build api`, then the same `up`.
+
 **4. Make your account** with the link from step 2. The first account owns the server, and
 nobody can make it without that link. Everybody after you needs an invitation.
 

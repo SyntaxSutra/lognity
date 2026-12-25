@@ -80,7 +80,7 @@ describe("login", () => {
     const open = async () => {
       const stop = new AbortController();
       const res = await fetch(url, { headers: { cookie: cookie.map((c) => c.split(";")[0]).join("; ") }, signal: stop.signal });
-      return { status: res.status, stop };
+      return { status: res.status, stop, res }; // an answer that nobody keeps closes its connection
     };
     const tabs = await Promise.all(Array.from({ length: 25 }, open));
     expect(tabs.filter((t) => t.status === 200)).toHaveLength(20);
