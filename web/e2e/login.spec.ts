@@ -42,6 +42,7 @@ test("shows and hides what you typed as a password", async ({ page }) => {
 
 test("still works where the browser has no 3D", async ({ page }) => {
   await page.addInitScript(() => {
+    localStorage.setItem("tour-done", "1"); // the tour would lie over the demo's button
     HTMLCanvasElement.prototype.getContext = () => null;
   });
   for (const path of ["/", "/login"]) {

@@ -58,7 +58,10 @@
 /* What the keyboard reaches must not stop under the bar that stays at the top, or
    at the bottom of a phone. */
 html:has(header.sticky) {
-  scroll-padding-block: 5rem;
+  scroll-padding-top: 5rem;
+  @media (width < 48rem) {
+    scroll-padding-bottom: 5rem;
+  }
 }
 body {
   @apply bg-bg font-sans text-ink antialiased;
