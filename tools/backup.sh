@@ -52,7 +52,7 @@ save() {
   running provider "$pack" > "$part/provider.tar"
 
   pg pg_restore --list < "$part/db.dump" > /dev/null || fail "the copy of the database cannot be read"
-  tar -t < "$part/engine.tar" | grep -q '^log_id$' || fail "the copy of the engine's log is not complete"
+  tar -t < "$part/engine.tar" | grep '^log_id$' > /dev/null || fail "the copy of the engine's log is not complete"
   tar -t < "$part/provider.tar" > /dev/null
   (cd "$part" && sha256sum db.dump engine.tar provider.tar > SHA256SUMS)
   mv "$part" "$out/$name"
