@@ -420,9 +420,16 @@ std::vector<std::pair<int64_t, std::string>> JobStore::runnable() const {
   return out;
 }
 
-std::array<uint64_t, kJobStateCount> JobStore::counts() const {
-  std::lock_guard lock(mu_);
-  return counts_;
+std::array<uint64_t, kJobStateCount> JobStore::counts() {
+  std::array<uint64_t, kJobStateCount> copy;
+  uint64_t seq = 0;
+  {
+    std::lock_guard lock(mu_);
+    copy = counts_;
+    seq = wal_.last_seq();
+  }
+  wal_.sync(seq);  // a crash could still take back what is not on disk
+  return copy;
 }
 
 bool JobStore::snapshot_due() const {
