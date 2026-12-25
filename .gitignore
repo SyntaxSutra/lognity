@@ -11,3 +11,4 @@ local/sign-in.env
 local/secret.txt
 __pycache__/
 backups/
+video/

@@ -151,7 +151,7 @@ function Result({ run, watched }: { run: LabRun | null; watched: boolean }) {
   const Icon = run.passed ? CircleCheck : CircleX;
   return (
     <Card>
-      <CardTitle title={SCENARIOS.find((s) => s.id === run.scenario)?.title ?? run.scenario} note={`Started ${clock(run.startedAt)} by ${run.by}`}>
+      <CardTitle title={EXPERIMENTS[run.scenario] ?? run.scenario} note={`Started ${clock(run.startedAt)} by ${run.by}`}>
         {run.jobId && ended && <Button onClick={() => openJob(run.jobId)}>Full history</Button>}
       </CardTitle>
       <div className="px-5 pb-5"><Route at={now?.at ?? null} bad={!!now?.bad || (ended && !run.passed)} done={ended && !!run.passed} /></div>
@@ -187,8 +187,11 @@ function Result({ run, watched }: { run: LabRun | null; watched: boolean }) {
 // Lights up each phase when the run has reached it.
 function RecoveryPath({ run, steps, ended }: { run: LabRun; steps: LabRun["steps"]; ended: boolean }) {
   const has = (who: string) => steps.some((s) => s.who === who);
+  const quiet = ["plain", "double_click"].includes(run.scenario); // started on Home, and nothing fails
   const crashing = !["timeout", "lost_reply"].includes(run.scenario);
-  const phases = crashing
+  const phases = quiet
+    ? [["Request sent", has("client")], ["Outcome settled", ended]] as const
+    : crashing
     ? [["Request sent", has("client")], ["Engine stopped", has("crash")], ["Log replayed", has("recovery")], ["Outcome settled", ended]] as const
     : [["Request sent", has("client")], ["Answer lost", has("provider")], ["Outcome settled", ended]] as const;
   const next = phases.findIndex(([, done]) => !done);

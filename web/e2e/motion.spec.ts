@@ -1,4 +1,4 @@
-import { expect, test } from "./helpers";
+import { expect, openDemo, test } from "./helpers";
 
 test("the 3D track in the Crash Laboratory chooses a moment, and agrees with the list", async ({ page }) => {
   await page.goto("/app/lab");
@@ -13,6 +13,16 @@ test("the 3D track in the Crash Laboratory chooses a moment, and agrees with the
   await at(3);
   await expect(page.getByRole("radio", { name: "Lost reply" })).toBeChecked();
   await expect(page.getByText("the answer never arrives")).toBeVisible();
+});
+
+test("the Crash Laboratory names a normal refund in words, and does not say the engine stopped", async ({ page }) => {
+  await page.goto("/app");
+  await openDemo(page);
+  await page.getByRole("button", { name: "Send a test refund" }).click();
+  await expect(page.getByText("What happened?")).toBeVisible();
+  await page.goto("/app/lab");
+  await expect(page.getByRole("heading", { name: "A test refund" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Progress" })).not.toContainText("Engine stopped");
 });
 
 test("everything works without 3D", async ({ page }) => {

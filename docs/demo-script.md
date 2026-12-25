@@ -21,5 +21,9 @@ Do one full practice run first: the engine needs about 3 seconds to come back.
 Every number is in [benchmarks.md](benchmarks.md) with its command. Say "against a simulated
 provider, on one laptop" when somebody asks. Do not claim real users or real payments.
 
-Still to do by a person: record the video, and watch somebody from outside connect their own
+`video/lognity-short.mp4` (71 seconds) and `video/lognity-long.mp4` (3.5 minutes) are films with a
+computer voice and subtitles. They are not in Git, so upload one somewhere and link it. For a job application, record the 90 seconds above in
+your own voice.
+
+Still to do by a person: record that, and watch somebody from outside connect their own
 app with [quickstart.md](quickstart.md). [usability-test.md](usability-test.md) has the form.
