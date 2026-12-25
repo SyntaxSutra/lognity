@@ -5,7 +5,7 @@ import helmet from "helmet";
 import { z } from "zod";
 import { accountRoutes } from "./accounts.js";
 import { audit } from "./audit.js";
-import { BUSINESS_HEADER, requireBusiness, requireOwner, requireRole, requireUser, type Business, type User } from "./auth.js";
+import { BUSINESS_HEADER, knowsDevice, requireBusiness, requireOwner, requireRole, requireUser, type Business, type User } from "./auth.js";
 import { dashboardKey, isOwn, Refused, submitJob } from "./businesses.js";
 import { connectRoutes } from "./connect.js";
 import { rebuildCopy, type Copier } from "./copier.js";
@@ -142,14 +142,19 @@ export function createApp(services: Services, options: AppOptions) {
       ...guesses,
       limit: 20,
       skipSuccessfulRequests: true,
-      keyGenerator: (req) =>
-        typeof req.body?.email === "string" ? `account ${req.body.email.toLowerCase()}` : ipKeyGenerator(req.ip ?? ""),
+      // Wrong guesses from strangers must not lock out the person who owns the account,
+      // so a browser that logged in here before is counted on its own.
+      keyGenerator: (req) => {
+        if (typeof req.body?.email !== "string") return ipKeyGenerator(req.ip ?? "");
+        const email = req.body.email.toLowerCase();
+        return `${knowsDevice(req, options.master, email) ? "known browser" : "account"} ${email}`;
+      },
     }),
   ];
 
   app.get("/api/healthz", (_req, res) => void res.json({ ok: true }));
 
-  accountRoutes(app, pool, { person, admin, attempts, secure: options.cookieSecure, publicUrl: options.publicUrl, setupCode: options.setupCode ?? "" });
+  accountRoutes(app, pool, { person, admin, attempts, secure: options.cookieSecure, master: options.master, publicUrl: options.publicUrl, setupCode: options.setupCode ?? "" });
   connectRoutes(app, pool, { admin, owner, master: options.master, localWebhooks: options.localWebhooks ?? false, publicUrl: options.publicUrl });
   guideRoutes(app, pool, engine, provider, member);
   linkRoutes(app, pool, engine, rateLimit({ windowMs: 60_000, limit: 120, message: { error: "too many requests" } }));
@@ -184,7 +189,7 @@ export function createApp(services: Services, options: AppOptions) {
     res.status(result.status).json({ id, key: fullKey, state });
   });
 
-  app.get("/api/stream", person, (req, res) => live.connect(req, res));
+  app.get("/api/stream", person, (req, res) => live.connect(req, res, me(res).id));
 
   app.get("/api/overview", member, async (req: Request, res: Response) => {
     const { days: starts } = OverviewQuery.parse(req.query);

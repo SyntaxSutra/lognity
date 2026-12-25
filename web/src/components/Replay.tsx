@@ -17,7 +17,8 @@ const CRASH: Line[] = [
   { n: 5, name: "DONE", text: "It did, as pay-5521. Nothing is sent again", tone: "good" },
 ];
 
-export function Replay() {
+export type Phase = "run" | "down" | "back" | "done";
+export function Replay({ onPhase }: { onPhase?: (phase: Phase) => void }) {
   const [lines, setLines] = useState<Line[]>([START[0]!]);
   const [cut, setCut] = useState(false);
   const [run, setRun] = useState(0);
@@ -34,6 +35,8 @@ export function Replay() {
   }, [run]);
   const finished = lines.at(-1)?.name === "DONE";
   const moving = lines.length === 2 && !cut;
+  const phase: Phase = finished ? "done" : !cut ? "run" : lines.length < 4 ? "down" : "back";
+  useEffect(() => onPhase?.(phase), [phase, onPhase]);
   return (
     <div className="rounded-md bg-card text-ink shadow-[0_24px_60px_-20px_rgb(0_0_0/.55)]">
       <div className="flex items-center justify-between border-b border-line px-5 py-3 text-sm">
@@ -52,7 +55,7 @@ export function Replay() {
         ))}
       </ol>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-4">
-        <p className="text-sm">{finished ? <><b>Asha got ₹499 once.</b> {cut ? "Even so." : "That was the easy way."}</> : cut ? "Reading the log again" : "The money is moving now"}</p>
+        <p className="text-sm">{finished ? <><b>Asha got ₹499 once.</b> {cut ? "Even so." : "That was the easy way."}</> : cut ? (phase === "down" ? "The server is off" : "Reading the log again") : "The money is moving now"}</p>
         {finished ? (
           <button type="button" onClick={() => setRun(run + 1)} className="flex h-10 items-center gap-2 rounded-md border border-line px-4 text-sm font-semibold hover:bg-raised"><RotateCcw className="size-4" aria-hidden />{cut ? "Again" : "Now pull the plug"}</button>
         ) : (

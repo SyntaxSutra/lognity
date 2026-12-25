@@ -1,0 +1,116 @@
+// What both 3D pictures share: a canvas that draws only while somebody can see
+// it, gives up detail on a slow computer, and cleans up after itself.
+import { PCFShadowMap, Scene, Vector2, WebGLRenderer, type Camera } from "three";
+
+export interface Stage {
+  scene: Scene;
+  pointer: Vector2; // -1 to 1 over the picture
+  inside: () => boolean;
+  still: boolean; // the person asked for less motion
+  redraw: () => void;
+  dispose: () => void;
+}
+
+export function openStage(
+  host: HTMLElement,
+  camera: Camera,
+  options: { resize: (width: number, height: number) => void; frame: (seconds: number, step: number) => void; onLost: () => void },
+): Stage {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("webgl2", { antialias: true, alpha: true, powerPreference: "low-power" });
+  if (!context) throw new Error("no WebGL");
+  const renderer = new WebGLRenderer({ canvas, context, antialias: true, alpha: true });
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
+  host.append(canvas);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  let ratio = Math.min(devicePixelRatio, 2);
+  renderer.setPixelRatio(ratio);
+
+  const scene = new Scene();
+  const pointer = new Vector2();
+  let over = false;
+  let visible = false;
+  let handle = 0;
+  let last = 0;
+  let clock = 0;
+  let slow = 0;
+
+  const draw = (now: number) => {
+    handle = 0;
+    const gap = last ? (now - last) / 1000 : 0;
+    last = now;
+    const step = Math.min(gap, 0.05);
+    clock += step;
+    options.frame(clock, step);
+    renderer.render(scene, camera);
+    // Many slow frames in a row: draw fewer pixels, then no shadows.
+    slow = gap > 0.04 && gap < 1 ? slow + 1 : 0;
+    if (slow > 12 && ratio > 0.6) {
+      slow = 0;
+      ratio = ratio > 1 ? 1 : 0.6;
+      renderer.setPixelRatio(ratio);
+      if (ratio < 1) renderer.shadowMap.autoUpdate = false;
+    }
+    if (!still) plan();
+  };
+  const plan = () => {
+    if (!handle && visible && !document.hidden) handle = requestAnimationFrame(draw);
+  };
+  const wake = () => {
+    last = 0;
+    plan();
+  };
+
+  const size = new ResizeObserver(() => {
+    const { clientWidth: w, clientHeight: h } = host;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    options.resize(w, h);
+    plan();
+  });
+  size.observe(host);
+  const seen = new IntersectionObserver(([entry]) => {
+    visible = !!entry?.isIntersecting;
+    if (visible) wake();
+  });
+  seen.observe(host);
+
+  const stop = new AbortController();
+  const listen = { signal: stop.signal };
+  host.addEventListener("pointermove", (e) => {
+    const box = host.getBoundingClientRect();
+    pointer.set(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2);
+    over = true;
+    plan();
+  }, listen);
+  host.addEventListener("pointerleave", () => {
+    over = false;
+    pointer.set(0, 0);
+    plan();
+  }, listen);
+  document.addEventListener("visibilitychange", wake, listen);
+  canvas.addEventListener("webglcontextlost", options.onLost, listen);
+
+  return {
+    scene, pointer, still,
+    inside: () => over,
+    redraw: plan,
+    dispose() {
+      stop.abort();
+      size.disconnect();
+      seen.disconnect();
+      cancelAnimationFrame(handle);
+      visible = false;
+      scene.traverse((o) => {
+        const { geometry, material } = o as { geometry?: { dispose(): void }; material?: { dispose(): void } };
+        geometry?.dispose();
+        material?.dispose();
+      });
+      renderer.dispose();
+      renderer.forceContextLoss();
+      canvas.remove();
+    },
+  };
+}

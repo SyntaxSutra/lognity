@@ -74,7 +74,7 @@ export function urlProblem(text: string, allowLocal: boolean): string | null {
   if (allowLocal) return null;
   if (url.protocol !== "https:") return "the address must start with https://";
   const host = url.hostname.replace(/^\[|\]$/g, "");
-  if ((isIP(host) && !isPublicAddress(host)) || /(^|\.)(localhost|local|internal)$/.test(host))
+  if ((isIP(host) && !isPublicAddress(host)) || /(^|\.)(localhost|local|internal)\.?$/.test(host) || !/[.:]/.test(host))
     return "the address must be on the public internet";
   return null;
 }

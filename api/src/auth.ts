@@ -1,4 +1,4 @@
-import { argon2, randomBytes, timingSafeEqual } from "node:crypto";
+import { argon2, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import type { NextFunction, Request, Response } from "express";
 import type { Pool } from "./db.js";
@@ -80,12 +80,24 @@ export async function startSession(
   });
 }
 
-function readToken(req: Request): string | null {
+function readCookie(req: Request, wanted: string): string | null {
   for (const part of (req.headers.cookie ?? "").split(";")) {
     const [name, value] = part.trim().split("=");
-    if (name === COOKIE && value) return value;
+    if (name === wanted && value) return value;
   }
   return null;
+}
+const readToken = (req: Request) => readCookie(req, COOKIE);
+
+// Says only "this browser logged in to this account before". It opens nothing:
+// it just keeps the guesses of strangers from locking that browser out.
+const DEVICE = "lognity_device";
+const deviceMark = (master: string, email: string) => createHmac("sha256", master).update(`device:${email}`).digest("base64url");
+export function rememberDevice(res: Response, master: string, email: string, secure: boolean): void {
+  res.cookie(DEVICE, deviceMark(master, email), { httpOnly: true, sameSite: "strict", secure, path: "/api/auth", maxAge: 365 * 86_400_000 });
+}
+export function knowsDevice(req: Request, master: string, email: string): boolean {
+  return timingSafeEqual(sha256(readCookie(req, DEVICE) ?? ""), sha256(deviceMark(master, email)));
 }
 
 export async function endSession(pool: Pool, req: Request, res: Response): Promise<void> {

@@ -4,6 +4,7 @@ import { api, type LabRun } from "../lib/api";
 import { duration } from "../lib/format";
 import { useAction, useCan, useGet, useOpenJob, useStatus } from "../lib/hooks";
 import { demoResult } from "../lib/plain";
+import type { Route3d, RouteState } from "../lib/route3d";
 import { Button } from "./ui";
 
 const TESTS: { id: string; title: string; note: string; icon: LucideIcon }[] = [
@@ -109,20 +110,49 @@ export function Demo() {
 }
 
 const PLACES: [string, LucideIcon][] = [["Your shop", Store], ["Lognity", NotebookPen], ["Payment company", Landmark]];
-function Route({ at, bad, done }: { at: 0 | 1 | 2 | null; bad: boolean; done: boolean }) {
+// The way of the refund in 3D, or with flat icons until that is loaded and where it cannot run.
+function Route({ at, bad, done }: RouteState) {
+  const host = useRef<HTMLDivElement>(null);
+  const route = useRef<Route3d | null>(null);
+  const [solid, setSolid] = useState(false);
+  useEffect(() => {
+    let gone = false;
+    const close = () => {
+      route.current?.dispose();
+      route.current = null;
+    };
+    import("../lib/route3d")
+      .then(({ openRoute }) => {
+        if (gone) return;
+        route.current = openRoute(host.current!, () => {
+          close();
+          setSolid(false);
+        });
+        setSolid(true);
+      })
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+      close();
+    };
+  }, []);
+  useEffect(() => route.current?.show({ at, bad, done }), [at, bad, done, solid]);
   return (
-    <div className="relative grid grid-cols-3" aria-hidden>
-      <span className="absolute top-6 right-[16.7%] left-[16.7%] h-0.5 bg-line" />
-      <span className={`absolute top-6 left-[16.7%] h-0.5 transition-[width] duration-700 ${bad ? "bg-bad" : "bg-ok"}`} style={{ width: `${(done ? 2 : (at ?? 0)) * 33.3}%` }} />
-      {PLACES.map(([name, Icon], i) => {
-        const on = done || i === at;
-        return (
-          <span key={name} className="relative flex flex-col items-center gap-2 text-center text-sm">
-            <span className={`grid size-12 place-items-center rounded-full border-2 bg-card transition-all duration-500 ${on ? (bad ? "scale-110 border-bad text-bad-ink" : "scale-110 border-ok text-ok-ink") : "border-line text-muted"}`}><Icon className="size-5" /></span>
-            <span className={on ? "font-semibold" : "text-soft"}>{name}</span>
-          </span>
-        );
-      })}
+    <div className="relative" aria-hidden data-3d={solid ? "ready" : "flat"}>
+      <div ref={host} className={`relative h-44 sm:h-52 ${solid ? "anim-fade" : "-mb-44 opacity-0 sm:-mb-52"}`} />
+      <div className="relative grid grid-cols-3">
+        {!solid && <span className="absolute top-6 right-[16.7%] left-[16.7%] h-0.5 bg-line" />}
+        {!solid && <span className={`absolute top-6 left-[16.7%] h-0.5 transition-[width] duration-700 ${bad ? "bg-bad" : "bg-ok"}`} style={{ width: `${(done ? 2 : (at ?? 0)) * 33.3}%` }} />}
+        {PLACES.map(([name, Icon], i) => {
+          const on = done || i === at;
+          return (
+            <span key={name} className="relative flex flex-col items-center gap-2 text-center text-sm">
+              {!solid && <span className={`grid size-12 place-items-center rounded-full border-2 bg-card transition-all duration-500 ${on ? (bad ? "scale-110 border-bad text-bad-ink" : "scale-110 border-ok text-ok-ink") : "border-line text-muted"}`}><Icon className="size-5" /></span>}
+              <span className={on ? "font-semibold" : "text-soft"}>{name}</span>
+            </span>
+          );
+        })}
+      </div>
     </div>
   );
 }

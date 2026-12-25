@@ -27,3 +27,8 @@ deleted: the old data is moved aside.
 
 Your data: the database `lognity_live`, and `~/lognity-build/live-data` (the log). Razorpay mode uses `lognity_razorpay` and `~/lognity-build/razorpay-data`,
 and `secret.txt` here, from which the webhook secrets are made.
+
+If every page says that parts do not answer although this window is open, Windows has lost its
+connection to Ubuntu. That can happen when Docker Desktop restarts. Close this window and start
+Lognity again. If it still does not start, close Docker Desktop, run `wsl --shutdown` (it stops
+everything that runs in WSL) and try once more. Your data stays.

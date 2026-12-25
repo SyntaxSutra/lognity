@@ -2,18 +2,27 @@ import { timingSafeEqual } from "node:crypto";
 import type { Express, Request, RequestHandler, Response } from "express";
 import { z } from "zod";
 import { audit } from "./audit.js";
-import { endOtherSessions, endSession, findUser, hashPassword, ROLES, startSession, type Business, type User } from "./auth.js";
+import { endOtherSessions, endSession, findUser, hashPassword, rememberDevice, ROLES, startSession, type Business, type User } from "./auth.js";
 import { inTransaction, type Client, type Pool } from "./db.js";
 import { Refused } from "./businesses.js";
 import { randomToken, sha256 } from "./secrets.js";
 
-const password = z.string().min(10, "use at least 10 characters").max(200);
+// Long enough is not enough: these are what a guesser tries first.
+const ROWS = ["01234567890123456789", "98765432109876543210", "abcdefghijklmnopqrstuvwxyz", "qwertyuiopasdfghjklzxcvbnm", "1q2w3e4r5t6y7u8i9o0p"];
+function easy(password: string): boolean {
+  const lower = password.toLowerCase();
+  const word = lower.replaceAll("0", "o").replaceAll("1", "i").replaceAll("3", "e").replace(/[@4]/g, "a").replace(/[$5]/g, "s");
+  return new Set(lower).size < 5 || ROWS.some((r) => r.includes(lower)) ||
+    /^(my)?(password|passwort|qwerty|welcome|letmein|iloveyou|changeme|administrator|admin|lognity|secret|test)+[^a-z]*[a-z]?[^a-z]*$/.test(word) ||
+    /^(password|qwerty|welcome|admin|lognity|changeme|iloveyou|letmein)[^a-z]*$/.test(lower);
+}
+const password = z.string().min(10, "use at least 10 characters").max(200).refine((p) => !easy(p), "this one is easy to guess, use a few unrelated words");
 const email = z.email().max(200).toLowerCase();
 const token = z.string().regex(/^[A-Za-z0-9_-]{43}$/, "is not valid");
 const badInvite = () => new Refused(404, "bad_invite", "This link was used already or has expired. Ask an admin for a new one.");
 
 export function accountRoutes(app: Express, pool: Pool, o: {
-  person: RequestHandler; admin: RequestHandler[]; attempts: RequestHandler[]; secure: boolean; publicUrl: string; setupCode: string;
+  person: RequestHandler; admin: RequestHandler[]; attempts: RequestHandler[]; secure: boolean; master: string; publicUrl: string; setupCode: string;
 }): void {
   const { attempts } = o;
   const me = (res: Response) => res.locals.user as User;
@@ -75,6 +84,7 @@ export function accountRoutes(app: Express, pool: Pool, o: {
       return user;
     });
     await startSession(pool, res, id, o.secure);
+    rememberDevice(res, o.master, input.email, o.secure);
     res.status(201).json({ email: input.email });
   });
   // For somebody who has an account and gets invited to another business.
@@ -88,6 +98,7 @@ export function accountRoutes(app: Express, pool: Pool, o: {
     const user = await findUser(pool, input.email, input.password);
     if (!user) return void res.status(401).json({ error: "wrong email or password" });
     await startSession(pool, res, user.id, o.secure);
+    rememberDevice(res, o.master, user.email, o.secure);
     res.json({ email: user.email });
   });
   app.post("/api/auth/logout", async (req, res) => {

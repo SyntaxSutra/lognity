@@ -119,6 +119,33 @@ summary {
   transform-box: view-box;
   transform-origin: center;
 }
+/* The parts of a page arrive one after the other. */
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+.stagger > * {
+  animation: arrive 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.stagger > :nth-child(2) {
+  animation-delay: 0.07s;
+}
+.stagger > :nth-child(3) {
+  animation-delay: 0.14s;
+}
+.stagger > :nth-child(n + 4) {
+  animation-delay: 0.21s;
+}
+/* Sections rise while you scroll to them, where the browser can do it by itself. */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: arrive linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

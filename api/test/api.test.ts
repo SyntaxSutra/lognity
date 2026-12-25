@@ -1,3 +1,4 @@
+import type { AddressInfo } from "node:net";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { copyOnce, rebuildCopy } from "../src/copier.js";
@@ -48,6 +49,48 @@ describe("login", () => {
     expect(JSON.stringify(rows.rows)).not.toContain("correct horse");
     expect(JSON.stringify(rows.rows)).not.toContain(token);
   });
+  it("refuses passwords that a guesser tries first", async () => {
+    const { app } = makeApp();
+    const send = (password: string) => request(app).post("/api/auth/register").send({ email: "a@example.com", password });
+    for (const weak of ["1234567890", "0123456789", "password123", "Password1!", "P@ssw0rd2026", "qwertyuiop", "aaaaaaaaaaaa", "abababababab", "admin12345", "Lognity2026", "welcome123!"])
+      expect((await send(weak).expect(400)).body.error, weak).toMatch(/easy to guess/);
+    await send("tests are my passion").expect(201);
+  });
+
+  it("strangers who guess cannot lock out a browser that was logged in before", async () => {
+    const { app } = makeApp();
+    const agent = await login(app);
+    const at = (who: any, password: string) => who.post("/api/auth/login").send({ email: "a@example.com", password });
+    for (let i = 0; i < 20; i++) await at(request(app), "a wrong guess").expect(401);
+    await at(request(app), "correct horse").expect(429); // the account is closed for unknown browsers
+    await at(agent, "correct horse").expect(200);
+    // A made-up mark is worth nothing, and a real one can guess only 20 times as well.
+    await at(request(app), "correct horse").set("Cookie", "lognity_device=made-up").expect(429);
+    for (let i = 0; i < 20; i++) await at(agent, "a wrong guess").expect(401);
+    await at(agent, "correct horse").expect(429);
+  });
+
+  it("limits how many live connections one login can hold", async () => {
+    const { app } = makeApp();
+    const agent = await login(app);
+    const cookie = (await agent.post("/api/auth/login").send({ email: "a@example.com", password: "correct horse" })).headers["set-cookie"] as unknown as string[];
+    const server = app.listen(0, "127.0.0.1");
+    await new Promise((r) => server.once("listening", r));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/stream`;
+    const open = async () => {
+      const stop = new AbortController();
+      const res = await fetch(url, { headers: { cookie: cookie.map((c) => c.split(";")[0]).join("; ") }, signal: stop.signal });
+      return { status: res.status, stop };
+    };
+    const tabs = await Promise.all(Array.from({ length: 25 }, open));
+    expect(tabs.filter((t) => t.status === 200)).toHaveLength(20);
+    expect(tabs.filter((t) => t.status === 429)).toHaveLength(5);
+    tabs.forEach((t) => t.stop.abort());
+    await expect.poll(async () => { const t = await open(); t.stop.abort(); return t.status; }).toBe(200); // closed ones are free again
+    server.closeAllConnections();
+    server.close();
+  });
+
   it("refuses a second account, a short password, and too many attempts", async () => {
     const { app } = makeApp({ loginLimit: 3 });
     await login(app);

@@ -18,5 +18,7 @@ export default defineConfig({
     { name: "tests", testMatch: "*.spec.ts", dependencies: ["first account"], use: { ...desktop, ...owner } },
     // Alone and last: it stops the engine that the others need.
     { name: "kill the engine", testMatch: "kill.ts", dependencies: ["tests"], use: { ...desktop, ...owner } },
+    // Last, because it also presses the buttons that delete things.
+    { name: "every button", testMatch: "buttons.ts", dependencies: ["kill the engine"], use: { ...desktop, ...owner } },
   ],
 });

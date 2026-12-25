@@ -47,7 +47,8 @@ Nobody can do these things to their own account, so one admin always remains.
 
 ## How it is protected
 
-- **Passwords** are stored as Argon2id hashes (19 MiB, 2 passes). Changing one ends all
+- **Passwords** are stored as Argon2id hashes (19 MiB, 2 passes). They need 10 characters, and
+  the ones that guessers try first, such as `Password123`, are refused. Changing one ends all
   other sessions.
 - **Sessions** are random 7-day tokens in a cookie that scripts cannot read and other
   sites cannot use. The database stores only a hash of each token, and logging out
@@ -65,7 +66,9 @@ Nobody can do these things to their own account, so one admin always remains.
 - **The audit log** records changes by people. A database trigger refuses to change or
   delete its rows.
 - **Limits:** 30 login attempts in 15 minutes per address, 20 wrong ones per account,
-  600 requests a minute per API key, 3,000 per address, and 16 KB per request.
+  600 requests a minute per API key, 3,000 per address, 20 live connections per person, and
+  16 KB per request. A browser that logged in before is counted on its own, so strangers who
+  guess cannot lock it out. A browser that is new to the account can be locked out for 15 minutes.
 - **Other sites** cannot call the dashboard's API: no CORS headers, a strict cookie, a
   check of `Sec-Fetch-Site`, and a content security policy.
 - **Personal data.** The log is never deleted, so jobs should carry order numbers and no
@@ -73,6 +76,20 @@ Nobody can do these things to their own account, so one admin always remains.
 - **Input** is checked against a strict schema, and SQL always uses parameters.
 - **The health check is open.** `GET /api/health` needs no login, because nobody can log in
   while the database is down. It says only which part answers, without addresses or errors.
+
+## Attack it yourself
+
+`tools/attack.mjs` attacks a running Lognity over the network: made-up logins, rights that a
+viewer does not have, database commands in every search field, broken requests, files outside
+the website, requests from other sites, webhooks into the private network, and guessing.
+`web/e2e/attack.spec.ts` puts scripts into names and notes and checks that none runs. All 27
+checks and the browser test passed on 25 December 2026. Use a test copy: it locks an account.
+
+```sh
+LOGNITY_EMAIL=... LOGNITY_PASSWORD=... node tools/attack.mjs http://localhost:8080
+```
+
+These are the attacks we thought of. Nobody from outside has examined Lognity yet.
 
 ## Demo mode
 

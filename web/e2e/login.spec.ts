@@ -1,0 +1,71 @@
+import { expect, OWNER, PASSWORD, test } from "./helpers";
+
+// Nobody is logged in here.
+test.use({ storageState: { cookies: [], origins: [] } });
+const picture = "main [data-3d]";
+
+test("refuses a wrong password, logs in with the right one, and logs out for good", async ({ page, context }) => {
+  await page.goto("/login");
+  await expect(page.locator(picture)).toHaveAttribute("data-3d", "ready");
+  const password = page.getByLabel(/^Password/);
+  await page.getByLabel("Email").fill(OWNER);
+  await password.fill("not the password");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("alert")).toContainText(/password/i);
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByLabel("Email")).toHaveValue(OWNER); // nothing to type again
+  await password.fill(PASSWORD);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+  const stolen = await context.cookies();
+  await page.getByRole("button", { name: "Your account and more" }).click();
+  await page.getByRole("menuitem", { name: "Log out" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await context.addCookies(stolen); // an old copy of the cookie is worth nothing now
+  await page.goto("/app");
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("shows and hides what you typed as a password", async ({ page }) => {
+  await page.goto("/login");
+  const password = page.getByLabel(/^Password/);
+  await password.fill("three quiet words");
+  await expect(password).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Show what you typed" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await expect(password).toHaveValue("three quiet words");
+  await page.getByRole("button", { name: "Hide what you typed" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+});
+
+test("still works where the browser has no 3D", async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  for (const path of ["/", "/login"]) {
+    await page.goto(path);
+    await expect(page.locator("[data-3d=flat] svg")).toBeVisible();
+  }
+  await page.getByLabel("Email").fill(OWNER);
+  await page.getByLabel(/^Password/).fill(PASSWORD);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.locator("[data-3d=flat]").getByText("Payment company")).toBeVisible();
+});
+
+test("the 3D log moves, but not for people who asked for less motion", async ({ page }) => {
+  const moves = async () => {
+    await page.goto("/login");
+    await expect(page.locator(picture)).toHaveAttribute("data-3d", "ready");
+    await page.waitForTimeout(1800); // it has grown
+    const canvas = page.locator(`${picture} canvas`);
+    const first = await canvas.screenshot();
+    await page.waitForTimeout(700);
+    return !first.equals(await canvas.screenshot());
+  };
+  expect(await moves()).toBe(true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await moves()).toBe(false);
+});

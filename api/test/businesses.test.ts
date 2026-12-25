@@ -362,6 +362,8 @@ describe("webhooks", () => {
     for (const ip of ["1.1.1.1", "2606:4700::1111"]) expect(isPublicAddress(ip), ip).toBe(true);
     for (const bad of ["http://shop.example", "https://127.0.0.1/", "https://2130706433/", "https://[::1]/", "https://[::ffff:10.0.0.1]/", "https://localhost/", "https://u:p@shop.example/", "ftp://shop.example", "nonsense"])
       expect(urlProblem(bad, false), bad).not.toBeNull();
+    for (const name of ["https://postgres:5432/", "https://engine/", "https://localhost./", "https://box.internal./"]) expect(urlProblem(name, false), name).not.toBeNull();
     expect(urlProblem("https://shop.example/hook", false)).toBeNull();
+    expect(urlProblem("https://[2606:4700::1111]/hook", false)).toBeNull();
   });
 });

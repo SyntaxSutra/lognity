@@ -1,32 +1,36 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import { createContext, use, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Link, useNavigate } from "react-router";
 import { Logo } from "../components/Brand";
-import { Rings, type Slot } from "../components/Rings";
+import { Log3D, type LogHandle } from "../components/Log3D";
 import { Button, ErrorText, Field, inputClass } from "../components/ui";
 import { api, openBusiness, type Me } from "../lib/api";
 import { useGet } from "../lib/hooks";
 
-// A made-up trunk for the picture only.
-export const SAMPLE: Slot[] = Array.from({ length: 30 }, (_, i) => ({
-  paid: Math.round(9 + 8 * Math.sin(i * 0.9) + 6 * Math.sin(i * 2.3 + 1)) + 5,
-  trouble: [6, 7, 15, 23].includes(i) ? 2 : 0,
-}));
+// The form tells the log beside it what happens: a key press, a refusal, a login.
+const Log = createContext<RefObject<LogHandle | null>>({ current: null });
 
 function Frame({ title, children }: { title: string; children: ReactNode }) {
+  const log = useRef<LogHandle>(null);
   return (
-    <main className="grid min-h-dvh lg:grid-cols-[1fr_1.1fr]">
-      <section className="flex flex-col px-6 py-8 sm:px-12">
-        <Link to="/" className="self-start"><Logo /></Link>
-        <div className="mx-auto my-auto w-full max-w-sm py-12">
-          <h1 className="text-4xl font-bold tracking-[-0.03em]">{title}</h1>
-          {children}
-        </div>
-      </section>
-      <section aria-hidden className="relative hidden overflow-hidden bg-pine lg:block">
-        <Rings slots={SAMPLE} label="" tone="birch" animate className="absolute top-1/2 left-1/2 w-[130%] -translate-x-[42%] -translate-y-1/2" />
-      </section>
-    </main>
+    <Log value={log}>
+      <main className="grid min-h-dvh max-lg:grid-rows-[auto_1fr] lg:grid-cols-[1fr_1.15fr]">
+        <section className="stagger flex flex-col px-6 py-8 sm:px-12">
+          <Link to="/" className="self-start max-lg:hidden"><Logo /></Link>
+          <div className="stagger mx-auto my-auto w-full max-w-sm py-4 lg:py-12">
+            <h1 className="text-4xl font-bold tracking-[-0.03em]">{title}</h1>
+            {children}
+          </div>
+        </section>
+        <section className="relative overflow-hidden bg-pine text-birch max-lg:order-first max-lg:h-56">
+          <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,#1b5a44,transparent_62%)]" />
+          <Log3D ref={log} className="absolute inset-0 max-lg:left-[38%]" flat="absolute top-1/2 left-1/2 w-[130%] -translate-x-1/2 -translate-y-1/2" />
+          <Link to="/" className="absolute top-6 left-6 lg:hidden"><Logo light /></Link>
+          <p className="display pointer-events-none absolute bottom-10 left-10 max-w-[20ch] text-3xl leading-tight font-semibold max-lg:hidden">Every job is written down, and done once.</p>
+        </section>
+      </main>
+    </Log>
   );
 }
 
@@ -37,31 +41,64 @@ function AccountForm({ askEmail, askBusiness = false, newPassword, action, send 
   const [business, setBusiness] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const log = use(Log);
   const client = useQueryClient();
   const navigate = useNavigate();
+  const typed = (set: (value: string) => void) => (value: string) => {
+    set(value);
+    log.current?.ripple(0.35);
+  };
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError("");
     try {
       await send({ email, password, business });
+      log.current?.mood("good");
+      await new Promise((r) => setTimeout(r, 450)); // long enough to see the wave
       client.clear();
       void navigate("/app", { replace: true });
     } catch (err) {
+      log.current?.refuse();
       setError((err as Error).message);
       setBusy(false);
     }
   }
   return (
-    <form onSubmit={submit} className="mt-7 space-y-4">
-      {askBusiness && <Field label="Name of your business" hint="Customers see it on refund pages. You can change it later."><input required maxLength={60} autoComplete="organization" placeholder="Kettle & Co" className={`${inputClass} h-11`} value={business} onChange={(e) => setBusiness(e.target.value)} /></Field>}
-      {askEmail && <Field label="Email"><input type="email" autoComplete="username" required className={`${inputClass} h-11`} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>}
-      <Field label="Password" hint={newPassword ? "At least 10 characters. A few words are easier to remember." : undefined}>
-        <input type="password" autoComplete={newPassword ? "new-password" : "current-password"} required minLength={newPassword ? 10 : undefined} className={`${inputClass} h-11`} value={password} onChange={(e) => setPassword(e.target.value)} />
-      </Field>
+    <form onSubmit={submit} className="stagger mt-7 space-y-4">
+      {askBusiness && <Field label="Name of your business" hint="Customers see it on refund pages. You can change it later."><input required maxLength={60} autoComplete="organization" placeholder="Kettle & Co" className={input} value={business} onChange={(e) => typed(setBusiness)(e.target.value)} /></Field>}
+      {askEmail && <Field label="Email"><input type="email" autoComplete="username" required autoCapitalize="none" spellCheck={false} className={input} value={email} onChange={(e) => typed(setEmail)(e.target.value)} /></Field>}
+      <PasswordField isNew={newPassword} value={password} onChange={typed(setPassword)} />
       <ErrorText>{error}</ErrorText>
-      <Button type="submit" tone="primary" busy={busy} className="h-11 w-full">{action}</Button>
+      <Button type="submit" tone="primary" busy={busy} className="group h-12 w-full text-base">{action}{!busy && <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />}</Button>
     </form>
+  );
+}
+const input = `${inputClass} h-12`;
+
+const LONG_ENOUGH = 10; // the server checks it too
+function PasswordField({ isNew, value, onChange }: { isNew: boolean; value: string; onChange: (value: string) => void }) {
+  const [shown, setShown] = useState(false);
+  const [caps, setCaps] = useState(false);
+  const watchCaps = (e: KeyboardEvent) => setCaps(e.getModifierState("CapsLock"));
+  const missing = LONG_ENOUGH - value.length;
+  return (
+    <div>
+      <div className="relative">
+        <Field label="Password">
+          <input type={shown ? "text" : "password"} autoComplete={isNew ? "new-password" : "current-password"} required minLength={isNew ? LONG_ENOUGH : undefined} autoCapitalize="none" spellCheck={false}
+            aria-describedby="password-help" className={`${input} pr-12`} value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={watchCaps} onKeyUp={watchCaps} onBlur={() => setCaps(false)} />
+        </Field>
+        <button type="button" aria-label={shown ? "Hide what you typed" : "Show what you typed"} onClick={() => setShown(!shown)} className="absolute right-0 bottom-0 grid size-12 place-items-center rounded-md text-muted hover:text-ink">
+          {shown ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+        </button>
+      </div>
+      {isNew && <div aria-hidden className="mt-2 h-0.5 bg-line"><div className="h-full origin-left bg-ok transition-transform duration-300" style={{ transform: `scaleX(${Math.min(1, value.length / LONG_ENOUGH)})` }} /></div>}
+      <p id="password-help" className="mt-1.5 text-xs text-muted">
+        {isNew && (!value ? "At least 10 characters. A few words are easier to remember." : missing > 0 ? `${missing} more ${missing === 1 ? "character" : "characters"}` : "Long enough")}
+        {caps && <span className="block font-medium text-bad-ink">Caps Lock is on.</span>}
+      </p>
+    </div>
   );
 }
 const post = (path: string, body: object) => api(path, { method: "POST", body });

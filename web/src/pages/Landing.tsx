@@ -1,12 +1,12 @@
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { useCallback, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Logo } from "../components/Brand";
 import { CodeTabs } from "../components/Code";
-import { Replay } from "../components/Replay";
-import { Rings } from "../components/Rings";
+import { Log3D, type LogHandle } from "../components/Log3D";
+import { Replay, type Phase } from "../components/Replay";
+import type { Mood } from "../lib/log3d";
 import { samples } from "../lib/samples";
-import { SAMPLE } from "./Login";
 
 const wrap = "mx-auto w-full max-w-6xl px-5 sm:px-8";
 
@@ -35,26 +35,32 @@ export const SiteFooter = () => (
   </footer>
 );
 
+const MOODS: Record<Phase, Mood> = { run: "calm", down: "down", back: "back", done: "good" };
 export function Landing() {
+  const log = useRef<LogHandle>(null);
+  const follow = useCallback((phase: Phase) => log.current?.mood(MOODS[phase]), []);
   return (
     <>
       <div className="relative overflow-hidden bg-pine text-birch">
+        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_74%_36%,#1b5a44,transparent_46%)]" />
         <SiteHeader dark />
-        <Rings slots={SAMPLE} label="" tone="birch" animate className="pointer-events-none absolute -top-24 -right-[22rem] w-[62rem] opacity-30 max-lg:-right-[30rem] max-lg:opacity-25" />
-        <section className={`${wrap} relative grid gap-12 pt-10 pb-20 sm:pt-16 lg:grid-cols-[1fr_30rem] lg:items-center lg:pb-28`}>
-          <div>
+        <section className={`${wrap} relative grid gap-x-12 pt-6 pb-20 lg:grid-cols-[1fr_30rem] lg:items-center lg:pb-24`}>
+          <div className="stagger">
             <h1 className="text-[clamp(3.2rem,8.5vw,6.2rem)] leading-[0.95] font-semibold tracking-[-0.035em]">Pay it back. Once.</h1>
             <p className="mt-7 max-w-[34rem] text-lg leading-relaxed text-birch/85 sm:text-xl">Lognity sends refunds for your shop or app. If a server dies while the money is moving, it finds out what happened before it does anything else. Your customer is paid, and not twice.</p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Link to="/app" className="flex h-12 items-center gap-2 rounded-md bg-birch px-6 font-semibold text-pine hover:bg-white">Try it <ArrowRight className="size-4" aria-hidden /></Link>
+              <Link to="/app" className="group flex h-12 items-center gap-2 rounded-md bg-birch px-6 font-semibold text-pine hover:bg-white">Try it <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></Link>
               <Link to="/developers" className="flex h-12 items-center rounded-md border border-birch/35 px-6 font-semibold hover:border-birch">Add it to your platform</Link>
             </div>
           </div>
-          <Replay />
+          <div className="min-w-0">
+            <Log3D ref={log} className="relative -mx-5 h-72 sm:h-96 lg:-mx-20" flat="absolute top-1/2 left-1/2 w-96 -translate-1/2" />
+            <div className="relative -mt-8 sm:-mt-14"><Replay onPhase={follow} /></div>
+          </div>
         </section>
       </div>
 
-      <section className={`${wrap} grid gap-10 py-20 lg:grid-cols-[1.1fr_1fr] lg:py-28`}>
+      <section className={`reveal ${wrap} grid gap-10 py-20 lg:grid-cols-[1.1fr_1fr] lg:py-28`}>
         <h2 className="text-4xl leading-[1.02] font-bold tracking-[-0.035em] text-balance sm:text-5xl">The expensive bug is the one where nobody knows</h2>
         <div className="space-y-4 text-lg leading-relaxed text-soft">
           <p>Your server asks the bank to refund ₹499. The bank does it. Then the connection drops, or a deploy restarts the server, before the answer arrives.</p>
@@ -71,7 +77,7 @@ export function Landing() {
         <p className={`${wrap} pb-8 text-sm text-muted`}>Measured on 25 December 2026 on a laptop, against a simulated payment company that also refused calls and lost replies. The test comes with the code.</p>
       </section>
 
-      <section className={`${wrap} py-20 lg:py-28`}>
+      <section className={`reveal ${wrap} py-20 lg:py-28`}>
         <h2 className="max-w-[16ch] text-4xl leading-[1.02] font-bold tracking-[-0.035em] sm:text-5xl">Two ways to add it</h2>
         <div className="mt-12 grid gap-14 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
           <div className="min-w-0">
@@ -101,7 +107,7 @@ export function Landing() {
         </div>
       </section>
 
-      <section className={`${wrap} py-20 lg:py-28`}>
+      <section className={`reveal ${wrap} py-20 lg:py-28`}>
         <h2 className="text-4xl font-bold tracking-[-0.035em] sm:text-5xl">Fair questions</h2>
         <div className="mt-10 max-w-3xl divide-y divide-line border-y border-line">
           <Question q="Does it move real money?">Not out of the box. It comes with a simulated payment company, so you can break things safely. To pay for real, you connect your payment company through a small adapter with two calls: pay, and "did you pay this?".</Question>
