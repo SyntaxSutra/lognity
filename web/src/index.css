@@ -55,6 +55,11 @@
   --color-bad-ink: #f3a49c;
 }
 
+/* What the keyboard reaches must not stop under the bar that stays at the top, or
+   at the bottom of a phone. */
+html:has(header.sticky) {
+  scroll-padding-block: 5rem;
+}
 body {
   @apply bg-bg font-sans text-ink antialiased;
 }
