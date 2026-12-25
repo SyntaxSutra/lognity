@@ -27,6 +27,11 @@ export async function send(page: Page, order: string, simulate?: string) {
   await page.getByRole("button", { name: "Send refund" }).click();
   await expect(page.getByRole("heading", { name: "What happened" })).toBeVisible();
 }
+// A drawer that is still closing holds the keyboard, and what is typed then goes nowhere.
+export async function closeDrawer(page: Page) {
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+}
 export const search = (page: Page) => page.getByPlaceholder("Order or payment ID");
 export const row = (page: Page, order: string) => page.getByRole("row").filter({ hasText: order });
 

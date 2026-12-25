@@ -454,6 +454,27 @@ TEST(Engine, ManyWorkersFinishEveryJobOnceAndSnapshotMeanwhile) {
   EXPECT_GT(again.recovery().snapshot_seq, 0u);
 }
 
+// A crash could still take back what is not on disk, so the totals must not show it.
+TEST(Engine, TotalsCountOnlyWhatIsOnDisk) {
+  TempDir d;
+  FakeClock clock;
+  JobStore store(d.path, clock, {});
+  std::atomic<bool> stop{false};
+  std::vector<std::thread> clients;
+  for (int t = 0; t < 4; ++t)
+    clients.emplace_back([&, t] {
+      for (int i = 0; !stop; ++i) store.submit(std::to_string(t) + "-" + std::to_string(i), "{}");
+    });
+  uint64_t shown_too_early = 0;
+  for (int i = 0; i < 2000; ++i) {
+    const uint64_t shown = store.counts()[(int)JobState::Pending];
+    shown_too_early += shown > store.durable_seq();  // one record for each job
+  }
+  stop = true;
+  for (auto& c : clients) c.join();
+  EXPECT_EQ(shown_too_early, 0u);
+}
+
 TEST(Scheduler, PopsInTimeOrderAndOnlyWhenDue) {
   Scheduler s;
   s.push(30, "c");

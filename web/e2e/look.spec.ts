@@ -142,6 +142,21 @@ test("the Tab key reaches everything on every page, and shows where it is", asyn
   }
 });
 
+test("the bar at the top never covers what the keyboard reaches", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await page.goto("/app");
+  const day = page.getByRole("region", { name: "Jobs per day" }).getByRole("link").last();
+  await expect(day).toBeVisible();
+  const before = page.getByRole("region", { name: "Jobs per day" }).getByRole("link").nth(5);
+  for (const under of [10, 40, 70]) {
+    await before.focus();
+    await day.evaluate((e, y) => scrollBy(0, e.getBoundingClientRect().top - y), under);
+    await page.keyboard.press("Tab");
+    await expect(day).toBeFocused();
+    expect(await day.evaluate((e) => { const b = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(b.left + b.width / 2, b.top + 6)); }), `${under} px from the top`).toBe(true);
+  }
+});
+
 test("the week on Home opens the jobs of a day, by keyboard", async ({ page }) => {
   await send(page, unique("WEEK"));
   await page.goto("/app");

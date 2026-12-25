@@ -11,6 +11,12 @@ export interface Stage {
   dispose: () => void;
 }
 
+// Without a graphics card the processor draws every pixel, and the whole page crawls.
+function drawnByProcessor(gl: WebGL2RenderingContext) {
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  return /swiftshader|llvmpipe|softpipe|basic render/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+}
+
 export function openStage(
   host: HTMLElement,
   camera: Camera,
@@ -20,6 +26,10 @@ export function openStage(
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("webgl2", { antialias: true, alpha: true, powerPreference: "low-power" });
   if (!context) throw new Error("no WebGL");
+  if (drawnByProcessor(context)) {
+    context.getExtension("WEBGL_lose_context")?.loseContext();
+    throw new Error("no graphics card");
+  }
   const renderer = new WebGLRenderer({ canvas, context, antialias: true, alpha: true });
   canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
   host.append(canvas);
@@ -45,15 +55,19 @@ export function openStage(
     clock += step;
     options.frame(clock, step);
     renderer.render(scene, camera);
-    // Many slow frames in a row: draw fewer pixels, then no shadows.
-    slow = gap > 0.04 && gap < 1 ? slow + 1 : 0;
+    if (still) return;
+    // Many slow frames in a row: draw fewer pixels, then no shadows, then no 3D.
+    // Very slow ones count more, so that nobody waits long for it.
+    slow = gap > 0.04 ? slow + (gap > 0.12 ? 3 : 1) : 0;
     if (slow > 12 && ratio > 0.6) {
       slow = 0;
       ratio = ratio > 1 ? 1 : 0.6;
       renderer.setPixelRatio(ratio);
       if (ratio < 1) renderer.shadowMap.autoUpdate = false;
+    } else if (slow > 12 && gap > 0.12) {
+      return options.onLost();
     }
-    if (!still) plan();
+    plan();
   };
   const plan = () => {
     if (!handle && visible && !document.hidden) handle = requestAnimationFrame(draw);

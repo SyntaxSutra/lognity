@@ -96,7 +96,7 @@ class JobStore {
   std::optional<Job> get(const std::string& id);
   std::vector<Record> events(uint64_t after_seq, size_t limit) const;
   std::vector<std::pair<int64_t, std::string>> runnable() const;  // (time, id)
-  std::array<uint64_t, kJobStateCount> counts() const;
+  std::array<uint64_t, kJobStateCount> counts();
 
   bool snapshot_due() const;
   void snapshot();

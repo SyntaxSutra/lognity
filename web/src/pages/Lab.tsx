@@ -95,7 +95,7 @@ function CrashPoint({ at, off, onPick }: { at: number; off: boolean; onPick: (at
   return (
     <div data-3d={solid ? "ready" : "flat"} className="my-4">
       {!solid && <FlatPoint at={at} />}
-      <div ref={host} aria-hidden className={`relative h-32 sm:h-40 ${solid ? "anim-fade" : "-mb-32 opacity-0 sm:-mb-40"}`} />
+      <div ref={host} aria-hidden className={`relative h-32 sm:h-40 ${solid ? "anim-fade" : "pointer-events-none -mb-32 opacity-0 sm:-mb-40"}`} />
       {solid && (
         <div aria-hidden className="grid grid-cols-6 text-center text-xs leading-tight sm:text-[13px]">
           {STAGES.map((s, i) => <span key={s} className={`transition-colors ${i < at ? "text-ink" : "text-muted"}`}>{s}</span>)}

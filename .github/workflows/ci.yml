@@ -96,6 +96,7 @@ jobs:
 
   whole-stack:
     runs-on: ubuntu-24.04
+    env: { LOGNITY_MAX_FAILURES: 4 } # the tests wait for jobs that give up; 10 tries take two minutes
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker compose up -d --build
@@ -114,5 +115,7 @@ jobs:
       - run: docker compose up -d && curl -fsS --retry 30 --retry-all-errors --retry-delay 1 -o /dev/null http://localhost:8080/api/health
       - run: node tools/attack.mjs
         env: { LOGNITY_EMAIL: owner@example.com, LOGNITY_PASSWORD: only-for-browser-tests }
+      - if: failure() # what the page showed when a browser test failed
+        run: cat web/e2e/.state/results/*/error-context.md || true
       - if: failure()
         run: docker compose logs

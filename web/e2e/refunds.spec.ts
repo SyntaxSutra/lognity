@@ -1,4 +1,4 @@
-import { expect, row, search, send, test, unique } from "./helpers";
+import { closeDrawer, expect, row, search, send, test, unique } from "./helpers";
 
 const day = (plus: number) => new Date(Date.now() + plus * 864e5).toLocaleDateString("en-CA"); // 2026-12-25
 
@@ -12,7 +12,7 @@ test("sends a refund and tells its story", async ({ page }) => {
   await expect(drawer.getByText("Idempotency key")).toBeHidden(); // technical words only when asked
   await drawer.getByText("Technical details").click();
   await expect(drawer.getByText("Idempotency key")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await closeDrawer(page);
   await expect(row(page, order)).toContainText("Done");
 });
 
@@ -31,7 +31,7 @@ test("sends every kind of job, and talks about each in its own words", async ({ 
     await expect(drawer.getByText(title)).toBeVisible();
     await expect(drawer.getByText(`Asked the ${words}`).first()).toBeVisible();
     if (kind !== "Payment") await expect(drawer).not.toContainText(/refund|money|paid/i);
-    await page.keyboard.press("Escape");
+    await closeDrawer(page);
     await page.getByLabel("Kind").selectOption({ label: `${kind}s` });
     await expect(row(page, order)).toContainText("Done");
     await page.getByLabel("Kind").selectOption({ label: kind === "Order" ? "Messages" : "Orders" });
@@ -47,7 +47,7 @@ test("finds a refund by order, payment, status and dates", async ({ page }) => {
   await expect(drawer.getByText("Refund paid")).toBeVisible();
   await drawer.getByText("Technical details").click();
   const payment = (await drawer.locator("dt:text-is('Payment ID') + dd").textContent())!;
-  await page.keyboard.press("Escape");
+  await closeDrawer(page);
 
   for (const words of [mine, mine.slice(0, 8).toLowerCase(), payment]) {
     await search(page).fill(words);
@@ -77,6 +77,18 @@ test("finds a refund by order, payment, status and dates", async ({ page }) => {
   await expect(row(page, mine)).toBeVisible();
 });
 
+test("the search keeps every letter that is typed quickly, and Show all jobs empties it", async ({ page }) => {
+  await page.goto("/app/jobs");
+  await search(page).pressSequentially("no-such-order-12345", { delay: 20 });
+  await expect(page.getByText("No jobs match")).toBeVisible();
+  await expect(page).toHaveURL(/q=no-such-order-12345$/);
+  await expect(search(page)).toHaveValue("no-such-order-12345");
+  await page.getByRole("button", { name: "Show all jobs" }).click();
+  await expect(search(page)).toHaveValue("");
+  await page.goto("/app/jobs?q=from-a-link");
+  await expect(search(page)).toHaveValue("from-a-link");
+});
+
 test("a job that was closed stays closed when a filter changes in the same moment", async ({ page }) => {
   await send(page, unique("QUICK"));
   await page.evaluate(() => {
@@ -103,7 +115,7 @@ test("asks before a retry, and it stays the same refund", async ({ page }) => {
   await page.getByRole("button", { name: "Retry refund" }).click();
   await expect(drawer.getByText("Somebody pressed Retry")).toBeVisible();
   expect(new URL(page.url()).searchParams.get("job")).toBe(id);
-  await page.keyboard.press("Escape");
+  await closeDrawer(page);
   await search(page).fill(order);
   await expect(row(page, order)).toHaveCount(1);
 });

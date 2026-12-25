@@ -21,7 +21,12 @@ async function look(page: Page) {
 }
 
 async function open(page: Page, path: string, first?: number) {
-  await page.goto(path);
+  // The button before may load a page of its own once the server has answered, such as
+  // Log out. That cancels this one, so it is asked for again.
+  await page.goto(path).catch((e: Error) => {
+    if (!e.message.includes("ERR_ABORTED")) throw e;
+    return page.goto(path);
+  });
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
   await expect(page.locator(".animate-pulse")).toHaveCount(0);
   await page.waitForTimeout(250);
