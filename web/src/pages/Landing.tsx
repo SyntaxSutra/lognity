@@ -5,6 +5,7 @@ import { Logo } from "../components/Brand";
 import { CodeTabs } from "../components/Code";
 import { Log3D, type LogHandle } from "../components/Log3D";
 import { Replay, type Phase } from "../components/Replay";
+import { Walk } from "../components/Walk";
 import type { Mood } from "../lib/log3d";
 import { samples } from "../lib/samples";
 import { API_AT, SHOWCASE } from "../lib/site";
@@ -17,6 +18,7 @@ export function SiteHeader({ dark = false }: { dark?: boolean }) {
     <header className={`${wrap} relative z-10 flex h-20 items-center justify-between`}>
       <Link to="/"><Logo light={dark} /></Link>
       <nav aria-label="Site" className="flex items-center gap-1">
+        {dark && <a href="#how" className={`${link} max-sm:hidden`}>How it works</a>}
         <Link to="/developers" className={`${link} max-sm:hidden`}>Developers</Link>
         <Link to="/app" className={`ml-1 rounded-md px-4 py-2 text-sm font-semibold whitespace-nowrap ${dark ? "bg-birch text-pine hover:bg-white" : "bg-accent-fill text-white hover:brightness-110"}`}>{SHOWCASE ? "See it work" : "Open dashboard"}</Link>
       </nav>
@@ -68,6 +70,12 @@ export function Landing() {
           <p>Your server asks the bank to refund ₹499. The bank does it. Then the connection drops, or a deploy restarts the server, before the answer arrives.</p>
           <p>Try again, and you may pay twice. Don't, and the customer may get nothing. Most code guesses. <span className="font-semibold text-ink">Lognity writes the question down first, so after a crash it can ask the bank instead of guessing.</span></p>
         </div>
+      </section>
+
+      <section id="how" className={`${wrap} scroll-mt-6 pb-20 lg:pb-28`}>
+        <h2 className="text-4xl leading-[1.02] font-bold tracking-[-0.035em] sm:text-5xl">Follow one refund</h2>
+        <p className="mt-4 mb-10 max-w-[52ch] text-lg leading-relaxed text-soft">Asha sends back a ₹499 lamp. Choose what goes wrong, and watch what happens to the money.</p>
+        <Walk />
       </section>
 
       <section className="border-y border-line bg-card">
