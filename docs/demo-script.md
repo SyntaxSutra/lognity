@@ -22,7 +22,8 @@ Every number is in [benchmarks.md](benchmarks.md) with its command. Say "against
 provider, on one laptop" when somebody asks. Do not claim real users or real payments.
 
 `video/lognity-short.mp4` (71 seconds) and `video/lognity-long.mp4` (3.5 minutes) are films with a
-computer voice and subtitles. They are not in Git, so upload one somewhere and link it. For a job application, record the 90 seconds above in
+computer voice and subtitles. `video/lognity-how-to-use-90s.mp4` is silent and only shows how to
+use it. They are not in Git, so upload one somewhere and link it. For a job application, record the 90 seconds above in
 your own voice.
 
 Still to do by a person: record that, and watch somebody from outside connect their own
