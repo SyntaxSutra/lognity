@@ -1,0 +1,129 @@
+@import "tailwindcss";
+@import "@fontsource-variable/literata";
+@import "@fontsource-variable/hanken-grotesk";
+@import "@fontsource-variable/spline-sans-mono";
+
+/* An account book: warm paper, near-black ink, pine as the one accent, and red
+   only where something is wrong. The colours change with the theme, the names do not. */
+@theme {
+  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --font-display: "Literata Variable", Georgia, serif;
+  --font-mono: "Spline Sans Mono Variable", ui-monospace, monospace;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --color-bg: #f6f4ee;
+  --color-card: #fdfcf9;
+  --color-raised: #ebe8df;
+  --color-line: #d8d3c6;
+  --color-ink: #1c1b18;
+  --color-soft: #48453d;
+  --color-muted: #69655a;
+  --color-accent: #14573f;
+  --color-accent-fill: #14573f;
+  --color-accent-ink: #14573f;
+  --color-ok: #14573f;
+  --color-ok-ink: #14573f;
+  --color-warn: #8b8575;
+  --color-warn-ink: #48453d;
+  --color-bad: #b3261e;
+  --color-bad-ink: #9c1f18;
+  /* These three stay the same in both themes. */
+  --color-pine: #0f3d2e;
+  --color-pine-deep: #0a2a20;
+  --color-birch: #f6f4ee;
+}
+:root {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #171613;
+  --color-card: #1e1d19;
+  --color-raised: #2b2924;
+  --color-line: #3b3932;
+  --color-ink: #f1eee5;
+  --color-soft: #c8c3b6;
+  --color-muted: #9f9a8c;
+  --color-accent: #63b893;
+  --color-accent-fill: #24744f;
+  --color-accent-ink: #7fcaa8;
+  --color-ok: #4c9f7b;
+  --color-ok-ink: #7fcaa8;
+  --color-warn: #8b8575;
+  --color-warn-ink: #c8c3b6;
+  --color-bad: #d9544a;
+  --color-bad-ink: #f3a49c;
+}
+
+body {
+  @apply bg-bg font-sans text-ink antialiased;
+}
+h1,
+h2,
+.display {
+  font-family: var(--font-display);
+  font-variant-numeric: lining-nums;
+}
+/* The line that accountants draw under a total. */
+.double-rule {
+  border-top: 3px double var(--color-ink);
+}
+button:not(:disabled),
+[role="button"],
+select,
+summary {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+::selection {
+  background: var(--color-accent-fill);
+  color: #fff;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px); /* centring uses `translate`, a separate property */
+  }
+}
+@keyframes grow {
+  from {
+    transform: scale(0.72);
+    opacity: 0;
+  }
+}
+.anim-fade {
+  animation: fade 0.15s ease-out;
+}
+.anim-slide {
+  animation: slide-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.anim-rise {
+  animation: rise 0.18s ease-out;
+}
+.anim-grow {
+  animation: grow 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  transform-box: view-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,33 @@
+# For a real server: HTTPS, and no start without strong secrets. tools/setup.sh writes the
+# .env file that switches it on, so "docker compose up -d" is still the only command.
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?run tools/setup.sh first}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # the certificates
+      - caddy-config:/config
+    networks: [outside]
+    depends_on: [api]
+
+  api:
+    ports: !reset [] # only Caddy can be reached from outside
+    environment:
+      LOGNITY_SECRET: ${LOGNITY_SECRET:?run tools/setup.sh first}
+      LOGNITY_SETUP_CODE: ${LOGNITY_SETUP_CODE:?run tools/setup.sh first}
+      DATABASE_URL: postgres://lognity:${POSTGRES_PASSWORD:?run tools/setup.sh first}@postgres:5432/lognity
+      LOGNITY_LOCAL_WEBHOOKS: 0
+      PUBLIC_URL: https://${DOMAIN}
+      TRUST_PROXY: 1 # Caddy. The limits on guessing need the visitor's real address
+    networks: [default, outside]
+
+networks:
+  outside:
+
+volumes:
+  caddy-data:
+  caddy-config:

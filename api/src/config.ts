@@ -1,0 +1,54 @@
+export type Env = Record<string, string | undefined>;
+
+function int(env: Env, name: string, fallback: number): number {
+  const raw = env[name];
+  if (!raw) return fallback;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 0) throw new Error(`${name} must be a whole number`);
+  return n;
+}
+
+const MAKE_ONE = "Make one with: openssl rand -hex 32";
+// Not a proof of strength, but it stops "change-me", the examples and 32 times the letter a.
+const looksRandom = (secret: string) => secret.length >= 32 && new Set(secret).size >= 10;
+
+// Refuses to start when the settings are not safe for where the site is reached.
+export function readConfig(env: Env) {
+  const port = int(env, "PORT", 8080);
+  const demoMode = env.LOGNITY_DEMO === "1";
+  const publicUrl = new URL(env.PUBLIC_URL || `http://localhost:${port}`).origin;
+  const https = publicUrl.startsWith("https:");
+  const secret = env.LOGNITY_SECRET ?? "";
+  const databaseUrl = env.DATABASE_URL ?? "postgres://lognity:lognity@127.0.0.1:5432/lognity";
+  const localWebhooks = env.LOGNITY_LOCAL_WEBHOOKS === "1";
+
+  if ((!demoMode || https || secret) && !looksRandom(secret))
+    throw new Error(`LOGNITY_SECRET must be random and have at least 32 characters. ${MAKE_ONE}`);
+  if (https && decodeURIComponent(new URL(databaseUrl).password).length < 16)
+    throw new Error(`the database password is too short for a site on the internet. ${MAKE_ONE}`);
+  // The certificate makes a new address public within seconds, and the first account owns the server.
+  const setupCode = env.LOGNITY_SETUP_CODE ?? "";
+  if (https && !looksRandom(setupCode))
+    throw new Error(`LOGNITY_SETUP_CODE must be random and have at least 32 characters. ${MAKE_ONE}`);
+  if (https && localWebhooks)
+    throw new Error("LOGNITY_LOCAL_WEBHOOKS=1 lets webhooks reach your private network. It is only for trying things out, so set it to 0");
+
+  return {
+    port,
+    demoMode,
+    samples: demoMode && env.LOGNITY_SAMPLES !== "0", // example refunds on the first start
+    publicUrl, // where people reach the site; used in invitations and refund links
+    secret, // webhook signing secrets are derived from this one
+    setupCode, // whoever makes the first account has to know it, if it is set
+    databaseUrl,
+    engineUrl: env.ENGINE_URL ?? "http://127.0.0.1:7001",
+    providerUrl: env.PROVIDER_URL ?? "http://127.0.0.1:7002",
+    // Cookies travel only over HTTPS as soon as the site has an https address.
+    cookieSecure: env.COOKIE_SECURE === "1" || https,
+    // Number of reverse proxies in front of the API. Rate limits need the real address.
+    trustProxy: int(env, "TRUST_PROXY", 0),
+    // Lets webhooks go to this computer and to plain http. For trying things out.
+    localWebhooks,
+    webDir: env.WEB_DIR ?? "",
+  };
+}

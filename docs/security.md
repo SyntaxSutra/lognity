@@ -1,0 +1,117 @@
+# Security
+
+## Businesses are separate
+
+One server can hold many businesses. Each has its own people, refunds, keys, webhooks,
+limits and audit log. Someone can work for several, with a different role in each.
+
+- Every request acts for exactly one business. The server takes it from the list of members
+  or from the API key, never from an ID in the address or the body.
+- A business you do not belong to and one that does not exist get the same answer.
+- `api/test/walls.test.ts` sends every request there is with the login and the key of
+  another business. It takes the list from the running program, so a new request that
+  nobody thought about makes the test fail.
+- To check the test itself, 50 of these conditions were taken out of the code, one at a
+  time. The test noticed all 50 on 25 December 2026.
+
+**What still shows through:** refund numbers count up over the whole server, so a business
+can guess how much all of them send together. The Payments page looks through the newest
+5,000 payments of the whole server, so a busy neighbour can push older ones out of it. All
+businesses share one engine: in demo mode, a crash started in one is felt by all.
+
+## Who may do what
+
+Roles count within one business.
+
+| | Viewer | Operator | Admin |
+|---|---|---|---|
+| See refunds, payments, events | yes | yes | yes |
+| Send, retry, cancel | | yes | yes |
+| Crash lab (demo mode only) | | yes | yes |
+| People, keys, webhooks, limits, audit log | | | yes |
+
+The first account is the **owner of the server**. Only the owner can add a business, pause, change engine settings, rebuild the
+copy, change the simulator and see the engine's metrics. The owner cannot look into a
+business without being invited to it.
+
+After that, joining needs an invitation from an admin, which works once and for three
+days. Admins can also change roles and remove people. They can make a link for a new
+password only for somebody who works nowhere else, because it opens the whole account.
+Nobody can do these things to their own account, so one admin always remains.
+
+| | API key | Refund link |
+|---|---|---|
+| Send refunds | yes, unless the key is read-only | one, with a fixed order and amount |
+| See refunds | only those of its business | only that one |
+| Dashboard | no | no |
+
+## How it is protected
+
+- **Passwords** are stored as Argon2id hashes (19 MiB, 2 passes). Changing one ends all
+  other sessions.
+- **Sessions** are random 7-day tokens in a cookie that scripts cannot read and other
+  sites cannot use. The database stores only a hash of each token, and logging out
+  deletes it at once. JWTs would stay valid until they expire.
+- **API keys, invitations and refund links** are random 256-bit values. Only hashes are
+  stored, so a stolen database does not contain them.
+- **Webhook secrets** are derived from `LOGNITY_SECRET` and are not in the database.
+- **Webhooks cannot reach inside.** The address must be https and public. The name is
+  resolved once, every address is checked, and the connection goes to exactly that one, so a
+  name that changes its address between check and use gains nothing. A test plays that trick.
+  Redirects are not followed.
+- **Money limits.** A daily limit per business and the order total are checked under a
+  database lock before the engine hears of a refund, so parallel requests cannot pass.
+- **The widget** can be framed only by sites that the business listed.
+- **The audit log** records changes by people. A database trigger refuses to change or
+  delete its rows.
+- **Limits:** 30 login attempts in 15 minutes per address, 20 wrong ones per account,
+  600 requests a minute per API key, 3,000 per address, and 16 KB per request.
+- **Other sites** cannot call the dashboard's API: no CORS headers, a strict cookie, a
+  check of `Sec-Fetch-Site`, and a content security policy.
+- **Personal data.** The log is never deleted, so jobs should carry order numbers and no
+  names. A field that is not on the list, such as a card number, is refused.
+- **Input** is checked against a strict schema, and SQL always uses parameters.
+- **The health check is open.** `GET /api/health` needs no login, because nobody can log in
+  while the database is down. It says only which part answers, without addresses or errors.
+
+## Demo mode
+
+`/debug/crash` and the `X-Fault` header work only when the *engine* was started with
+`LOGNITY_DEMO=1`. Otherwise the first answers 404 and the second is ignored, even for
+an admin. The API also refuses its own demo routes. In demo mode every operator can
+crash the engine on purpose, so do not use it for anything else.
+
+## On the internet
+
+[deploy.md](deploy.md) is the way to do it. `tools/setup.sh` and `docker-compose.https.yml`
+take care of these:
+
+- Everything goes over HTTPS, and only Caddy's ports are open. **The engine, the provider and
+  PostgreSQL stay on a private network.** They have no login of their own.
+- The API refuses to start with an `https` address when `LOGNITY_SECRET` or
+  `LOGNITY_SETUP_CODE` is missing, short or not random, when the database password is short,
+  or when webhooks may reach private addresses.
+- The first account owns the server. A new certificate is listed publicly within seconds, so
+  strangers can find the address before you. That account therefore needs the setup code.
+- `TRUST_PROXY=1` lets the limits on guessing see the visitor's real address. Faking an
+  `X-Forwarded-For` header does not get around them.
+
+## Scans
+
+GitHub runs these on every change and every Monday. The first four were also run by hand on
+25 December 2026 and found nothing open.
+
+| What | With |
+|---|---|
+| Secrets in the files, and on GitHub in the whole history | gitleaks, with rules for Lognity's own keys |
+| Known holes in the packages | `npm audit` |
+| Mistakes in C++ | cppcheck. The address and thread sanitizers run with the tests. |
+| Mistakes in shell scripts | shellcheck |
+| Known holes in the Docker images | trivy. Has not run yet, it needs Docker. |
+
+## Not included
+
+Email (invitations and links are copied by hand), two-factor login, copying backups to another place,
+failover, and encryption of the log on disk. The log holds order numbers, amounts and
+reasons, but no card or bank details. Somebody who knows an email address can block
+logins to that account for 15 minutes by guessing wrongly 20 times.

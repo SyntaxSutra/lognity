@@ -1,0 +1,96 @@
+# Put Lognity on a server
+
+You need a server with Ubuntu or Debian, [Docker](https://docs.docker.com/engine/install/)
+with Compose 2.24 or newer, and a domain name. About half an hour. It stays test mode: no real
+money moves.
+
+> The parts were tested one by one on a computer without Docker: HTTPS through Caddy, the
+> settings, backup and restore. The Docker containers themselves have **not run yet**. Try
+> the steps on a server where nothing important is.
+
+**1. Point the name to the server.** Add a DNS record of type A, such as
+`lognity.example.com`, with the server's address. Open the ports 80 and 443 in its firewall.
+Nothing else has to be open, except the port you log in with.
+
+**2. Get the code and make the secrets.**
+
+```bash
+git clone <your repository> lognity && cd lognity
+tools/setup.sh lognity.example.com
+```
+
+It writes `.env` with random secrets and shows a link. **Keep a copy of `.env`** in a password
+manager. Without it a backup is not complete.
+
+**3. Start.** The first time takes a few minutes. Caddy gets the certificate by itself.
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+
+**4. Make your account** with the link from step 2. The first account owns the server, and
+nobody can make it without that link. Everybody after you needs an invitation.
+
+**5. Check it.**
+
+- `https://lognity.example.com/api/health` says `"ok":true`.
+- `http://` goes to `https://` by itself.
+- On *Connect*, make a key and run the example from another computer.
+- From another computer, `curl http://<server address>:8080` gets no answer.
+
+## Backups
+
+```bash
+tools/backup.sh save                  # while it runs, into the folder backups
+tools/backup.sh restore backups/2026-12-25T07-45-43Z
+```
+
+Every night at 3:15, and keep 14. Add this line with `crontab -e`:
+
+    15 3 * * * cd /home/you/lognity && KEEP=14 tools/backup.sh save >> backups.log 2>&1
+
+A backup on the same disk does not survive the disk. Copy the folder to another computer,
+encrypted, for example with `restic` or `age`: it holds orders, emails and password hashes.
+
+**Try a restore before you need one.** Do it on another machine with the same `.env`: repeat
+step 3, copy a backup there, and restore it.
+
+What a restore does:
+
+- It checks the backup first. If the backup is damaged, nothing changes.
+- It deletes nothing. The old data is moved aside, and the last lines say where.
+- It forgets what came after the backup. **Tell the connected apps to send their jobs since
+  then again, with the same keys.** What was already paid is not paid again, because the
+  payment service knows the keys.
+- Jobs that are sent again can get other numbers. Apps should go by their own order number or
+  key. Webhook messages get new IDs and higher `sequence` numbers, so apps accept them.
+
+`node tools/restore_check.mjs` does all this by itself on a test copy.
+
+## Update
+
+```bash
+tools/backup.sh save && git pull && docker compose up -d --build
+```
+
+The database changes itself at the start. To go back, check out the old version, start it, and
+restore the backup from before the update.
+
+## When something is wrong
+
+| You see | Do this |
+|---|---|
+| The browser warns about the certificate | `docker compose logs caddy`. Usually the DNS record is wrong or port 80 is closed. |
+| *run tools/setup.sh first* | There is no `.env` in this folder |
+| The api container restarts again and again | `docker compose logs api`. It names the setting that is not safe. |
+| A red dot in the dashboard | Click it. It names the part that is not running. |
+| *password authentication failed* | `.env` is not the one that the database was made with. Put the old one back. |
+
+Watch from outside: let a service such as Uptime Kuma ask for `/api/health` every minute.
+
+## What this setup does not do
+
+One server and one disk: if it is down, new jobs wait until it is back. There is no email, no
+second factor at the login, and nobody outside has checked the security. Real money needs an
+adapter for your payment company, and such a check first.

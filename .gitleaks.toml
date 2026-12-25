@@ -1,0 +1,20 @@
+# The secret scan. Its own rules, and two for the secrets that Lognity makes.
+title = "Lognity"
+[extend]
+useDefault = true
+
+[[rules]]
+id = "lognity-api-key"
+description = "A Lognity API key"
+regex = '''lgn_[A-Za-z0-9_-]{43}'''
+keywords = ["lgn_"]
+
+[[rules]]
+id = "lognity-webhook-secret"
+description = "A Lognity webhook secret"
+regex = '''whsec_[A-Za-z0-9_-]{43}'''
+keywords = ["whsec_"]
+
+[allowlist]
+description = "Order numbers in examples"
+regexes = ['''refund-ORD-1042''']

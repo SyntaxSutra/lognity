@@ -1,0 +1,67 @@
+# For trying it out on your own computer. docs/deploy.md is about a real server.
+# Only the API is reachable from outside. The engine, the provider and the
+# database have no login of their own, so do not publish their ports.
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lognity
+      POSTGRES_DB: lognity
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lognity}
+    volumes: ["pg-data:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lognity -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  provider:
+    image: lognity-engine
+    build: { context: ., dockerfile: Dockerfile.engine }
+    command: lognity-provider
+    restart: unless-stopped
+    environment: { PROVIDER_BIND: 0.0.0.0, PROVIDER_DATA_DIR: /data }
+    volumes: ["provider-data:/data"]
+
+  engine:
+    image: lognity-engine
+    build: { context: ., dockerfile: Dockerfile.engine }
+    restart: unless-stopped # this line is what brings the engine back after a kill
+    environment:
+      LOGNITY_HOST: 0.0.0.0
+      LOGNITY_DATA_DIR: /data
+      LOGNITY_DEMO: ${LOGNITY_DEMO:-1}
+      PROVIDER_HOST: ${PROVIDER_HOST:-provider}
+      PROVIDER_PORT: ${PROVIDER_PORT:-7002}
+      PROVIDER_TIMEOUT_MS: ${PROVIDER_TIMEOUT_MS:-2000}
+      LOGNITY_SETTLE_MS: ${LOGNITY_SETTLE_MS:-0}
+    volumes: ["engine-data:/data"]
+    depends_on: [provider]
+
+  api:
+    image: lognity-api
+    build: { context: ., dockerfile: Dockerfile.api }
+    restart: unless-stopped
+    environment:
+      PORT: 8080
+      DATABASE_URL: postgres://lognity:${POSTGRES_PASSWORD:-lognity}@postgres:5432/lognity
+      ENGINE_URL: http://engine:7001
+      PROVIDER_URL: http://provider:7002
+      LOGNITY_DEMO: ${LOGNITY_DEMO:-1}
+      LOGNITY_SAMPLES: ${LOGNITY_SAMPLES:-1}
+      LOGNITY_SECRET: ${LOGNITY_SECRET:-}
+      LOGNITY_LOCAL_WEBHOOKS: ${LOGNITY_LOCAL_WEBHOOKS:-0}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:${PORT:-8080}}
+      COOKIE_SECURE: ${COOKIE_SECURE:-0}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+    # Only this computer. Docker opens ports past the firewall, and this one has no HTTPS.
+    ports: ["127.0.0.1:${PORT:-8080}:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      engine: { condition: service_started }
+
+volumes:
+  pg-data:
+  provider-data:
+  engine-data:

@@ -1,0 +1,15 @@
+# Builds both C++ programs. Compose picks which one to run.
+FROM debian:trixie-slim AS build
+RUN apt-get update && apt-get install -y --no-install-recommends g++ cmake ninja-build && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY CMakeLists.txt ./
+COPY engine engine
+COPY provider provider
+RUN cmake -G Ninja -B /build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF && cmake --build /build
+
+FROM debian:trixie-slim
+RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 && rm -rf /var/lib/apt/lists/* \
+ && useradd --system --uid 10001 lognity && mkdir /data && chown lognity /data
+COPY --from=build /build/lognity-engine /build/lognity-provider /usr/local/bin/
+USER lognity
+CMD ["lognity-engine"]

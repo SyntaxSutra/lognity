@@ -1,0 +1,24 @@
+FROM node:24-slim AS web
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web ./
+RUN npm run build
+
+FROM node:24-slim AS api
+WORKDIR /api
+COPY api/package.json api/package-lock.json ./
+RUN npm ci
+COPY api ./
+RUN npm run build && npm prune --omit=dev
+
+FROM node:24-slim
+ENV NODE_ENV=production WEB_DIR=/app/web
+WORKDIR /app/api
+COPY --from=api /api/package.json ./
+COPY --from=api /api/node_modules node_modules
+COPY --from=api /api/dist dist
+COPY api/migrations migrations
+COPY --from=web /web/dist /app/web
+USER node
+CMD ["node", "dist/server.js"]

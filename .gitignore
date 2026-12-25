@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build*/
+data/
+.env
+local/web/
+local/api/
+local/migrations/
+local/razorpay.env
+local/secret.txt
+__pycache__/
+backups/

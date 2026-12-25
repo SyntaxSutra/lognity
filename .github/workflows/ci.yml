@@ -1,0 +1,113 @@
+name: CI
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 4 * * 1" # every Monday, because new holes are found in old code
+permissions:
+  contents: read
+
+jobs:
+  scans:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 } # the whole history: a deleted secret is still a secret
+      - name: Secrets in Git
+        run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.1 git /repo --config /repo/.gitleaks.toml --redact
+      - name: Known holes in the packages
+        run: npm audit --prefix api --audit-level=low && npm audit --prefix web --audit-level=low
+      - name: C++ and shell
+        run: |
+          sudo apt-get update && sudo apt-get install -y cppcheck shellcheck
+          cppcheck -q -j 4 --std=c++17 --language=c++ --enable=warning,performance,portability --suppress=passedByValue --suppress=throwInEntryPoint --inline-suppr --error-exitcode=1 engine/src provider tools examples/cpp web/public/sdk
+          shellcheck tools/*.sh local/*.sh
+
+  images:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker compose build
+      - name: Known holes in the images
+        run: |
+          for image in lognity-engine lognity-api; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock:ro aquasec/trivy:0.77.0 image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$image"
+          done
+      - name: The server setup is valid
+        run: tools/setup.sh lognity.example.com && docker compose config --quiet
+
+  engine:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitize: ["", address, thread]
+    name: engine (${{ matrix.sanitize || 'release' }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build libgtest-dev
+      - run: cmake -G Ninja -B build -DSANITIZE=${{ matrix.sanitize }}
+      - run: cmake --build build
+      - run: ctest --test-dir build --output-on-failure --timeout 300
+
+  api:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18
+        env: { POSTGRES_USER: lognity, POSTGRES_PASSWORD: lognity, POSTGRES_DB: lognity_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U lognity" --health-interval 2s --health-retries 20
+    defaults: { run: { working-directory: api } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  web:
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  cpp-example:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev
+      - run: g++ -std=c++11 -Wall -Wextra -Werror -Iweb/public/sdk examples/cpp/refund.cpp -o refund -lcurl
+
+  razorpay-adapter:
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: adapters/razorpay } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - run: python test_adapter.py
+
+  whole-stack:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker compose up -d --build
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: npm ci
+        working-directory: web
+      - run: npm run e2e # also makes the first account
+        working-directory: web
+        env: { CHANNEL: chrome, LOGNITY_EMAIL: owner@example.com, LOGNITY_PASSWORD: only-for-browser-tests }
+      - run: node tools/smoke.mjs
+        env: { LOGNITY_EMAIL: owner@example.com, LOGNITY_PASSWORD: only-for-browser-tests }
+      - run: node tools/restore_check.mjs # backup under load, restore, nothing lost or paid twice
+      - if: failure()
+        run: docker compose logs
