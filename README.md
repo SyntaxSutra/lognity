@@ -1,8 +1,23 @@
 # Lognity
 
-Refunds, payments, orders and messages that happen once, even if somebody clicks twice, a
-reply gets lost or a server dies half-way. Test mode only: no real money moves.
-Other apps connect with an API key, a widget and webhooks.
+[![Tests](https://github.com/SyntaxSutra/lognity/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SyntaxSutra/lognity/actions/workflows/ci.yml)
+
+**Refunds, payments, orders and messages that happen once**, even if somebody clicks twice, a
+reply gets lost or a server dies half-way.
+
+[**Website**](https://lognity.vercel.app) ·
+[Watch it work, 90 seconds](https://lognity.vercel.app/app) ·
+[Start it](#quick-start) ·
+[Add it to your app](docs/quickstart.md) ·
+[How it works](#how-it-works)
+
+![The server dies right after the bank paid. Lognity reads its log, asks the bank, and pays nothing twice. Code that just tries again pays 998 instead of 499 rupees.](docs/walk.gif)
+
+- **An engine in C++17** writes every step to disk before it acts on it, and finds out after a
+  crash what really happened.
+- **An API and a dashboard** (Node, TypeScript, PostgreSQL, React) show the story of every job.
+- **Other apps connect** with an API key, a widget and signed webhooks.
+- **Test mode only.** No real money moves, and no card details are stored.
 
 ![Home: how many refunds are done, waiting or need attention, and a demo that loses the payment reply](docs/overview.jpg)
 
