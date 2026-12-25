@@ -2,7 +2,7 @@
 # The Ubuntu half of online.ps1: its own PostgreSQL, engine and payment simulator, apart from
 # the ones of start.ps1. Usage: online.sh run <name> | save <name> <folder>
 set -u
-ACTION=$1 NAME=$2 HERE=$PWD R=$HOME/onceonly-tools/root H=$HOME/lognity-$2
+ACTION=$1 NAME=$2 R=$HOME/onceonly-tools/root H=$HOME/lognity-$2
 password=$(sed -n 's/^POSTGRES_PASSWORD=//p' "$NAME.env")
 [ ${#password} -ge 32 ] || { echo "$NAME.env has no database password"; exit 1; }
 bin=$(ls -d "$R"/usr/lib/postgresql/*/bin)
