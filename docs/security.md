@@ -98,8 +98,10 @@ take care of these:
 
 ## Scans
 
-GitHub runs these on every change and every Monday. The first four were also run by hand on
-25 December 2026 and found nothing open.
+GitHub runs these on every change and every Monday. They were also run by hand on
+25 December 2026 and found nothing open. The official images of PostgreSQL and Caddy are not
+part of it: trivy lists serious holes in both that only their makers can fix, so
+[update every month](deploy.md#update).
 
 | What | With |
 |---|---|
@@ -107,7 +109,7 @@ GitHub runs these on every change and every Monday. The first four were also run
 | Known holes in the packages | `npm audit` |
 | Mistakes in C++ | cppcheck. The address and thread sanitizers run with the tests. |
 | Mistakes in shell scripts | shellcheck |
-| Known holes in the Docker images | trivy. Has not run yet, it needs Docker. |
+| Known holes in Lognity's Docker images | trivy |
 
 ## Not included
 

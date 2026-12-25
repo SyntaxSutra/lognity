@@ -103,6 +103,8 @@ test("walks from page to page without a reload", async ({ page }) => {
 
 test("the Tab key reaches everything on every page, and shows where it is", async ({ page }) => {
   test.setTimeout(180_000);
+  // No live updates: other tests add jobs, and the lists would move under the Tab key.
+  await page.route("**/api/stream", (r) => r.fulfill({ contentType: "text/event-stream", body: ": quiet\n\n" }));
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const path of PAGES) {
     await page.goto(path);

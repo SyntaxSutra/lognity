@@ -4,9 +4,9 @@ You need a server with Ubuntu or Debian, [Docker](https://docs.docker.com/engine
 with Compose 2.24 or newer, and a domain name. About half an hour. It stays test mode: no real
 money moves.
 
-> The parts were tested one by one on a computer without Docker: HTTPS through Caddy, the
-> settings, backup and restore. The Docker containers themselves have **not run yet**. Try
-> the steps on a server where nothing important is.
+> On 25 December 2026 all of this ran in Docker Desktop on Windows: the tests, HTTPS with a
+> local certificate, backup and restore. It has **not run on a real server** with a real
+> domain yet. Try the steps where nothing important is.
 
 **1. Point the name to the server.** Add a DNS record of type A, such as
 `lognity.example.com`, with the server's address. Open the ports 80 and 443 in its firewall.
@@ -71,8 +71,12 @@ What a restore does:
 ## Update
 
 ```bash
-tools/backup.sh save && git pull && docker compose up -d --build
+tools/backup.sh save && git pull
+docker compose build --pull && docker compose pull --ignore-buildable && docker compose up -d
 ```
+
+Do it every month, even without a new version of Lognity. It also brings the newest PostgreSQL,
+Caddy and system packages, and new holes are found in them all the time.
 
 The database changes itself at the start. To go back, check out the old version, start it, and
 restore the backup from before the update.

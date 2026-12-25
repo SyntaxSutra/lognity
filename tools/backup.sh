@@ -22,6 +22,7 @@ if [ -n "${LOGNITY_DATA_DIR:-}" ]; then
   start() { echo "Now start Lognity."; }
 else
   PGDATABASE=lognity
+  export MSYS_NO_PATHCONV=1 # or Git Bash on Windows turns /data into C:/Program Files/Git/data
   pg() { docker compose exec -T -e PGUSER=lognity -e PGDATABASE=lognity postgres "$@"; }
   running() { docker compose exec -T -w /data "$1" sh -c "$2"; }
   stopped() { docker compose run --rm -T --no-deps -w /data "$1" sh -c "$2"; }
@@ -51,8 +52,8 @@ save() {
   running provider "$pack" > "$part/provider.tar"
 
   pg pg_restore --list < "$part/db.dump" > /dev/null || fail "the copy of the database cannot be read"
-  tar -tf "$part/engine.tar" | grep -q '^log_id$' || fail "the copy of the engine's log is not complete"
-  tar -tf "$part/provider.tar" > /dev/null
+  tar -t < "$part/engine.tar" | grep -q '^log_id$' || fail "the copy of the engine's log is not complete"
+  tar -t < "$part/provider.tar" > /dev/null
   (cd "$part" && sha256sum db.dump engine.tar provider.tar > SHA256SUMS)
   mv "$part" "$out/$name"
   trap - EXIT

@@ -1,6 +1,6 @@
 # Version 1 plan
 
-Status: approved. **Steps 1 to 4 are built and tested, except Docker, which is not installed here.**
+Status: approved. **Steps 1 to 4 are built and tested, also in Docker.**
 The table below shows how things were before step 1.
 
 ## What exists, and what is missing
@@ -18,8 +18,8 @@ The table below shows how things were before step 1.
 | Quick start with C++ and curl | curl, PowerShell, Node, Python | Add C++, shorten to one page |
 | Browser tests | **None** (checked by hand) | Playwright |
 | Dependency and secret scan | npm checked by hand | Run in CI |
-| Docker Compose, one command | Written, **never run** | Run it, fix it |
-| Ready to deploy | HTTPS, backup and deploy guide are there. Docker has not run yet | Step 4 |
+| Docker Compose, one command | Built and tested | |
+| Ready to deploy | HTTPS, backup and deploy guide are there. No real server yet | |
 | Not in version 1: CSV, extra charts | Exist under Advanced tools | Remove |
 
 ## Data model

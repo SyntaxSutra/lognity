@@ -121,7 +121,7 @@ if ((await call("GET", "/me")).body.localWebhooks) {
     events.push(event);
     res.end();
   });
-  await new Promise((r) => hook.listen(0, "127.0.0.1", r));
+  await new Promise((r) => hook.listen(0, process.env.HOOK_BIND ?? "127.0.0.1", r));
   const first = business;
   business = (await call("POST", "/businesses", { name: `Smoke ${run}` })).body.id;
   check((await call("GET", `/jobs/${lost.body.id}`)).status === 404, "a new business cannot open the first one's refund");
@@ -164,6 +164,7 @@ if ((await call("GET", "/me")).body.localWebhooks) {
   check((await lognity.get(lost.body.id).catch((e) => e.code)) === "not_found", "and its key cannot read the first one's refund either");
   check(first !== business, "the two businesses are different");
   hook.close();
-}
+} else if (process.env.HOOK_HOST) throw new Error("FAILED: HOOK_HOST is set, but the server runs without LOGNITY_LOCAL_WEBHOOKS=1");
+else console.log("SKIPPED the part about connected apps: start Lognity with LOGNITY_LOCAL_WEBHOOKS=1. In Docker, also set\n        HOOK_HOST=http://host.docker.internal (and HOOK_BIND=0.0.0.0 on Linux)");
 console.log("PASS");
 process.exit(0);

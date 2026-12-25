@@ -62,11 +62,16 @@ export function useLiveUpdates(): boolean {
   return connected;
 }
 
+// The address as it is now. What setParams() hands over is from the last time the page was
+// drawn, so two quick changes would undo each other: a job that was just closed came back.
+export const currentParams = () => new URLSearchParams(window.location.search);
+
 // The open job is part of the address, so it can be linked and survives a reload.
 export function useOpenJob() {
   const [params, setParams] = useSearchParams();
   const open = (id: string | null) =>
-    setParams((p) => {
+    setParams(() => {
+      const p = currentParams();
       if (id) p.set("job", id);
       else p.delete("job");
       return p;

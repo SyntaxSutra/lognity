@@ -15,15 +15,19 @@ const run = (command) => execSync(command, { stdio: ["ignore", "inherit", "inher
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const check = (ok, text) => { console.log(ok ? "ok  " : "FAIL", text); if (!ok) process.exitCode = 1; };
 
-let cookie = "";
+let cookie = "", business = {};
 async function call(method, path, body, headers = {}) {
-  const res = await fetch(base + path, { method, headers: { "content-type": "application/json", cookie, ...headers }, body: body && JSON.stringify(body) });
+  const res = await fetch(base + path, { method, headers: { "content-type": "application/json", cookie, ...business, ...headers }, body: body && JSON.stringify(body) });
   cookie = res.headers.get("set-cookie")?.split(";")[0] ?? cookie;
   return { status: res.status, body: await res.json().catch(() => null) };
 }
 const login = { email: process.env.LOGNITY_EMAIL ?? "owner@example.com", password: process.env.LOGNITY_PASSWORD ?? "only-for-browser-tests" };
 if ((await call("POST", "/api/auth/login", login)).status !== 200)
   if ((await call("POST", "/api/auth/register", { ...login, business: "Restore check" })).status !== 201) throw new Error("cannot log in");
+// A business of its own, so that nothing from earlier tests is in the way.
+const made = await call("POST", "/api/businesses", { name: "Restore check" });
+if (made.status !== 201) throw new Error(`cannot add a business: ${JSON.stringify(made.body)}`);
+business = { "lognity-business": String(made.body.id) };
 const { key } = (await call("POST", "/api/business/keys", { name: "restore check", can_write: true })).body;
 await call("POST", "/api/business/webhooks", { url: "inbox:test" });
 

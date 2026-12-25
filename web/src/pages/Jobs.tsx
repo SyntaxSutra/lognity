@@ -6,7 +6,7 @@ import { JobDialog } from "../components/JobDialog";
 import { Button, Empty, ErrorText, inputClass, Ledger, PageTitle, RowsSkeleton, Th } from "../components/ui";
 import type { Job } from "../lib/api";
 import { startOfDay, whole } from "../lib/format";
-import { useCan, useGet } from "../lib/hooks";
+import { currentParams, useCan, useGet } from "../lib/hooks";
 import { GROUPS, KINDS, TYPES } from "../lib/plain";
 
 const states = (ids: string[]) => GROUPS.filter((g) => ids.includes(g.id)).flatMap((g) => g.states).join(",");
@@ -17,7 +17,8 @@ export function Jobs() {
   const [params, setParams] = useSearchParams();
   const get = (name: string, fallback = "") => params.get(name) ?? fallback;
   const set = (changes: Record<string, string>) =>
-    setParams((p) => {
+    setParams(() => {
+      const p = currentParams();
       p.delete("page"); // any other change starts again at page 1
       for (const [k, v] of Object.entries(changes)) v ? p.set(k, v) : p.delete(k);
       return p;

@@ -77,6 +77,19 @@ test("finds a refund by order, payment, status and dates", async ({ page }) => {
   await expect(row(page, mine)).toBeVisible();
 });
 
+test("a job that was closed stays closed when a filter changes in the same moment", async ({ page }) => {
+  await send(page, unique("QUICK"));
+  await page.evaluate(() => {
+    document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    const kind = document.querySelector<HTMLSelectElement>("select[aria-label=Kind]")!;
+    kind.value = "refund";
+    kind.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await expect(page).toHaveURL(/type=refund/);
+  await expect(page).not.toHaveURL(/job=/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("asks before a retry, and it stays the same refund", async ({ page }) => {
   test.setTimeout(150_000);
   const order = unique("RETRY");

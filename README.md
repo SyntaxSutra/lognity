@@ -18,9 +18,8 @@ exactly once**. 1,583 were interrupted half-way.
 docker compose up
 ```
 
-The first start builds everything and takes a few minutes. The Docker setup has not been run
-yet, so expect to fix small things. On the computer it was built on, use
-[local/start.ps1](local/README.md) instead.
+The first start builds everything and takes a few minutes. Without Docker, see
+[below](#without-docker).
 
 **2. Open <http://localhost:8080>** and name your business and make an account. Sample
 refunds are there already, and test mode is on: only play money moves.

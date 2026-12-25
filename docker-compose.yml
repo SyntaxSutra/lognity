@@ -55,6 +55,8 @@ services:
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:${PORT:-8080}}
       COOKIE_SECURE: ${COOKIE_SECURE:-0}
       TRUST_PROXY: ${TRUST_PROXY:-0}
+    # The name of your computer, seen from inside: a webhook to an app that runs on it.
+    extra_hosts: ["host.docker.internal:host-gateway"]
     # Only this computer. Docker opens ports past the firewall, and this one has no HTTPS.
     ports: ["127.0.0.1:${PORT:-8080}:8080"]
     depends_on:
