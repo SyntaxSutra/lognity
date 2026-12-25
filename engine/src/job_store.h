@@ -33,14 +33,14 @@ class JobStore {
   // Can be changed while running. Changes are logged, so they survive a restart.
   struct Settings {
     bool paused = false;
-    int max_failures = 5;
+    int max_failures = 10;
     int64_t backoff_base_ms = 500;
     int64_t backoff_cap_ms = 30'000;
     int workers = 16;
   };
   struct Options {
     int workers = 16;
-    int max_failures = 5;
+    int max_failures = 10;
     int64_t backoff_base_ms = 500;
     int64_t backoff_cap_ms = 30'000;
     uint64_t snapshot_every = 10'000;  // records; 0 = never

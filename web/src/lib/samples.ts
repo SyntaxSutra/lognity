@@ -12,7 +12,7 @@ int main() try {
   lognity::NewJob refund;
   refund.type = "refund";
   refund.order_id = "${order}";
-  refund.amount_cents = ${cents};  // ${written}${extra}
+  refund.amount_minor = ${cents};  // ${written}${extra}
 
   // The same name never pays twice.
   lognity::Job job = client.create("${name}", refund);
@@ -27,7 +27,7 @@ export const samples = (base: string) => ({
   -H "Authorization: Bearer $LOGNITY_KEY" \\
   -H "Idempotency-Key: return-8812" \\
   -H "Content-Type: application/json" \\
-  -d '{"type":"refund","order_id":"ORD-1042","amount_cents":129900,"currency":"INR"}'` },
+  -d '{"type":"refund","order_id":"ORD-1042","amount_minor":129900,"currency":"INR"}'` },
     { name: "C++", code: cpp(base, 'std::getenv("LOGNITY_KEY")', "return-8812", "ORD-1042", 129900, "1299.00", "") },
     { name: "Node", code: `import { Lognity } from "./lognity.mjs";
 
@@ -37,9 +37,9 @@ const job = await lognity.create({
   key: "return-8812",        // from your database
   type: "refund",
   order_id: "ORD-1042",
-  amount_cents: 129900,      // 1299.00
+  amount_minor: 129900,      // 1299.00
   currency: "INR",
-  order_total_cents: 129900, // never refund more
+  order_total_minor: 129900, // never refund more
 });
 console.log(job.id, job.status);` },
     { name: "Python", code: `import os
@@ -51,9 +51,9 @@ job = lognity.create(
     "return-8812",           # from your database
     "refund",
     order_id="ORD-1042",
-    amount_cents=129900,     # 1299.00
+    amount_minor=129900,     # 1299.00
     currency="INR",
-    order_total_cents=129900,
+    order_total_minor=129900,
 )
 print(job["id"], job["status"])` },
   ],
@@ -61,17 +61,17 @@ print(job["id"], job["status"])` },
     { name: "Node", code: `// On your server
 const { url } = await lognity.createLink({
   order_id: "ORD-1042",
-  amount_cents: 129900,
+  amount_minor: 129900,
   currency: "INR",
-  order_total_cents: 129900,
+  order_total_minor: 129900,
 });
 // Store url with the order, then give it to your page` },
     { name: "Python", code: `# On your server
 link = lognity.create_link(
     order_id="ORD-1042",
-    amount_cents=129900,
+    amount_minor=129900,
     currency="INR",
-    order_total_cents=129900,
+    order_total_minor=129900,
 )
 # Store link["url"] with the order, then give it to your page` },
   ],
@@ -124,12 +124,12 @@ export const quickSamples = (base: string, key: string, order: string, demo: boo
   return [
     { name: "PowerShell", code: `Invoke-RestMethod ${base}/v1/jobs -Method Post -ContentType application/json \`
   -Headers @{ Authorization = "Bearer ${key}"; "Idempotency-Key" = "refund-${order}" } \`
-  -Body '{"type":"refund","order_id":"${order}","amount_cents":49900,"currency":"INR"${extra && `,"payment_reference":"${extra}"`}}'` },
+  -Body '{"type":"refund","order_id":"${order}","amount_minor":49900,"currency":"INR"${extra && `,"payment_reference":"${extra}"`}}'` },
     { name: "curl", code: `curl ${base}/v1/jobs \\
   -H "Authorization: Bearer ${key}" \\
   -H "Idempotency-Key: refund-${order}" \\
   -H "Content-Type: application/json" \\
-  -d '{"type":"refund","order_id":"${order}","amount_cents":49900,"currency":"INR"${extra && `,"payment_reference":"${extra}"`}}'` },
+  -d '{"type":"refund","order_id":"${order}","amount_minor":49900,"currency":"INR"${extra && `,"payment_reference":"${extra}"`}}'` },
     { name: "C++", code: cpp(base, `"${key}"`, `refund-${order}`, order, 49900, "499.00", extra && `\n  refund.payment_reference = "${extra}";`) },
     { name: "Node", code: `// Save as refund.mjs next to lognity.mjs, then: node refund.mjs
 import { Lognity } from "./lognity.mjs";
@@ -140,7 +140,7 @@ const job = await lognity.create({
   key: "refund-${order}", // the same key never pays twice
   type: "refund",
   order_id: "${order}",
-  amount_cents: 49900, // 499.00
+  amount_minor: 49900, // 499.00
   currency: "INR",${extra && `\n  payment_reference: "${extra}",`}
 });
 console.log(job.id, job.status);` },
@@ -153,7 +153,7 @@ job = lognity.create(
     "refund-${order}",  # the same key never pays twice
     "refund",
     order_id="${order}",
-    amount_cents=49900,  # 499.00
+    amount_minor=49900,  # 499.00
     currency="INR",${extra && `\n    payment_reference="${extra}",`}
 )
 print(job["id"], job["status"])` },

@@ -49,7 +49,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <nav aria-label="Main" className="ml-3 hidden gap-1 self-stretch md:flex"><Tabs /></nav>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
             <span className="hidden border-r border-line pr-3 text-sm text-muted lg:inline" title="No real money moves">Test mode</span>
-            <HealthButton connected={connected} paused={status?.paused} />
+            <HealthButton connected={connected} status={status} />
             <Notices />
             <Profile />
           </div>

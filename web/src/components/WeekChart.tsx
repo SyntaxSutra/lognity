@@ -4,7 +4,7 @@ import { whole } from "../lib/format";
 const HEIGHT = 96; // of the tallest bar, in pixels
 
 // How many jobs came in on each of the last seven days. A day opens its jobs.
-export function WeekChart({ days }: { days: { day: string; jobs: number }[] }) {
+export function WeekChart({ days, more = "" }: { days: { day: string; jobs: number }[]; more?: string }) {
   const most = Math.max(...days.map((d) => d.jobs));
   const total = days.reduce((sum, d) => sum + d.jobs, 0);
   return (
@@ -18,7 +18,7 @@ export function WeekChart({ days }: { days: { day: string; jobs: number }[] }) {
           const name = i === days.length - 1 ? "Today" : date.toLocaleDateString("en-GB", { weekday: "short" });
           return (
             <li key={day}>
-              <Link to={`/app/jobs?from=${day}&to=${day}`} title={`${long}: ${whole(jobs)} job${jobs === 1 ? "" : "s"}`} className="group flex flex-col items-center rounded-md pt-1 hover:bg-raised/60">
+              <Link to={`/app/jobs?from=${day}&to=${day}${more}`} title={`${long}: ${whole(jobs)} job${jobs === 1 ? "" : "s"}`} className="group flex flex-col items-center rounded-md pt-1 hover:bg-raised/60">
                 <span className="flex w-full flex-col items-center justify-end border-b border-muted" style={{ height: HEIGHT + 24 }}>
                   <span className={`text-sm tabular-nums ${jobs ? "font-medium" : "text-muted"}`}>{whole(jobs)}<span className="sr-only"> job{jobs === 1 ? "" : "s"}, {long}, </span></span>
                   {jobs > 0 && <span className="mt-1 w-5 rounded-t-[4px] bg-ok group-hover:bg-accent" style={{ height: Math.max(3, (jobs / most) * HEIGHT) }} />}

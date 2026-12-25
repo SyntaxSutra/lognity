@@ -31,7 +31,7 @@ export const search = (page: Page) => page.getByPlaceholder("Order or payment ID
 export const row = (page: Page, order: string) => page.getByRole("row").filter({ hasText: order });
 
 export async function invite(page: Page, role: "viewer" | "operator" | "admin"): Promise<string> {
-  await page.goto("/app/settings");
+  await page.goto("/app/settings/people");
   await page.getByRole("button", { name: "Invite" }).click();
   await page.getByRole("dialog").getByRole("combobox").selectOption(role);
   await page.getByRole("button", { name: "Make the link" }).click();
@@ -44,4 +44,10 @@ export async function addBusiness(page: Page, name: string) {
   await page.getByLabel("Name").fill(name);
   await page.getByRole("button", { name: "Add business" }).click();
   await expect(page.getByRole("button", { name: `Business: ${name}` })).toBeVisible();
+}
+// Closed as soon as the business has a real job.
+export async function openDemo(page: Page) {
+  const button = page.getByRole("button", { name: "Open the demo" });
+  await expect(button.or(page.getByRole("button", { name: "Send a test refund" }))).toBeVisible();
+  if (await button.isVisible()) await button.click();
 }

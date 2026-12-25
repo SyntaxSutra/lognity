@@ -42,6 +42,38 @@ if (!me.owner) throw new Error("log in as the owner of the server");
 business = (await call("POST", "/api/businesses", { cookie, body: { name: `Attack ${run}` } })).json.id;
 mineCookie = cookie;
 
+console.log("\nAccounts and other ways to log in");
+{
+  const setup = (await call("GET", "/api/setup")).json;
+  const back = "/api/auth/with/google/callback";
+  const forged = [];
+  for (const [path, headers] of [[back, {}], [`${back}?code=x&state=y`, {}], [`${back}?code=x&state=y`, { cookie: "lognity_signin=y" }], [`${back}?code=x&state=${"%27"}%20OR%201=1--`, { cookie: "lognity_signin=' OR 1=1--" }]]) {
+    const res = await call("GET", path, { headers });
+    const to = res.headers.get("location") ?? "";
+    if (cookies(res).some((c) => /^lognity_session=[^;]/.test(c)) || (setup.signIn.length ? !/^\/login\?problem=/.test(to) : res.status !== 404)) forged.push(`${path} ${res.status} ${to}`);
+  }
+  check(!forged.length, "a made-up answer from Google logs nobody in", forged.join(", "));
+  if (setup.signIn.length) {
+    const start = await call("POST", "/api/auth/with/google/start", { body: { redirect_uri: "https://evil.example", invite: undefined } });
+    check(start.status === 400, "nobody can choose where Google sends the person back to", `${start.status}`);
+    const url = new URL((await call("POST", "/api/auth/with/google/start", { body: {}, headers: { host: "evil.example" } })).json.url);
+    check(url.searchParams.get("redirect_uri").startsWith(me.publicUrl), "not even with a made-up host name", url.searchParams.get("redirect_uri"));
+    check(!/secret/i.test(JSON.stringify([setup, me, url.toString()])), "the secret for Google stays on the server");
+  }
+  const body = { email: `stranger-${run}@example.com`, password: "three quiet words", business: "Stranger", owner: true, role: "admin", business_id: 1 };
+  const made = await call("POST", "/api/auth/register", { body });
+  if (setup.signup) {
+    const stranger = jar(made);
+    const who = (await call("GET", "/api/me", { cookie: stranger })).json;
+    check(who.owner === false && who.businesses.length === 1 && who.businesses[0].name === "Stranger", "a new account owns nothing but its own business, whatever it asks for", JSON.stringify(who));
+    const reached = [];
+    for (const b of me.businesses) if ((await call("GET", "/api/jobs", { cookie: stranger, headers: { "lognity-business": String(b.id) } })).status !== 403) reached.push(b.id);
+    for (const [m, p] of [["POST", "/api/admin/pause"], ["PUT", "/api/admin/settings"], ["POST", "/api/demo/kill"], ["PUT", "/api/provider"], ["POST", "/api/admin/rebuild"], ["GET", "/api/system"]])
+      if ((await call(m, p, { cookie: stranger, body: m === "GET" ? undefined : {} })).status !== 403) reached.push(p);
+    check(!reached.length, "it reaches no other business and no control of the server", reached.join(", "));
+  } else check(made.status === 403, "a stranger cannot create an account", `${made.status}`);
+}
+
 console.log("\nGetting in without a login");
 {
   const doors = ["/api/me", "/api/overview", "/api/status", "/api/jobs", "/api/events", "/api/stream", "/api/checklist", "/api/ledger", "/api/provider", "/api/system", "/api/business", "/api/admin/users", "/api/admin/audit", "/api/lab", "/v1/jobs", "/v1/refunds"];
@@ -63,8 +95,6 @@ console.log("\nGetting in without a login");
 
 console.log("\nBecoming somebody else");
 {
-  const take = await call("POST", "/api/auth/register", { body: { email: `thief-${run}@example.com`, password: "three quiet words", owner: true, role: "admin" } });
-  check(take.status === 403, "a stranger cannot make an account", `${take.status}`);
   const join = await call("POST", "/api/auth/register", { body: { email: `thief-${run}@example.com`, password: "three quiet words", invite: "A".repeat(43) } });
   check(join.status === 404, "a made-up invitation does not work", `${join.status}`);
   const poison = await call("POST", "/api/admin/invites", { cookie, body: { role: "viewer" }, headers: { "x-forwarded-host": "evil.example", forwarded: "host=evil.example" } });

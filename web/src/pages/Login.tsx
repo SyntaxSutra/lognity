@@ -1,9 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { createContext, use, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { Logo } from "../components/Brand";
 import { Log3D, type LogHandle } from "../components/Log3D";
+import { signInProblem, SignInWith, type SignIn } from "../components/SignInWith";
 import { Button, ErrorText, Field, inputClass } from "../components/ui";
 import { api, openBusiness, type Me } from "../lib/api";
 import { useGet } from "../lib/hooks";
@@ -103,20 +104,47 @@ function PasswordField({ isNew, value, onChange }: { isNew: boolean; value: stri
 }
 const post = (path: string, body: object) => api(path, { method: "POST", body });
 
-export function Login() {
-  const { data } = useGet<{ needsFirstAccount: boolean }>("/setup");
-  if (!data) return <Frame title="Log in"><p className="mt-7 text-soft">One moment</p></Frame>;
+interface Setup { needsFirstAccount: boolean; signup: boolean; signIn: SignIn[] }
+
+// Log in and Create account are two pages, so that each has its own address.
+function Switch({ isNew }: { isNew: boolean }) {
+  const look = (on: boolean) => `flex-1 rounded-sm py-2 text-center text-sm font-medium ${on ? "bg-card text-ink shadow-sm" : "text-soft hover:text-ink"}`;
+  return (
+    <nav aria-label="Account" className="mt-6 flex gap-1 rounded-md bg-raised p-1">
+      <Link to="/login" aria-current={isNew ? undefined : "page"} className={look(!isNew)}>Log in</Link>
+      <Link to="/signup" aria-current={isNew ? "page" : undefined} className={look(isNew)}>Create account</Link>
+    </nav>
+  );
+}
+
+export function Login({ isNew = false }: { isNew?: boolean }) {
+  const { data } = useGet<Setup>("/setup");
+  const [params] = useSearchParams();
+  if (!data) return <Frame title={isNew ? "Create account" : "Log in"}><p className="mt-7 text-soft">One moment</p></Frame>;
   if (data.needsFirstAccount)
     return (
       <Frame title="Set up Lognity">
-        <p className="mt-3 text-soft">This is the first account, so you become the owner. Everyone after you needs an invitation.</p>
-        <AccountForm askEmail askBusiness newPassword action="Create my account" send={(v) => post("/auth/register", { ...v, setup_code: window.location.hash.slice(1) })} />
+        <p className="mt-3 text-soft">This is the first account, so you become the owner of this server.</p>
+        <AccountForm key="first" askEmail askBusiness newPassword action="Create my account" send={(v) => post("/auth/register", { ...v, setup_code: window.location.hash.slice(1) })} />
+      </Frame>
+    );
+  if (isNew && !data.signup) return <Navigate to="/login" replace />;
+  if (isNew)
+    return (
+      <Frame title="Create account">
+        <Switch isNew />
+        <p className="mt-5 text-soft">You get a business of your own. Nobody else on this server can see it.</p>
+        <AccountForm key="new" askEmail askBusiness newPassword action="Create account" send={(v) => post("/auth/register", v)} />
+        <SignInWith list={data.signIn} />
       </Frame>
     );
   return (
     <Frame title="Log in">
-      <AccountForm askEmail newPassword={false} action="Log in" send={({ email, password }) => post("/auth/login", { email, password })} />
-      <p className="mt-6 text-sm text-muted">No account, or lost your password? Ask an admin for a link. The owner makes one on the computer where Lognity runs.</p>
+      {data.signup && <Switch isNew={false} />}
+      {params.has("problem") && <div className="mt-5"><ErrorText>{signInProblem(params)}</ErrorText></div>}
+      <AccountForm key="old" askEmail newPassword={false} action="Log in" send={({ email, password }) => post("/auth/login", { email, password })} />
+      <SignInWith list={data.signIn} />
+      <p className="mt-6 text-sm text-muted">{data.signup ? "Lost your password?" : "No account, or lost your password?"} Ask an admin for a link. The owner makes one on the computer where Lognity runs.</p>
     </Frame>
   );
 }
@@ -129,6 +157,7 @@ function useSecret() {
 export function Join() {
   const { secret, invite } = useSecret();
   const me = useGet<Me>("/me").data;
+  const signIn = useGet<Setup>("/setup").data?.signIn ?? [];
   const [old, setOld] = useState(false);
   const [error, setError] = useState("");
   const accept = async () => {
@@ -151,6 +180,7 @@ export function Join() {
           <AccountForm key={String(old)} askEmail newPassword={!old} action={old ? "Log in and join" : "Create account"}
             send={({ email, password }) => old ? post("/auth/login", { email, password }).then(accept) : post("/auth/register", { email, password, invite: secret })} />
           <button type="button" className="mt-5 text-sm font-medium text-accent-ink underline" onClick={() => setOld(!old)}>{old ? "I am new here" : "I already have an account"}</button>
+          {!old && <SignInWith list={signIn} invite={secret} />}
         </>
       )}
     </Frame>
@@ -162,7 +192,7 @@ export function Reset() {
     <Frame title="New password">
       {invite.error ? <div className="mt-7"><ErrorText>{invite.error.message}</ErrorText></div> : invite.data && (
         <>
-          <p className="mt-3 text-soft">For {invite.data.email}. You will be logged out everywhere else.</p>
+          <p className="mt-3 text-soft">For {invite.data.email}. You will be logged out everywhere else, and a connected Google or GitHub account has to be connected again.</p>
           <AccountForm askEmail={false} newPassword action="Save password" send={({ password }) => post("/auth/reset", { token: secret, password })} />
         </>
       )}

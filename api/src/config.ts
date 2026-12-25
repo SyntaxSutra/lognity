@@ -1,3 +1,5 @@
+import { providers } from "./signin.js";
+
 export type Env = Record<string, string | undefined>;
 
 function int(env: Env, name: string, fallback: number): number {
@@ -30,11 +32,26 @@ export function readConfig(env: Env) {
   const setupCode = env.LOGNITY_SETUP_CODE ?? "";
   if (https && !looksRandom(setupCode))
     throw new Error(`LOGNITY_SETUP_CODE must be random and have at least 32 characters. ${MAKE_ONE}`);
-  if (https && localWebhooks)
+  const here = /^(localhost|127\.0\.0\.1|\[::1\]|.+\.localhost)$/.test(new URL(publicUrl).hostname);
+  if (!here && localWebhooks)
     throw new Error("LOGNITY_LOCAL_WEBHOOKS=1 lets webhooks reach your private network. It is only for trying things out, so set it to 0");
+
+  // On your own computer everybody who can reach the site is you. On a server, say so.
+  const signup = env.LOGNITY_SIGNUP ? env.LOGNITY_SIGNUP === "1" : demoMode && here;
+  if (signup && demoMode && !here)
+    throw new Error("LOGNITY_SIGNUP=1 with LOGNITY_DEMO=1 lets strangers stop the engine. Set one of them to 0");
+  const pair = (name: string) => {
+    const [id, secret] = [env[`${name}_CLIENT_ID`]?.trim(), env[`${name}_CLIENT_SECRET`]?.trim()];
+    if (!id !== !secret) throw new Error(`set both ${name}_CLIENT_ID and ${name}_CLIENT_SECRET, or none of them`);
+    return id && secret ? { id, secret } : null;
+  };
+  const testSignIn = env.LOGNITY_TEST_SIGN_IN_URL ?? "";
+  if (testSignIn && !(here && demoMode)) throw new Error("LOGNITY_TEST_SIGN_IN_URL is only for tests on your own computer");
 
   return {
     port,
+    signup,
+    signIn: providers({ google: pair("GOOGLE"), github: pair("GITHUB") }, testSignIn),
     demoMode,
     samples: demoMode && env.LOGNITY_SAMPLES !== "0", // example refunds on the first start
     publicUrl, // where people reach the site; used in invitations and refund links

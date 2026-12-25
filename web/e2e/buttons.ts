@@ -4,7 +4,7 @@ import { expect, test } from "./helpers";
 // Presses every button there is, also inside menus and dialogs, and follows every
 // link. A button that changes nothing, or a page that throws, fails the test.
 test.describe.configure({ mode: "parallel" });
-const PAGES = ["/", "/developers", "/login", "/app", "/app/jobs", "/app/jobs?state=DEAD", "/app/connect", "/app/business", "/app/settings", "/app/advanced", "/app/provider", "/app/events", "/app/payments", "/app/system", "/app/lab", "/app/playground"];
+const PAGES = ["/", "/developers", "/login", "/signup", "/app", "/app/jobs", "/app/jobs?state=DEAD", "/app/connect", "/app/business", "/app/settings", "/app/settings/people", "/app/settings/server", "/app/settings/audit", "/app/advanced", "/app/provider", "/app/events", "/app/payments", "/app/system", "/app/lab", "/app/playground"];
 const BUTTONS = "button:visible, summary:visible, [role=menuitem]:visible, [role=menuitemradio]:visible";
 const TOP = "[role=dialog], [role=alertdialog], [role=menu]";
 
@@ -55,6 +55,7 @@ for (const path of PAGES)
     // These would stop the server or the login for the pages tested at the same time.
     // They are pressed for real in kill.ts, login.spec.ts and tools/smoke.mjs.
     await page.route(/\/api\/(auth\/logout|admin\/(pause|resume)|demo\/kill)$/, (r) => r.fulfill({ json: {} }));
+    await page.route("**/api/auth/with/*/start", (r) => r.fulfill({ status: 409, json: { error: "not now" } })); // pressed in signin.spec.ts
     await page.route("**/api/lab", (r) => (r.request().method() === "POST" ? r.fulfill({ status: 409, json: { error: "not now" } }) : r.continue()));
     let asked = 0;
     page.on("request", (r) => ["fetch", "xhr"].includes(r.resourceType()) && r.method() !== "GET" && asked++);

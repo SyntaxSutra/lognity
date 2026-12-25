@@ -51,6 +51,13 @@ try {
     $env:LOGNITY_DEMO = '1'
   }
   $env:LOGNITY_LOCAL_WEBHOOKS = '1'
+  # Logging in with Google or GitHub, if you filled that in. See docs/sign-in.md.
+  $signIn = Join-Path $PSScriptRoot 'sign-in.env'
+  if (Test-Path $signIn) {
+    foreach ($line in Get-Content $signIn) {
+      if ($line -match '^\s*((?:GOOGLE|GITHUB)_CLIENT_(?:ID|SECRET))\s*=\s*(\S+)\s*$') { Set-Item "env:$($Matches[1])" $Matches[2] }
+    }
+  }
   Set-Location $PSScriptRoot
   $env:WEB_DIR = 'web'
   node --import ./local-only.mjs api/server.mjs

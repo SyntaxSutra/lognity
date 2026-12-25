@@ -1,10 +1,10 @@
 // The older shape of /v1/refunds. It stays as it is for the apps that use it.
 // New apps use /v1/jobs, which also has refunds.
 import { z } from "zod";
-import { cents, currency, jobFromRow, note, orderId, orderTotal, paymentReference, rowOf, simulate, type JobStatus } from "./job.js";
+import { cents, currency, jobFromRow, note, orderId, orderTotal, paymentReference, rowOf, simulate, withNewNames, type JobStatus } from "./job.js";
 
 export const refundFields = { order_id: orderId, amount_cents: cents, currency, payment_reference: paymentReference };
-export const RefundInput = z.strictObject({ ...refundFields, reason: note, simulate, order_total_cents: orderTotal });
+export const RefundInput = withNewNames(z.strictObject({ ...refundFields, reason: note, simulate, order_total_cents: orderTotal }));
 
 export const REFUND_STATUS = { processing: ["waiting", "processing"], paid: ["done"], needs_attention: ["needs_attention"], cancelled: ["cancelled"] } satisfies Record<string, JobStatus[]>;
 export type RefundStatus = keyof typeof REFUND_STATUS;

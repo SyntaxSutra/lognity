@@ -7,6 +7,7 @@ local/web/
 local/api/
 local/migrations/
 local/razorpay.env
+local/sign-in.env
 local/secret.txt
 __pycache__/
 backups/

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { explain } from "./format";
-import { cause, demoResult, GROUPS, KINDS, problem, story, TYPES, webhookProblem } from "./plain";
+import { auditText, cause, demoResult, GROUPS, KINDS, patience, problem, story, troubles, TYPES, webhookProblem } from "./plain";
 
 const job = (more: object) => ({ type: "refund", state: "DONE", attempts: 1, last_error: null, maybe_paid: false, ...more }) as any;
 const technical = /HTTP|ECONN|idempoten|sequence|provider|engine|\bkey\b/i;
@@ -60,4 +60,27 @@ it("never talks about money or refunds when the job is an order or a message", (
     expect(said).not.toMatch(/refund|money|pay|paid/i);
     expect(said).toContain(KINDS[type].service);
   }
+});
+
+it("writes the audit log in sentences, without raw data", () => {
+  const all = { available: true, latency_ms: 400, fail_percent: 40, delay_percent: 50, drop_percent: 5 };
+  const said = [
+    ["lab.run", "lost_reply", null], ["lab.run", "plain", null], ["provider.change", null, all], ["provider.change", null, { ...all, available: false }],
+    ["engine.settings", null, { workers: 4, max_failures: 10, backoff_base_ms: 500, backoff_cap_ms: 30_000 }], ["copy.rebuild", null, { events: 41, identical: true }],
+    ["user.role", "a@example.com", { role: "admin" }], ["user.invite", null, { role: "viewer" }], ["webhook.create", "inbox:test", null],
+    ["business.change", "Kettle", { name: "Kettle", brand_color: "#112233", allowed_origins: ["https://a.example", "https://b.example"], daily_limit_cents: 500_000 }],
+  ].map(([action, target, detail]) => auditText({ action, target, detail } as any));
+  for (const text of said) expect(text).not.toMatch(/[{}_]|undefined|null|NaN|object/);
+  expect(said[0]).toBe("Ran the test “Lost reply”");
+  expect(said[4]).toBe("Changed the retry settings: 10 attempts, the first wait 0.5 s, the longest 30 s, 4 workers");
+  expect(said[9]).toContain("daily limit 5,000");
+  expect(auditText({ action: "provider.change", target: null, detail: { available: true, latency_ms: 0, fail_percent: 0, delay_percent: 0, drop_percent: 0 } })).toContain("back to normal");
+  expect(troubles({ available: true, latency_ms: 0, fail_percent: 0, delay_percent: 50, drop_percent: 0 })).toEqual(["50% of its answers come too late"]);
+});
+
+it("says how long a job is tried", () => {
+  const s = { backoff_base_ms: 500, backoff_cap_ms: 30_000 };
+  expect(patience({ ...s, max_failures: 5 })).toBe("3.8 to 7.5 seconds"); // 0.5 + 1 + 2 + 4
+  expect(patience({ ...s, max_failures: 10 })).toBe("1 to 2 minutes");
+  expect(patience({ ...s, max_failures: 1 })).toBe("");
 });

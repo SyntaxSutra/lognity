@@ -19,8 +19,8 @@ export function Payments() {
   const { data, error } = useGet<{ payments: Payment[]; total: number; repeated_calls: number }>(`/ledger?q=${encodeURIComponent(q)}`);
   return (
     <>
-      <PageTitle title="Payments" note="What the payment service itself wrote down, not our copy. Each line is compared with the engine's log.">
-        <input type="search" aria-label="Search payments" placeholder="Payment, job, key or reference" className={`${inputClass} sm:w-72`} value={q} onChange={(e) => setQ(e.target.value)} />
+      <PageTitle title="Payment records" note="What the payment service itself wrote down, not our copy. Each line is compared with the engine's log.">
+        <input type="search" aria-label="Search payment records" placeholder="Payment, job, key or reference" className={`${inputClass} sm:w-72`} value={q} onChange={(e) => setQ(e.target.value)} />
       </PageTitle>
       {data && data.repeated_calls > 0 && (
         <p className="mb-4 flex items-start gap-2 text-sm text-soft">

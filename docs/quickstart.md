@@ -14,7 +14,7 @@ curl http://localhost:8080/v1/jobs \
   -H "Authorization: Bearer $LOGNITY_KEY" \
   -H "Idempotency-Key: refund-ORD-1042" \
   -H "Content-Type: application/json" \
-  -d '{"type":"refund","order_id":"ORD-1042","amount_cents":49900,"currency":"INR"}'
+  -d '{"type":"refund","order_id":"ORD-1042","amount_minor":49900,"currency":"INR"}'
 ```
 
 Send it twice: you get the same `id`. The key names the job, so take it from your database.
@@ -31,7 +31,7 @@ int main() try {
   lognity::NewJob refund;
   refund.type = "refund";
   refund.order_id = "ORD-1042";
-  refund.amount_cents = 49900;  // 499.00
+  refund.amount_minor = 49900;  // 499.00
   lognity::Job job = client.create("refund-ORD-1042", refund);
   std::cout << job.id << " " << client.wait(job.id).status << "\n";
 } catch (const std::exception& e) {
@@ -49,7 +49,7 @@ g++ -std=c++11 refund.cpp -o refund -lwininet   # Windows. On Linux and macOS: -
 
 | `type` | Needs |
 |---|---|
-| `refund`, `payment` | `order_id`, `amount_cents`, `currency` |
+| `refund`, `payment` | `order_id`, `amount_minor`, `currency` |
 | `order`, `message` | `order_id`; for a message also `note`, its text |
 
 | `status` | Meaning |

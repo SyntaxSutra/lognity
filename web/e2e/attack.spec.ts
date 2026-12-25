@@ -17,7 +17,7 @@ test("scripts in names and orders are shown, never run", async ({ page, browser,
   await page.getByLabel("Order", { exact: true }).fill(order);
   await page.getByRole("button", { name: "Send refund" }).click();
   await expect(page.getByRole("dialog", { name: order })).toContainText(note);
-  for (const path of ["/app", "/app/jobs", "/app/connect", "/app/business", "/app/settings", "/app/events", "/app/payments"]) {
+  for (const path of ["/app", "/app/jobs", "/app/connect", "/app/business", "/app/settings", "/app/settings/people", "/app/settings/audit", "/app/events", "/app/payments"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expect(page.locator(".animate-pulse")).toHaveCount(0);

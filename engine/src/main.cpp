@@ -36,7 +36,7 @@ int main() {
     Faults faults;
     Histogram provider_calls;
     JobStore::Options so;
-    so.max_failures = static_cast<int>(env_int("LOGNITY_MAX_FAILURES", 5, 1, 1'000'000));
+    so.max_failures = static_cast<int>(env_int("LOGNITY_MAX_FAILURES", 10, 1, 1'000'000));
     so.backoff_base_ms = env_int("LOGNITY_BACKOFF_BASE_MS", 500, 1, 3'600'000);
     so.backoff_cap_ms = env_int("LOGNITY_BACKOFF_CAP_MS", 30'000, 1, 86'400'000);
     so.snapshot_every = static_cast<uint64_t>(env_int("LOGNITY_SNAPSHOT_EVERY", 10'000, 0, 1LL << 40));

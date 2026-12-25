@@ -39,6 +39,6 @@ in one place, the normal requests.
 
 ## Two independent records
 
-The Payments page shows the *provider's* ledger and compares each payment with the
+The Payment records page shows the *provider's* ledger and compares each payment with the
 engine's log. If the engine had a bug and paid twice, this page would show it. The
 engine's own records might not.

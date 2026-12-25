@@ -24,7 +24,7 @@ int main(int argc, char** argv) {
     lognity::NewJob refund;
     refund.type = "refund";
     refund.order_id = order;
-    refund.amount_cents = 49900;  // 499.00
+    refund.amount_minor = 49900;  // 499.00
 
     // The key comes from the order, so every try names the same refund.
     const lognity::Job first = client.create("refund-" + order, refund);

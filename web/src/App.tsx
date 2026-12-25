@@ -16,6 +16,7 @@ export const App = () => (
     <Route path="/" element={<Landing />} />
     <Route path="/developers" element={<Developers />} />
     <Route path="/login" element={<Login />} />
+    <Route path="/signup" element={<Login isNew />} />
     <Route path="/join" element={<Join />} />
     <Route path="/reset" element={<Reset />} />
     <Route path="/r/:token" element={<Claim />} />

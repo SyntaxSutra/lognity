@@ -30,9 +30,9 @@ test("two businesses never see each other", async ({ page, browser, problems }) 
   await staff.goto(link);
   await expect(staff.getByRole("dialog")).toContainText(/not found|no such/i);
   await expect(staff.getByRole("dialog")).not.toContainText(order);
-  await staff.goto("/app/settings");
-  await expect(staff.getByRole("heading", { name: "People" })).toBeVisible();
-  await expect(staff.getByRole("heading", { name: "The server" })).toHaveCount(0); // that is the owner's
+  await staff.goto("/app/settings/server"); // that is the owner's
+  await expect(staff).toHaveURL(/\/app\/settings$/);
+  await expect(staff.getByRole("navigation", { name: "Settings" }).getByRole("link")).toHaveText(["Account", "People", "Audit log"]);
   await send(staff, `${order}-B`);
   await other.close();
 

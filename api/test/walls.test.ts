@@ -25,8 +25,9 @@ const name = (r: Route) => `${r.method} ${r.path}`;
 const OPEN = [ // no login: says nothing about a business, or needs a secret link
   "get /api/healthz", "get /api/health", "get /api/setup", "get /v1/openapi.json", "get /api/invites/:token", "post /api/auth/register",
   "post /api/auth/login", "post /api/auth/logout", "post /api/auth/reset", "get /api/links/:token", "post /api/links/:token/claim", "get /r/:token",
+  "post /api/auth/with/:provider/start", "get /api/auth/with/:provider/callback",
 ];
-const PERSON = ["get /api/me", "get /api/stream", "post /api/auth/password", "post /api/auth/accept"];
+const PERSON = ["get /api/me", "get /api/stream", "post /api/auth/password", "post /api/auth/accept", "post /api/auth/with/:provider/connect", "delete /api/auth/with/:provider"];
 const OWNER = [
   "get /api/system", "put /api/provider", "post /api/admin/pause", "post /api/admin/resume", "put /api/admin/settings",
   "post /api/admin/rebuild", "post /api/demo/kill", "post /api/businesses",
@@ -80,6 +81,7 @@ async function world() {
   await copyOnce(pool, engine);
 
   const ids: Record<string, () => Promise<string>> = {
+    "/with/:provider": async () => "google",
     "/jobs/:id": async () => jobs[1]!,
     "/refunds/:id": async () => jobs[1]!,
     "/users/:id": async () => String((await pool.query("SELECT id FROM users WHERE email = 'secret-viewer@example.com'")).rows[0].id),
@@ -183,7 +185,7 @@ describe("the wall between businesses", () => {
     expect(await look(empty)).toEqual({ counts: {}, done: 0, days: [0], recent: 0, alert: 0, dead: 0, checklist: no, spent: [] });
     // The same questions have answers in A, so the zeros above mean something.
     expect(await look(w.a.admin)).toMatchObject({
-      done: 2, days: [8], recent: 6, alert: 4, dead: 4, checklist: { refund: true, crash: true, key: true, webhook: true, call: true }, spent: [{ currency: "INR", cents: 3500 }],
+      done: 2, days: [7], recent: 6, alert: 4, dead: 4, checklist: { refund: true, crash: true, key: true, webhook: true, call: true }, spent: [{ currency: "INR", cents: 3500 }],
     });
 
     // What A has used up must not count here.

@@ -41,9 +41,9 @@ it("takes all four kinds, and gives each one back in the same shape", async () =
 it("refuses a job that makes no sense, and always says what to do next", async () => {
   const s = await shop();
   for (const [job, field] of [
-    [{ order_id: "ORD-1" }, "type"], [{ ...refund, type: "gift" }, "type"], [{ type: "refund", order_id: "A" }, "amount_cents"],
-    [{ type: "payment", order_id: "A", currency: "INR" }, "amount_cents"], [{ type: "refund", order_id: "A", amount_cents: 1 }, "currency"],
-    [{ ...message, currency: "INR" }, "amount_cents"], [{ ...message, order_total_cents: 5 }, "order_total_cents"], [{ type: "message" }, "order_id"],
+    [{ order_id: "ORD-1" }, "type"], [{ ...refund, type: "gift" }, "type"], [{ type: "refund", order_id: "A" }, "amount_minor"],
+    [{ type: "payment", order_id: "A", currency: "INR" }, "amount_minor"], [{ type: "refund", order_id: "A", amount_cents: 1 }, "currency"],
+    [{ ...message, currency: "INR" }, "amount_minor"], [{ ...message, order_total_cents: 5 }, "order_total_cents"], [{ type: "message" }, "order_id"],
     [{ ...refund, card_number: "4111111111111111" }, "card_number"], [{ ...message, note: "x".repeat(201) }, "note"],
   ] as const) {
     const { body } = await s.send("wrong-0001", job).expect(400);
@@ -187,4 +187,40 @@ it("keeps messages new and payments apart after a restore gave out the same numb
   const { rows } = await pool.query("SELECT event_id, body::json ->> 'sequence' AS n FROM webhook_deliveries ORDER BY id");
   expect(new Set(rows.map((r) => r.event_id)).size).toBe(2);
   expect(rows.map((r) => Number(r.n))).toEqual([1, 1_000_000_002]);
+});
+
+it("takes amount_minor and its older name, and sees that they are the same job", async () => {
+  const { app } = makeApp();
+  const agent = await login(app, "a@example.com", "admin");
+  const { key } = (await agent.post("/api/business/keys").send({ name: "k", can_write: true })).body;
+  const send = (path: string, name: string, body: object) => request(app).post(`/v1/${path}`).set({ Authorization: `Bearer ${key}`, "Idempotency-Key": name }).send(body);
+  const job = { type: "refund", order_id: "ORD-1", currency: "INR" };
+  const made = await send("jobs", "return-0001", { ...job, amount_minor: 49900, order_total_minor: 60000 }).expect(201);
+  expect(made.body).toMatchObject({ amount_minor: 49900, amount_cents: 49900 });
+  // The app was updated between two tries, or not yet: the same job both times.
+  expect((await send("jobs", "return-0001", { ...job, amount_cents: 49900, order_total_cents: 60000 }).expect(200)).body.id).toBe(made.body.id);
+  await send("jobs", "return-0002", { ...job, amount_minor: 20000, order_total_minor: 60000 }).expect(422); // the total counts under both names
+  await send("refunds", "return-0003", { order_id: "ORD-2", amount_minor: 100, currency: "INR" }).expect(201);
+  await send("refund_links", "return-0004", { order_id: "ORD-3", amount_minor: 100, currency: "INR" }).expect(201);
+  const error = async (body: object) => (await send("jobs", "return-0005", body).expect(400)).body.error;
+  expect(await error({ ...job, amount_minor: 1, amount_cents: 2 })).toMatch(/^amount_minor: is not the same/);
+  expect(await error(job)).toMatch(/^amount_minor: a refund needs an amount/);
+  expect(await error({ ...job, amount_minor: -5 })).toMatch(/^amount_minor/);
+  expect(await error({ ...job, amount_cents: -5 })).toMatch(/^amount_cents/);
+});
+
+it("does not count demos as work done, and can hide them", async () => {
+  const { app } = makeApp();
+  const agent = await login(app);
+  const add = async (key: string, order_id: string) => { await engine.submit(key, { order_id, amount_cents: 100, currency: "INR", reason: "", platform_id: 1 }); await copyOnce(pool, engine); };
+  const overview = async () => (await agent.get("/api/overview?days=2000-01-01T00:00:00Z,2100-01-01T00:00:00Z").expect(200)).body;
+  const orders = async (q: string) => (await agent.get(`/api/jobs?${q}`).expect(200)).body.jobs.map((j: any) => `${j.order_id} ${j.test}`).sort();
+  await add("u0:sample-1", "S-1");
+  await add("b1u1:lab-0a0b", "LAB-1");
+  await add("b1u1:play-0a0b", "PLAY-1");
+  expect(await overview()).toMatchObject({ counts: { PENDING: 3 }, days: [3], tests: 3, only_tests: true });
+  await add("p1:lab-looks-like-one", "ORD-1"); // from an app, whatever it calls its keys
+  expect(await overview()).toMatchObject({ counts: { PENDING: 1 }, days: [1], tests: 3, only_tests: false, recent: [{ order_id: "ORD-1" }] });
+  expect(await orders("tests=hide")).toEqual(["ORD-1 false"]);
+  expect(await orders("")).toEqual(["LAB-1 true", "ORD-1 false", "PLAY-1 true", "S-1 true"]);
 });

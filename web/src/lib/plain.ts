@@ -1,11 +1,11 @@
 // Turns states, errors and events into sentences for people who have never seen
 // this project. The original text stays available under Technical details.
-import type { Job, JobEvent, JobState, JobType, LabRun } from "./api";
+import type { Behaviour, Job, JobEvent, JobState, JobType, LabRun } from "./api";
 
 export const isSample = (key: string) => key.startsWith("u0:sample-");
 
 export const sender = (key: string) =>
-  isSample(key) ? "Sample" : /^p\d+:link-/.test(key) ? "Refund link" : /^p\d+:/.test(key) ? "Your app" : "Dashboard";
+  isSample(key) ? "Sample" : /:lab-/.test(key) && !/^p/.test(key) ? "Demo or experiment" : /^p\d+:link-/.test(key) ? "Refund link" : /^p\d+:/.test(key) ? "Your app" : "Dashboard";
 
 // Five labels for eight internal states.
 export const GROUPS: { id: string; label: string; states: JobState[] }[] = [
@@ -110,7 +110,7 @@ export function webhookProblem(error: string | null): Problem | null {
   return { what: "Webhook address unreachable.", next: "Check the URL, check that your app is running, and try again." };
 }
 
-const paidTimes = (n: number) => (n === 1 ? "The customer was refunded only once." : `The payment company shows ${n} payments.`);
+const paidTimes = (n: number) => (n === 1 ? "The customer was refunded only once." : `The simulator's own record shows ${n} payments.`);
 
 // The answer to "What happened?" after a demo. It relies on the payment
 // company's own record, not on what we hoped for.
@@ -127,3 +127,76 @@ export function demoResult(run: LabRun): string {
     default: return `The server stopped right after the money was sent. When it came back, it asked before paying again. ${proof}`;
   }
 }
+
+// The trouble that the simulator is set to make, as a list of sentences.
+export function troubles(b: Pick<Behaviour, "available" | "latency_ms" | "fail_percent" | "delay_percent" | "drop_percent">): string[] {
+  if (!b.available) return ["it refuses every call"];
+  return [
+    b.latency_ms > 0 && `each answer takes ${b.latency_ms} ms longer`,
+    b.fail_percent > 0 && `it refuses ${b.fail_percent}% of the calls`,
+    b.delay_percent > 0 && `${b.delay_percent}% of its answers come too late`,
+    b.drop_percent > 0 && `${b.drop_percent}% of its replies get lost after it paid`,
+  ].filter((x) => x !== false);
+}
+const list = (parts: string[]) => (parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`);
+
+export const EXPERIMENTS: Record<string, string> = {
+  plain: "A test refund", double_click: "Double click", before_write: "Before the write", disk_full: "Disk full", after_write: "Written, not synced",
+  power_cut: "Power cut", after_fsync: "Before the payment", after_payment: "After the payment", before_done: "Before saving the result",
+  timeout: "Provider timeout", lost_reply: "Lost reply",
+};
+
+const seconds = (ms: number) => (ms < 60_000 ? `${ms / 1000} s` : `${Math.round(ms / 6000) / 10} min`);
+// How long a job is tried when every attempt fails at once. The engine cuts each wait by up to half.
+export function patience(s: { max_failures: number; backoff_base_ms: number; backoff_cap_ms: number }): string {
+  let longest = 0;
+  for (let i = 0; i < s.max_failures - 1; i++) longest += Math.min(s.backoff_base_ms * 2 ** i, s.backoff_cap_ms);
+  const [unit, name] = longest < 100_000 ? [1000, "seconds"] : longest < 5_400_000 ? [60_000, "minutes"] : [3_600_000, "hours"];
+  const about = (ms: number) => Math.round((ms / Number(unit)) * 10) / 10;
+  return longest ? `${about(longest / 2)} to ${about(longest)} ${name}` : "";
+}
+
+export interface AuditEntry { action: string; target: string | null; detail: Record<string, any> | null }
+// One line of the audit log, as a sentence that starts after the person's name.
+export function auditText({ action, target, detail }: AuditEntry): string {
+  const d = detail ?? {};
+  const it = target === "inbox:test" ? "the test inbox" : (target ?? "");
+  switch (action) {
+    case "business.create": return `Added the business ${it}`;
+    case "business.change": return [
+      `Changed the details of ${it}`,
+      "daily_limit_cents" in d && (d.daily_limit_cents === null ? "no daily limit" : `daily limit ${(d.daily_limit_cents / 100).toLocaleString("en-IN")}`),
+      Array.isArray(d.allowed_origins) && d.allowed_origins.length > 0 && `refund button allowed on ${list(d.allowed_origins)}`,
+    ].filter(Boolean).join(", ");
+    case "business.enable": return `Switched ${it} on`;
+    case "business.disable": return `Switched ${it} off`;
+    case "key.create": return `Made the API key “${it}”`;
+    case "key.revoke": return `Revoked the API key “${it}”`;
+    case "webhook.create": return `Added the webhook address ${it}`;
+    case "webhook.remove": return `Removed the webhook address ${it}`;
+    case "webhook.new_secret": return `Changed the signing secret of ${it}`;
+    case "user.signup": return `Created an account and the business ${it}`;
+    case "user.password": return "Changed their own password";
+    case "user.connect": return `Connected their ${it} account`;
+    case "user.disconnect": return `Disconnected their ${it} account`;
+    case "user.invite": return `Made an invitation for ${d.role === "viewer" ? "a viewer" : `an ${d.role ?? "person"}`}`;
+    case "user.reset": return `Made a new password link for ${it}`;
+    case "user.role": return `Made ${it} ${d.role === "viewer" ? "a viewer" : `an ${d.role}`}`;
+    case "user.remove": return `Removed ${it} from the business`;
+    case "job.retry": return `Tried ${it} again`;
+    case "job.cancel": return `Cancelled ${it}`;
+    case "engine.kill": return "Stopped the engine on purpose, to test it";
+    case "engine.pause": return "Paused all jobs";
+    case "engine.resume": return "Resumed all jobs";
+    case "engine.settings":
+      return `Changed the retry settings: ${d.max_failures} attempts, the first wait ${seconds(d.backoff_base_ms)}, the longest ${seconds(d.backoff_cap_ms)}, ${d.workers} workers`;
+    case "provider.change": {
+      const trouble = troubles(d as Behaviour);
+      return trouble.length ? `Set the simulator to make trouble: ${list(trouble)}` : "Set the simulator back to normal";
+    }
+    case "copy.rebuild": return `Rebuilt the database copy: ${d.events} events, ${d.identical ? "the same as before" : "NOT the same as before"}`;
+    case "lab.run": return `Ran the test “${EXPERIMENTS[it] ?? it}”`;
+    default: return `${action} ${it}`.trim(); // something newer than this page
+  }
+}
+export const simulatorText = (b: Behaviour) => `${list(troubles(b)).replace(/^./, (c) => c.toUpperCase())}.`;

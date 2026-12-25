@@ -1,14 +1,16 @@
-import { CircleCheck, CirclePause, PlugZap, TriangleAlert } from "lucide-react";
+import { CircleCheck, CirclePause, FlaskConical, PlugZap, TriangleAlert } from "lucide-react";
 import { Link } from "react-router";
 import { duration } from "../lib/format";
-import { useNow, useStatus } from "../lib/hooks";
-import { cause } from "../lib/plain";
+import { useMe, useNow, useStatus } from "../lib/hooks";
+import { cause, simulatorText } from "../lib/plain";
+import { Banner } from "./Banner";
 
 const RECENT_MS = 20_000;
 
 // Appears only when there is something to say.
 export function EngineBanner() {
   const status = useStatus();
+  const { owner } = useMe();
   const engine = status?.engine;
   const fresh = !!engine && engine.restartsSeen > 0 && Date.now() - engine.since < RECENT_MS + 2000;
   const now = useNow(!!engine && (!engine.up || fresh));
@@ -36,23 +38,19 @@ export function EngineBanner() {
         New jobs are accepted and saved, but none is done until the owner of this server resumes it.
       </Banner>
     );
-  if (status.alert)
-    return (
-      <Banner icon={TriangleAlert} tone="border-bad/60 bg-bad/10" ink="text-bad-ink" title={`${status.alert.failed} jobs failed in the last ${status.alert.minutes} minutes`}>
-        Most common reason: {cause(status.alert.error, status.alert.type)}. <Link to="/app/jobs?state=DEAD" className="font-medium text-ink underline">See what to do</Link>
-      </Banner>
-    );
-  return null;
-}
-
-function Banner({ icon: Icon, tone, ink, title, children }: { icon: typeof PlugZap; tone: string; ink: string; title: string; children: React.ReactNode }) {
   return (
-    <div role="status" className={`mb-6 flex gap-3 rounded-md border px-4 py-3 ${tone}`}>
-      <Icon className={`mt-0.5 size-5 shrink-0 ${ink}`} aria-hidden />
-      <div>
-        <p className={`font-semibold tabular-nums ${ink}`}>{title}</p>
-        <p className="text-sm text-soft">{children}</p>
-      </div>
-    </div>
+    <>
+      {status.simulating && (
+        <Banner icon={FlaskConical} tone="border-warn/60 bg-warn/10" ink="text-warn-ink" title="The simulator is making trouble on purpose">
+          {simulatorText(status.simulating)} Jobs can take longer or fail until it is set back to normal.{" "}
+          {owner ? <Link to="/app/provider" className="font-medium text-ink underline">Open the simulator</Link> : "The owner of this server can do that."}
+        </Banner>
+      )}
+      {status.alert && (
+        <Banner icon={TriangleAlert} tone="border-bad/60 bg-bad/10" ink="text-bad-ink" title={`${status.alert.failed} jobs failed in the last ${status.alert.minutes} minutes`}>
+          Most common reason: {cause(status.alert.error, status.alert.type)}. <Link to="/app/jobs?state=DEAD" className="font-medium text-ink underline">See what to do</Link>
+        </Banner>
+      )}
+    </>
   );
 }

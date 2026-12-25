@@ -11,12 +11,13 @@ import { connectRoutes } from "./connect.js";
 import { rebuildCopy, type Copier } from "./copier.js";
 import type { Pool } from "./db.js";
 import { failureAlert, guideRoutes } from "./guide.js";
-import { EngineUnavailable, type Answer, type EngineClient, type ProviderClient } from "./engine.js";
+import { EngineUnavailable, type Answer, type Behaviour, type EngineClient, type ProviderClient } from "./engine.js";
 import { Lab, SCENARIOS } from "./lab.js";
 import { linkRoutes } from "./links.js";
 import type { LiveUpdates } from "./live.js";
 import type { Monitor } from "./monitor.js";
 import { publicApi } from "./public.js";
+import { signInRoutes, type Provider } from "./signin.js";
 import { failure } from "./errors.js";
 import { ClientKey, JobId, JobInput, toPayload, TYPES } from "./job.js";
 
@@ -36,6 +37,8 @@ export interface AppOptions {
   master: string; // see secrets.ts
   localWebhooks?: boolean;
   setupCode?: string;
+  signup?: boolean; // anybody can make an account, with a business of their own
+  signIn?: Provider[];
   keyLimit?: number;
   trustProxy?: number;
   webDir?: string;
@@ -60,8 +63,15 @@ const JobQuery = z.object({
   to: z.iso.datetime().optional(), // before this moment
   type: z.enum(TYPES).optional().catch(undefined),
   page: z.coerce.number().int().min(1).max(100_000).default(1),
+  tests: z.enum(["show", "hide"]).default("show").catch("show"),
 });
 const PAGE_SIZE = 25;
+// What the simulator does wrong right now, or null. A real payment company has no such switches.
+const simulating = (b: Behaviour | null) => {
+  if (!b || (b.kind ?? "simulator") !== "simulator") return null;
+  const { available, latency_ms, fail_percent, delay_percent, drop_percent } = b;
+  return available && !latency_ms && !fail_percent && !delay_percent && !drop_percent ? null : { available, latency_ms, fail_percent, delay_percent, drop_percent };
+};
 const LEDGER_SCAN = 5000; // newest payments of the whole server that a search looks through
 
 const EventQuery = z.object({
@@ -93,7 +103,7 @@ const OverviewQuery = z.object({
 
 const JOB_COLUMNS = `id, type, key, state, order_id, amount_cents::float8 AS amount_cents, currency, reason,
   simulate, attempts, failures, lookups, maybe_paid, next_run_at, payment_id, last_error, created_at,
-  updated_at, payment_reference`;
+  updated_at, payment_reference, test`;
 
 export function createApp(services: Services, options: AppOptions) {
   const { pool, engine, provider, copier, monitor, live } = services;
@@ -154,7 +164,8 @@ export function createApp(services: Services, options: AppOptions) {
 
   app.get("/api/healthz", (_req, res) => void res.json({ ok: true }));
 
-  accountRoutes(app, pool, { person, admin, attempts, secure: options.cookieSecure, master: options.master, publicUrl: options.publicUrl, setupCode: options.setupCode ?? "" });
+  accountRoutes(app, pool, { person, admin, attempts, secure: options.cookieSecure, master: options.master, publicUrl: options.publicUrl, setupCode: options.setupCode ?? "", signup: options.signup ?? false, signIn: options.signIn ?? [] });
+  signInRoutes(app, pool, { person, attempts, list: options.signIn ?? [], publicUrl: options.publicUrl, secure: options.cookieSecure, master: options.master, signup: options.signup ?? false });
   connectRoutes(app, pool, { admin, owner, master: options.master, localWebhooks: options.localWebhooks ?? false, publicUrl: options.publicUrl });
   guideRoutes(app, pool, engine, provider, member);
   linkRoutes(app, pool, engine, rateLimit({ windowMs: 60_000, limit: 120, message: { error: "too many requests" } }));
@@ -166,8 +177,11 @@ export function createApp(services: Services, options: AppOptions) {
     const { rows: businesses } = await pool.query(
       `SELECT b.id::float8 AS id, b.name, m.role FROM members m JOIN businesses b ON b.id = m.business_id
        WHERE m.user_id = $1 ORDER BY b.id`, [id]);
+    const { rows: [login] } = await pool.query(
+      "SELECT password_hash IS NOT NULL AS password, ARRAY(SELECT provider FROM identities WHERE user_id = $1 ORDER BY 1) AS connected FROM users WHERE id = $1", [id]);
     const business = businesses.find((b) => String(b.id) === req.get(BUSINESS_HEADER)) ?? businesses[0] ?? null;
-    res.json({ email, owner, business, businesses, demoMode: options.demoMode, publicUrl: options.publicUrl, localWebhooks: !!options.localWebhooks });
+    res.json({ email, owner, business, businesses, demoMode: options.demoMode, publicUrl: options.publicUrl, localWebhooks: !!options.localWebhooks,
+      hasPassword: login.password, connected: login.connected, signIn: (options.signIn ?? []).map(({ id, name }) => ({ id, name })), signup: !!options.signup });
   });
 
   app.post("/api/jobs", operator, async (req: Request, res: Response) => {
@@ -194,8 +208,10 @@ export function createApp(services: Services, options: AppOptions) {
   app.get("/api/overview", member, async (req: Request, res: Response) => {
     const { days: starts } = OverviewQuery.parse(req.query);
     const business = mine(res).id;
-    const [counts, latency, recent, days] = await Promise.all([
-      pool.query("SELECT state, count(*)::int AS n FROM jobs WHERE business_id = $1 GROUP BY state", [business]),
+    // Demos do not count as work done. Before the first real job there is nothing else to show.
+    const real = !!(await pool.query("SELECT 1 FROM jobs WHERE business_id = $1 AND NOT test LIMIT 1", [business])).rowCount;
+    const [counts, latency, recent, days, tests] = await Promise.all([
+      pool.query("SELECT state, count(*)::int AS n FROM jobs WHERE business_id = $1 AND NOT (test AND $2) GROUP BY state", [business, real]),
       pool.query(
         `SELECT count(*)::int AS n,
                 percentile_cont(ARRAY[0.5, 0.95, 0.99]) WITHIN GROUP
@@ -204,19 +220,22 @@ export function createApp(services: Services, options: AppOptions) {
          FROM jobs WHERE business_id = $1 AND state = 'DONE' AND updated_at > now() - interval '1 day'`,
         [business],
       ),
-      pool.query(`SELECT ${JOB_COLUMNS} FROM jobs WHERE business_id = $1 ORDER BY created_at DESC, last_seq DESC LIMIT 6`, [business]),
+      pool.query(`SELECT ${JOB_COLUMNS} FROM jobs WHERE business_id = $1 AND NOT (test AND $2) ORDER BY created_at DESC, last_seq DESC LIMIT 6`, [business, real]),
       pool.query(
         `SELECT count(j.id)::int AS n FROM generate_series(1, cardinality($2::timestamptz[]) - 1) i
-         LEFT JOIN jobs j ON j.business_id = $1 AND j.created_at >= ($2::timestamptz[])[i] AND j.created_at < ($2::timestamptz[])[i + 1]
+         LEFT JOIN jobs j ON j.business_id = $1 AND NOT (j.test AND $3) AND j.created_at >= ($2::timestamptz[])[i] AND j.created_at < ($2::timestamptz[])[i + 1]
          GROUP BY i ORDER BY i`,
-        [business, starts ?? []],
+        [business, starts ?? [], real],
       ),
+      pool.query("SELECT count(*)::int AS n FROM jobs WHERE business_id = $1 AND test", [business]),
     ]);
     const [p50, p95, p99] = latency.rows[0].p ?? [null, null, null];
     res.json({
       counts: Object.fromEntries(counts.rows.map((r) => [r.state, r.n])),
       latency: { p50, p95, p99, jobs: latency.rows[0].n, retried: latency.rows[0].retried },
       days: days.rows.map((r) => r.n),
+      tests: tests.rows[0].n,
+      only_tests: !real, // then the numbers above are about them
       recent: recent.rows,
     });
   });
@@ -226,7 +245,7 @@ export function createApp(services: Services, options: AppOptions) {
     const business = mine(res).id;
     const { health, ...engineStatus } = copier.status;
     const [dead, interrupted, notices, alert] = await Promise.all([
-      pool.query("SELECT count(*)::int AS n FROM jobs WHERE business_id = $1 AND state = 'DEAD'", [business]),
+      pool.query("SELECT count(*)::int AS n FROM jobs WHERE business_id = $1 AND state = 'DEAD' AND NOT (test AND EXISTS (SELECT 1 FROM jobs WHERE business_id = $1 AND NOT test))", [business]),
       // How many of this business's jobs the last restart interrupted.
       pool.query(
         `SELECT count(*)::int AS n FROM events e JOIN jobs j ON j.id = e.job_id
@@ -246,6 +265,8 @@ export function createApp(services: Services, options: AppOptions) {
       engine: { ...engineStatus, interrupted: interrupted.rows[0].n, ...(me(res).owner && { health }) },
       paused: monitor.latest?.settings.paused ?? false,
       providerUp: monitor.providerUp,
+      simulator: (monitor.behaviour?.kind ?? "simulator") === "simulator",
+      simulating: simulating(monitor.behaviour),
       dead: dead.rows[0].n,
       alert,
       notices: notices.rows,
@@ -266,9 +287,9 @@ export function createApp(services: Services, options: AppOptions) {
               OR strpos(key, $2) > 0)
          AND ($3 = 0 OR created_at > now() - make_interval(days => $3))
          AND ($7::timestamptz IS NULL OR created_at >= $7) AND ($8::timestamptz IS NULL OR created_at < $8)
-         AND ($9::text IS NULL OR type = $9)
+         AND ($9::text IS NULL OR type = $9) AND NOT (test AND $10)
        ORDER BY ${f.sort} ${f.dir} NULLS LAST, last_seq DESC LIMIT $5 OFFSET $6`,
-      [f.state ?? null, f.q.trim(), f.days, mine(res).id, PAGE_SIZE, (f.page - 1) * PAGE_SIZE, f.from ?? null, f.to ?? null, f.type ?? null],
+      [f.state ?? null, f.q.trim(), f.days, mine(res).id, PAGE_SIZE, (f.page - 1) * PAGE_SIZE, f.from ?? null, f.to ?? null, f.type ?? null, f.tests === "hide"],
     );
     res.json({ jobs: rows.map(({ total: _, ...job }) => job), total: rows[0]?.total ?? 0, pageSize: PAGE_SIZE });
   });
@@ -340,6 +361,7 @@ export function createApp(services: Services, options: AppOptions) {
       return void res.status(403).json({ error: "the simulator works only in demo mode" });
     const behaviour = BehaviourInput.parse(req.body);
     const answer = await provider.changeBehaviour(behaviour);
+    await monitor.sample();
     await audit(pool, res, "provider.change", undefined, behaviour);
     live.notify();
     pass(res, answer);
@@ -431,9 +453,9 @@ export function createApp(services: Services, options: AppOptions) {
   app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof z.ZodError) {
       const issue = err.issues[0]!;
-      return void res
-        .status(400)
-        .json(failure("bad_request", `${issue.path.join(".") || "request"}: ${issue.message}`));
+      // Name the field as the caller wrote it, or by its new name if it is missing.
+      const field = issue.path.join(".").replace(/^(amount|order_total)_cents$/, (old, start) => (req.body?.[old] === undefined ? `${start}_minor` : old));
+      return void res.status(400).json(failure("bad_request", `${field || "request"}: ${issue.message}`));
     }
     if (err instanceof Refused) return void res.status(err.status).json(failure(err.code, err.message));
     if (err instanceof EngineUnavailable)

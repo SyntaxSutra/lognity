@@ -5,20 +5,21 @@ import { Button, Card, CardTitle, Empty, Mono, PageTitle } from "../components/u
 import { api, type LabRun } from "../lib/api";
 import { clock, money } from "../lib/format";
 import { useAction, useCan, useGet, useMe, useOpenJob, useStatus } from "../lib/hooks";
+import { EXPERIMENTS } from "../lib/plain";
 
 const STAGES = ["Request", "Write", "Sync to disk", "Pay", "Record", "Done"];
 // `at` is the place on the line above: 1.5 is between Write and Sync.
 const SCENARIOS = [
-  { id: "before_write", at: 0.5, title: "Before the write", text: "The refund exists only in memory when the engine dies. The client gets no answer, so nothing was promised." },
-  { id: "disk_full", at: 1, title: "Disk full", text: "The write fails half-way and leaves a broken record. The engine stops instead of guessing." },
-  { id: "after_write", at: 1.5, title: "Written, not synced", text: "The bytes reached the operating system but not surely the disk. No answer was sent yet." },
-  { id: "power_cut", at: 1.5, title: "Power cut", text: "As above, and half of the unsynced bytes disappear. The engine must notice the torn record." },
-  { id: "after_fsync", at: 2.5, title: "Before the payment", text: "The log says “about to pay”, but nothing was sent. The log alone cannot tell if money moved." },
-  { id: "after_payment", at: 3.4, title: "After the payment", text: "The hardest one. The money has moved, and the engine dies before it writes that down." },
-  { id: "before_done", at: 3.7, title: "Before saving the result", text: "The result is in memory, one step from the disk, when the engine dies." },
-  { id: "timeout", at: 3, title: "Provider timeout", text: "The provider answers too late. The engine cannot know if it will still pay." },
-  { id: "lost_reply", at: 3, title: "Lost reply", text: "The provider pays, but the answer never arrives. Nobody crashes, and the outcome is still unclear." },
-];
+  { id: "before_write", at: 0.5, text: "The refund exists only in memory when the engine dies. The client gets no answer, so nothing was promised." },
+  { id: "disk_full", at: 1, text: "The write fails half-way and leaves a broken record. The engine stops instead of guessing." },
+  { id: "after_write", at: 1.5, text: "The bytes reached the operating system but not surely the disk. No answer was sent yet." },
+  { id: "power_cut", at: 1.5, text: "As above, and half of the unsynced bytes disappear. The engine must notice the torn record." },
+  { id: "after_fsync", at: 2.5, text: "The log says “about to pay”, but nothing was sent. The log alone cannot tell if money moved." },
+  { id: "after_payment", at: 3.4, text: "The hardest one. The money has moved, and the engine dies before it writes that down." },
+  { id: "before_done", at: 3.7, text: "The result is in memory, one step from the disk, when the engine dies." },
+  { id: "timeout", at: 3, text: "The provider answers too late. The engine cannot know if it will still pay." },
+  { id: "lost_reply", at: 3, text: "The provider pays, but the answer never arrives. Nobody crashes, and the outcome is still unclear." },
+].map((s) => ({ ...s, title: EXPERIMENTS[s.id]! }));
 
 export function Lab() {
   const { demoMode } = useMe();

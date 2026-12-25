@@ -154,7 +154,7 @@ TEST(Integration, FailuresRetryThenDie) {
   EXPECT_EQ(s.run("a", R"({"amount_cents":1,"simulate":"fail_twice"})")["attempts"], 3);
   const json dead = s.run("b", R"({"amount_cents":1,"simulate":"always_fail"})");
   EXPECT_EQ(dead["state"], "DEAD");
-  EXPECT_EQ(dead["failures"], 5);
+  EXPECT_EQ(dead["failures"], 10);
   EXPECT_FALSE(dead["maybe_paid"]);
   // The HTTP door refuses this one, so hand it straight to the engine.
   const json rejected = s.wait_until_final(s.engine.submit("c", R"({"amount_cents":0})").job.id);

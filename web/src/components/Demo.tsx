@@ -1,17 +1,25 @@
-import { Ban, Check, CircleCheck, CircleX, Landmark, MousePointerClick, NotebookPen, PlugZap, Play, Search, Store, Unplug, Undo2, type LucideIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Ban, Check, CircleCheck, CircleX, FlaskConical, Landmark, MousePointerClick, NotebookPen, PlugZap, Play, Search, Store, Unplug, Undo2, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { Link } from "react-router";
 import { api, type LabRun } from "../lib/api";
 import { duration } from "../lib/format";
 import { useAction, useCan, useGet, useOpenJob, useStatus } from "../lib/hooks";
 import { demoResult } from "../lib/plain";
 import type { Route3d, RouteState } from "../lib/route3d";
-import { Button } from "./ui";
+import { Button, Confirm } from "./ui";
 
 const TESTS: { id: string; title: string; note: string; icon: LucideIcon }[] = [
   { id: "double_click", title: "Double click", note: "Ask for the same refund twice", icon: MousePointerClick },
   { id: "after_payment", title: "Kill server", note: "Right after the money is sent", icon: PlugZap },
   { id: "lost_reply", title: "Payment reply lost", note: "Paid, but nobody hears it", icon: Unplug },
 ];
+// The props come from the dialog that asks first.
+const TestButton = ({ test: t, ...props }: { test: (typeof TESTS)[number] } & ComponentProps<"button">) => (
+  <button type="button" {...props} className="flex w-full items-center gap-3 px-1 py-3 text-left transition-colors hover:bg-raised/60 disabled:cursor-not-allowed disabled:opacity-50">
+    <t.icon className="size-5 shrink-0 text-muted" aria-hidden />
+    <span><span className="block font-medium">{t.title}</span><span className="block text-sm text-soft">{t.note}</span></span>
+  </button>
+);
 type Code = LabRun["steps"][number]["code"];
 // What each step means, and which of the three places it happens in.
 const STEPS: Record<Code, { text: string; icon: LucideIcon; at: 0 | 1 | 2; bad?: boolean }> = {
@@ -22,12 +30,24 @@ const STEPS: Record<Code, { text: string; icon: LucideIcon; at: 0 | 1 | 2; bad?:
   recovered: { text: "The server is back and reads what it had written down", icon: Undo2, at: 1 },
   again: { text: "The same request arrives again. Lognity knows it and makes nothing new", icon: MousePointerClick, at: 1 },
   trouble: { text: "The money is sent, but the reply gets lost", icon: Unplug, at: 2, bad: true },
-  checked: { text: "Lognity asks the payment company if it already paid", icon: Search, at: 2 },
+  checked: { text: "Lognity asks the simulator if it already paid", icon: Search, at: 2 },
   result: { text: "The customer has the money", icon: Check, at: 2 },
 };
 const PACE_MS = 1100; // the real thing is too fast to follow
 
-export function Demo() {
+// Once there is real work on Home, the demo waits behind one line.
+export function Demo({ folded }: { folded: boolean }) {
+  const [open, setOpen] = useState(!folded);
+  if (open) return <Stage />;
+  return (
+    <section data-tour="demo" aria-labelledby="demo" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-y border-line py-4">
+      <div><h2 id="demo" className="text-xl font-semibold">Try a refund</h2><p className="text-soft">With play money. Kill the server in the middle, and see that it is paid once.</p></div>
+      <Button icon={Play} aria-expanded={false} onClick={() => setOpen(true)}>Open the demo</Button>
+    </section>
+  );
+}
+
+function Stage() {
   const canRun = useCan("operator");
   const status = useStatus();
   const [, openJob] = useOpenJob();
@@ -68,14 +88,15 @@ export function Demo() {
           <ul className="mt-2 divide-y divide-line border-y border-line">
             {TESTS.map((t) => (
               <li key={t.id}>
-                <button type="button" disabled={off} onClick={() => start.mutate(t.id)}
-                  className="flex w-full items-center gap-3 px-1 py-3 text-left transition-colors hover:bg-raised/60 disabled:cursor-not-allowed disabled:opacity-50">
-                  <t.icon className="size-5 shrink-0 text-muted" aria-hidden />
-                  <span><span className="block font-medium">{t.title}</span><span className="block text-sm text-soft">{t.note}</span></span>
-                </button>
+                {t.id === "after_payment" ? (
+                  <Confirm title="Kill the server now?" action="Kill it" danger onConfirm={() => start.mutate(t.id)} trigger={<TestButton test={t} disabled={off} />}>
+                    The engine really stops, for every business on this server, and comes back by itself within seconds. Jobs that are half-way are checked before they go on.
+                  </Confirm>
+                ) : <TestButton test={t} disabled={off} onClick={() => start.mutate(t.id)} />}
               </li>
             ))}
           </ul>
+          <p className="mt-4 text-sm"><Link to="/app/lab" className="inline-flex items-center gap-1.5 font-medium text-accent-ink hover:underline"><FlaskConical className="size-4" aria-hidden /> Nine exact moments to fail, in the Crash Laboratory</Link></p>
           {why && <p className="mt-3 text-sm text-warn-ink">{why}</p>}
         </div>
 
@@ -109,7 +130,7 @@ export function Demo() {
   );
 }
 
-const PLACES: [string, LucideIcon][] = [["Your shop", Store], ["Lognity", NotebookPen], ["Payment company", Landmark]];
+const PLACES: [string, LucideIcon][] = [["Your shop", Store], ["Lognity", NotebookPen], ["Simulator", Landmark]];
 // The way of the refund in 3D, or with flat icons until that is loaded and where it cannot run.
 function Route({ at, bad, done }: RouteState) {
   const host = useRef<HTMLDivElement>(null);

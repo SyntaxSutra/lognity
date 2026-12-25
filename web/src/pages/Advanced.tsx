@@ -4,9 +4,9 @@ import { useMe } from "../lib/hooks";
 import { PageTitle } from "../components/ui";
 
 const TOOLS: [string, string, string, LucideIcon][] = [
-  ["/app/payments", "Payments", "The payment company's own record, compared with ours", Banknote],
+  ["/app/payments", "Payment records", "What the payment side wrote down, compared with our log", Banknote],
   ["/app/lab", "Crash Laboratory", "Nine exact moments to stop the server", FlaskConical],
-  ["/app/provider", "Payment company", "Make the simulator slow, or see your connection", Landmark],
+  ["/app/provider", "Simulator", "Make the payment side slow or unreliable, or see your connection", Landmark],
   ["/app/playground", "Same key twice", "Send one request many times", Repeat],
   ["/app/events", "The log", "Every record in the order it was written", ScrollText],
   ["/app/system", "Metrics", "Speed, memory and disk", Gauge],

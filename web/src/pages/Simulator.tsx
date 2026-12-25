@@ -40,7 +40,7 @@ export function Simulator() {
         <Card className="max-w-xl p-5">
           <h2 className="flex items-center gap-2 text-lg font-semibold"><Landmark className="size-5 text-muted" aria-hidden /> <span className="capitalize">{data.kind}</span>{data.mode === "test" && <span className="rounded bg-warn/15 px-2 py-0.5 text-xs font-medium text-warn-ink">test mode</span>}</h2>
           <p className={`mt-3 text-sm ${data.available ? "text-ok-ink" : "text-bad-ink"}`}>{data.available ? "Connected. The keys work." : `Not working. ${data.error ?? ""}`}</p>
-          <p className="mt-3 text-sm text-soft">Every refund needs the ID of the payment it belongs to. "Paid" means that the company accepted the refund. The bank can take some days more, and the Payments page shows it if that fails.</p>
+          <p className="mt-3 text-sm text-soft">Every refund needs the ID of the payment it belongs to. "Paid" means that the company accepted the refund. The bank can take some days more, and Payment records show it if that fails.</p>
         </Card>
       </>
     );
@@ -48,7 +48,7 @@ export function Simulator() {
   if (!owner) return <ErrorText>Only the owner of this server can open this page, because it affects every business.</ErrorText>;
   return (
     <>
-      <PageTitle title="Payment company" note="Make the payment provider misbehave, then send refunds and watch how the engine copes. It affects every refund." />
+      <PageTitle title="Simulator" note="It stands in for a payment company, and no real money moves. Make it misbehave, then send refunds and watch how the engine copes. It affects every refund." />
       {error && <ErrorText>{error.message}</ErrorText>}
       {!demoMode && <p className="mb-6 text-sm text-warn-ink">You can look but not change anything, because the server does not run in demo mode.</p>}
       {!now || !data ? <RowsSkeleton /> : (

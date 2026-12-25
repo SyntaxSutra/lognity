@@ -15,8 +15,8 @@ export function Checklist() {
   if (hidden || !ticks || !health) return null;
   const items: [string, boolean, string, string][] = [
     ["Every part is running", health.ok, "", ""],
-    [demoMode ? "Send a test refund" : "Send a refund", ticks.refund, "#demo", "Try it above"],
-    ...(demoMode ? [["Kill the server and watch it recover", ticks.crash, "#demo", "Try it above"] as [string, boolean, string, string]] : []),
+    [demoMode ? "Send a test refund" : "Send a refund", ticks.refund, "#demo", "Go to the demo"],
+    ...(demoMode ? [["Kill the server and watch it recover", ticks.crash, "#demo", "Go to the demo"] as [string, boolean, string, string]] : []),
     ...(admin ? ([
       ["Get an API key", ticks.key, "/app/connect", "Connect an app"],
       ["Receive a webhook message", ticks.webhook, "/app/connect", "Add an address"],

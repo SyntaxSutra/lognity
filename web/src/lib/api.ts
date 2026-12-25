@@ -16,6 +16,10 @@ export interface Me {
   demoMode: boolean;
   publicUrl: string;
   localWebhooks: boolean;
+  hasPassword: boolean;
+  connected: string[]; // google, github
+  signIn: { id: string; name: string }[]; // what the server offers
+  signup: boolean;
 }
 export interface Job {
   id: string;
@@ -34,6 +38,7 @@ export interface Job {
   next_run_at: string | null;
   payment_id: string | null;
   payment_reference: string | null;
+  test: boolean; // a demo, an experiment or sample data
   last_error: string | null;
   created_at: string;
   updated_at: string;
@@ -58,6 +63,8 @@ export interface Status {
   engine: EngineStatus;
   paused: boolean;
   providerUp: boolean;
+  simulator: boolean; // no real payment company
+  simulating: Behaviour | null; // the trouble it makes right now
   dead: number;
   alert: { failed: number; minutes: number; error: string | null; type: JobType } | null;
   notices: { seq: number; type: string; job_id: string; job_type: JobType | null; at: string }[];
@@ -67,6 +74,8 @@ export interface Overview {
   latency: { p50: number | null; p95: number | null; p99: number | null; jobs: number; retried: number };
   days: number[]; // how many jobs came in on each day that was asked for
   recent: Job[];
+  tests: number;
+  only_tests: boolean; // no real job yet, so the numbers are about tests
 }
 export interface Payment {
   payment_id: string;

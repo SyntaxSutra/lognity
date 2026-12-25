@@ -26,7 +26,7 @@ export function Jobs() {
 
   const canSend = useCan("operator");
   const [adding, setAdding] = useState(false);
-  const filtered = ["q", "state", "type", "days", "from", "to"].some((k) => get(k));
+  const filtered = ["q", "state", "type", "days", "from", "to", "tests"].some((k) => get(k));
   const sort = get("sort", "created_at");
   const dir = get("dir", "desc");
   const page = Number(get("page", "1"));
@@ -35,7 +35,7 @@ export function Jobs() {
   const ownDates = choosing || !!get("from") || !!get("to");
   const [from, to] = [startOfDay(get("from")), startOfDay(get("to"), 1)];
   const wrongOrder = !!from && !!to && from >= to;
-  const query = new URLSearchParams({ q: get("q"), state: get("state"), type: get("type"), days: get("days", "0"), sort, dir, page: String(page), ...(from && { from }), ...(to && { to }) });
+  const query = new URLSearchParams({ q: get("q"), state: get("state"), type: get("type"), days: get("days", "0"), sort, dir, page: String(page), tests: get("tests", "show"), ...(from && { from }), ...(to && { to }) });
   const { data, error } = useGet<{ jobs: Job[]; total: number; pageSize: number }>(`/jobs?${query}`);
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
@@ -84,6 +84,7 @@ export function Jobs() {
             <input type="date" aria-label="To day" className={`${inputClass} w-auto!`} value={get("to")} min={get("from") || undefined} onChange={(e) => set({ to: e.target.value })} />
           </span>
         )}
+        <label className="flex h-9 items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-accent" checked={get("tests") === "hide"} onChange={(e) => set({ tests: e.target.checked ? "hide" : "" })} /> Hide tests</label>
       </div>
       <section aria-label="Jobs">
         {error ? <ErrorText>{error.message}</ErrorText> : wrongOrder ? <ErrorText>The first day is after the last one. Change one of the two dates.</ErrorText> : !data ? <RowsSkeleton /> : data.total === 0 ? (

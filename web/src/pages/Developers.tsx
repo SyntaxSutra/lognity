@@ -29,8 +29,8 @@ export function Developers() {
           ))}</p>
           <p><b className="text-ink">The <C>Idempotency-Key</C> names the job.</b> Take it from your database, such as the return's number. No answer? Send the same request again. The same name never happens twice.</p>
           <Table head={["type", "What it does", "Needs"]} rows={[
-            [<C>refund</C>, "Gives money back", <><C>order_id</C> <C>amount_cents</C> <C>currency</C></>],
-            [<C>payment</C>, "Collects a fee or a price", <><C>order_id</C> <C>amount_cents</C> <C>currency</C></>],
+            [<C>refund</C>, "Gives money back", <><C>order_id</C> <C>amount_minor</C> <C>currency</C></>],
+            [<C>payment</C>, "Collects a fee or a price", <><C>order_id</C> <C>amount_minor</C> <C>currency</C></>],
             [<C>order</C>, "Places an order with a supplier", <C>order_id</C>],
             [<C>message</C>, "Sends an email or a text", <><C>order_id</C>, and the text in <C>note</C></>],
           ]} />

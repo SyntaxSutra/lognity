@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { api, type Me, type Role, type Status } from "./api";
 
-export const MeContext = createContext<Me>({ email: "", owner: false, business: null, businesses: [], demoMode: false, publicUrl: "", localWebhooks: false });
+export const MeContext = createContext<Me>({ email: "", owner: false, business: null, businesses: [], demoMode: false, publicUrl: "", localWebhooks: false, hasPassword: true, connected: [], signIn: [], signup: false });
 export const useMe = () => useContext(MeContext);
 
 const RANK: Role[] = ["viewer", "operator", "admin"];

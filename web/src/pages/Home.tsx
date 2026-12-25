@@ -1,4 +1,4 @@
-import { ArrowRight, ReceiptText } from "lucide-react";
+import { ArrowRight, FlaskConical, ReceiptText } from "lucide-react";
 import { Link } from "react-router";
 import { Checklist } from "../components/Checklist";
 import { Demo } from "../components/Demo";
@@ -6,7 +6,7 @@ import { JobRows } from "../components/JobTable";
 import { WeekChart } from "../components/WeekChart";
 import { Counter, Empty, ErrorText, Ledger, RowsSkeleton, Skeleton, Th } from "../components/ui";
 import type { Overview } from "../lib/api";
-import { lastDays, startOfDay } from "../lib/format";
+import { lastDays, startOfDay, whole } from "../lib/format";
 import { useGet, useMe } from "../lib/hooks";
 import { GROUPS } from "../lib/plain";
 
@@ -20,6 +20,9 @@ export function Home() {
   const { demoMode, business } = useMe();
   const week = lastDays(7);
   const { data, error } = useGet<Overview>(`/overview?days=${[...week.map((d) => startOfDay(d)), startOfDay(week[6]!, 1)].join(",")}`);
+  // The numbers leave tests out, so the lists that they open do too.
+  const real = data && !data.only_tests ? "&tests=hide" : "";
+  const hasWork = !!data && !data.only_tests;
   if (error && !data) return <ErrorText>{error.message}</ErrorText>;
   return (
     <div className="space-y-10">
@@ -35,7 +38,7 @@ export function Home() {
             const red = n.name === "Needs attention" && count > 0;
             return (
               <li key={n.name} className="group">
-                <Link to={`/app/jobs?state=${states.join(",")}`} className="flex h-full flex-col px-3 py-4 group-first:pl-0 hover:bg-raised/50 sm:px-6">
+                <Link to={`/app/jobs?state=${states.join(",")}${real}`} className="flex h-full flex-col px-3 py-4 group-first:pl-0 hover:bg-raised/50 sm:px-6">
                   <span className="text-sm font-medium sm:text-base">{n.name}</span>
                   <span className={`display mt-auto pt-2 text-4xl font-medium tabular-nums sm:text-5xl ${red ? "text-bad-ink" : ""}`}>{data ? <Counter value={count} /> : <Skeleton className="h-10 w-12" />}</span>
                   <span className="mt-2 text-sm text-soft max-sm:hidden">{!data ? "Counting" : count ? n.note : n.empty}</span>
@@ -44,8 +47,11 @@ export function Home() {
             );
           })}
         </ul>
+        {data && data.tests > 0 && (
+          <p className="mt-2 text-sm text-muted">{data.only_tests ? "These are tests and sample data. They are left out as soon as your first real job arrives." : <>Without {whole(data.tests)} test{data.tests === 1 ? "" : "s"}. <Link to="/app/jobs" className="underline">Show all jobs</Link></>}</p>
+        )}
       </section>
-      {demoMode && <Demo />}
+      {demoMode && data && !hasWork && <Demo folded={false} />}
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
         <section>
           <div className="flex items-baseline justify-between gap-4 pb-3">
@@ -62,10 +68,20 @@ export function Home() {
           )}
         </section>
         <div className="space-y-10">
-          {data ? <WeekChart days={week.map((day, i) => ({ day, jobs: data.days[i] ?? 0 }))} /> : <Skeleton className="h-56" />}
+          {data ? <WeekChart more={real} days={week.map((day, i) => ({ day, jobs: data.days[i] ?? 0 }))} /> : <Skeleton className="h-56" />}
+          {demoMode && <LabLink />}
           <Checklist />
         </div>
       </div>
+      {demoMode && hasWork && <Demo folded />}
     </div>
   );
 }
+
+const LabLink = () => (
+  <section aria-labelledby="lab" className="border-t-2 border-ink pt-3">
+    <h2 id="lab" className="flex items-center gap-2 text-2xl font-semibold"><FlaskConical className="size-5 text-accent-ink" aria-hidden /> Crash Laboratory</h2>
+    <p className="mt-1 text-soft">Stop the engine at one of nine exact moments. Then read in the payment records that the money moved once.</p>
+    <Link to="/app/lab" className="mt-2 inline-flex items-center gap-1 font-medium text-accent-ink underline">Run an experiment <ArrowRight className="size-4" aria-hidden /></Link>
+  </section>
+);

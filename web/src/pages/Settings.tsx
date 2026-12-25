@@ -1,33 +1,108 @@
 import { CircleCheck, CircleX, Pause, Play, RefreshCw, Skull, UserPlus } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { Navigate, NavLink, useParams, useSearchParams } from "react-router";
 import { CopyButton } from "../components/Code";
+import { leaveFor, Mark, signInProblem, type SignIn } from "../components/SignInWith";
 import { Button, Card, CardTitle, Confirm, ErrorText, Field, inputClass, Modal, Mono, PageTitle, RowsSkeleton, Td, Th } from "../components/ui";
 import { api, type EngineSettings, type Role, type System } from "../lib/api";
 import { dateTime, whole } from "../lib/format";
 import { useAction, useCan, useGet, useMe, useStatus } from "../lib/hooks";
+import { auditText, patience, type AuditEntry } from "../lib/plain";
+
+const TABS = [
+  ["", "Account", "viewer"],
+  ["people", "People", "admin"],
+  ["server", "Server", "owner"],
+  ["audit", "Audit log", "admin"],
+] as const;
 
 export function Settings() {
+  const { tab = "" } = useParams();
   const admin = useCan("admin");
   const { business, owner } = useMe();
+  const mine = TABS.filter(([, , who]) => who === "viewer" || (who === "owner" ? owner : admin));
+  if (!mine.some(([id]) => id === tab)) return <Navigate to="/app/settings" replace />;
   return (
     <>
-      <PageTitle title="Settings" note={`Your account and the people of ${business!.name}.`} />
-      <div className="space-y-6">
-        {admin && <Users />}
-        <Password />
-        {admin && <AuditLog />}
-        {owner && (
-          <section aria-labelledby="server">
-            <h2 id="server" className="text-2xl font-semibold">The server</h2>
-            <p className="mt-1 mb-4 max-w-[65ch] text-soft">All businesses share it, so only you, the owner, see this part. Changes apply at once and survive a restart.</p>
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <EngineForm />
-              <Controls />
-            </div>
-          </section>
-        )}
-      </div>
+      <PageTitle title="Settings" note={{ "": "How you log in.", people: `Who works for ${business!.name}, and what they may do.`, server: "All businesses share this server, so only you, the owner, see this part. Changes apply at once and survive a restart.", audit: `Who did what in ${business!.name}, newest first.` }[tab]!} />
+      <nav aria-label="Settings" className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
+        {mine.map(([id, name]) => (
+          <NavLink key={id} end to={`/app/settings${id && `/${id}`}`} className={({ isActive }) => `border-b-2 px-3 py-2.5 font-medium whitespace-nowrap -outline-offset-2 ${isActive ? "border-ink text-ink" : "border-transparent text-soft hover:text-ink"}`}>{name}</NavLink>
+        ))}
+      </nav>
+      {tab === "" && <Account />}
+      {tab === "people" && <Users />}
+      {tab === "server" && <Server />}
+      {tab === "audit" && <AuditLog />}
     </>
+  );
+}
+
+const Server = () => (
+  <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+    <EngineForm />
+    <div className="space-y-6"><Controls /><Doors /></div>
+  </div>
+);
+
+// How people can get in. It is set where the server is started, so this only tells.
+function Doors() {
+  const { signup, signIn } = useMe();
+  return (
+    <Card>
+      <CardTitle title="How people get in" note="Set where Lognity is started. See docs/sign-in.md." />
+      <dl className="divide-y divide-line px-5 pb-2 text-sm">
+        <div className="flex justify-between gap-6 py-3"><dt className="font-medium">Create account</dt><dd className="text-right text-soft">{signup ? "Anybody can, with a business of their own" : "Only with an invitation"}</dd></div>
+        <div className="flex justify-between gap-6 py-3"><dt className="font-medium">Log in with</dt><dd className="text-right text-soft">{["Password", ...signIn.map((p) => p.name)].join(", ")}{!signIn.length && ". Google and GitHub are not set up"}</dd></div>
+      </dl>
+    </Card>
+  );
+}
+
+function Account() {
+  const { email, hasPassword } = useMe();
+  const [params] = useSearchParams();
+  const connected = params.get("connected");
+  return (
+    <div className="space-y-6">
+      {params.has("problem") && <ErrorText>{signInProblem(params)}</ErrorText>}
+      {connected && <p role="status" className="flex items-center gap-2 text-sm font-medium text-ok-ink"><CircleCheck className="size-4" aria-hidden /> {connected === "google" ? "Google" : "GitHub"} is connected. You can log in with it from now on.</p>}
+      <Card><CardTitle title="Your email" note={email} /></Card>
+      {hasPassword ? <Password /> : <Card><CardTitle title="Your password" note="You have none, because you log in with another account. If you want one, ask an admin for a password link." /></Card>}
+      <Connected />
+    </div>
+  );
+}
+
+function Connected() {
+  const { signIn, connected, hasPassword } = useMe();
+  const [asking, setAsking] = useState<SignIn | null>(null);
+  const [password, setPassword] = useState("");
+  const connect = useAction((p: SignIn) => leaveFor(p.id, "connect", { password }));
+  const remove = useAction((id: string) => api(`/auth/with/${id}`, { method: "DELETE" }), "Disconnected");
+  if (!signIn.length && !connected.length) return null;
+  return (
+    <Card>
+      <CardTitle title="Other ways to log in" />
+      <ul className="divide-y divide-line px-5 pb-2">
+        {signIn.map((p) => {
+          const on = connected.includes(p.id);
+          return (
+            <li key={p.id} className="flex items-center gap-3 py-3">
+              <Mark id={p.id} /><span className="flex-1 text-sm"><span className="block font-medium">{p.name}</span><span className="text-muted">{on ? "Connected" : "Not connected"}</span></span>
+              {on ? <Confirm title={`Disconnect ${p.name}?`} action="Disconnect" danger onConfirm={() => remove.mutate(p.id)} trigger={<Button aria-label={`Disconnect ${p.name}`} busy={remove.isPending}>Disconnect</Button>}>You can no longer log in with it. You can connect it again later.</Confirm>
+                : <Button aria-label={`Connect ${p.name}`} busy={connect.isPending} onClick={() => { setPassword(""); if (hasPassword) setAsking(p); else connect.mutate(p); }}>Connect</Button>}
+            </li>
+          );
+        })}
+      </ul>
+      <Modal title={`Connect ${asking?.name ?? ""}`} open={!!asking} onOpenChange={() => setAsking(null)}>
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); connect.mutate(asking!); }}>
+          <Field label="Your Lognity password" hint="A new way in needs it, so nobody can add one on a computer you left open."><input type="password" required autoComplete="current-password" className={inputClass} value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+          <Button type="submit" tone="primary" className="w-full" busy={connect.isPending}>Go to {asking?.name}</Button>
+        </form>
+      </Modal>
+    </Card>
   );
 }
 
@@ -45,9 +120,11 @@ function EngineForm() {
   const saved = JSON.stringify(settings);
   useEffect(() => { setDraft(null); }, [saved]);
   const save = useAction((n: Numbers) => api("/admin/settings", { method: "PUT", body: n }), "Settings saved");
+  const numbers = () => Object.fromEntries(FIELDS.map((f) => [f.key, Number(draft?.[f.key] ?? settings![f.key])])) as Numbers;
+  const waits = settings && patience(numbers());
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    save.mutate(Object.fromEntries(FIELDS.map((f) => [f.key, Number(draft?.[f.key] ?? settings![f.key])])) as Numbers);
+    save.mutate(numbers());
   };
   return (
     <Card>
@@ -61,6 +138,7 @@ function EngineForm() {
               </Field>
             ))}
           </div>
+          {waits && <p className="mt-4 text-sm text-soft">If every attempt fails at once, a job is tried for about {waits}. Then it needs attention.</p>}
           <Button type="submit" tone="primary" className="mt-5" disabled={!draft} busy={save.isPending}>Save settings</Button>
         </form>
       )}
@@ -105,7 +183,7 @@ function Controls() {
         {demoMode && (
           <Control title="Kill the engine" text="Ends the process at a random moment. Docker or the run script starts it again.">
             <Confirm title="Kill the engine now?" action="Kill engine" danger onConfirm={() => kill.mutate()} trigger={<Button tone="danger" icon={Skull} disabled={!up} busy={kill.isPending}>Kill</Button>}>
-              Payments in progress are interrupted. After the restart the engine asks the provider about each one before it pays.
+              Payments in progress are interrupted. After the restart the engine asks the simulator about each one before it pays.
             </Confirm>
           </Control>
         )}
@@ -208,30 +286,21 @@ function Password() {
   );
 }
 
-const ACTIONS: Record<string, string> = {
-  "business.create": "Added a business", "business.change": "Changed the business", "business.enable": "Switched the business on", "business.disable": "Switched the business off",
-  "key.create": "Made an API key", "key.revoke": "Revoked an API key", "webhook.create": "Added a webhook", "webhook.remove": "Removed a webhook", "webhook.new_secret": "Changed a webhook secret",
-  "user.password": "Changed their password", "user.invite": "Invited someone", "user.reset": "Made a password link", "user.remove": "Removed a person",
-  "job.retry": "Retried a job", "job.cancel": "Cancelled a job", "engine.kill": "Killed the engine", "engine.pause": "Paused the engine",
-  "engine.resume": "Resumed the engine", "engine.settings": "Changed engine settings", "provider.change": "Changed the provider simulator",
-  "copy.rebuild": "Rebuilt the copy", "user.role": "Changed a role", "lab.run": "Ran an experiment",
-};
-
 function AuditLog() {
-  const { data } = useGet<{ entries: { id: number; at: string; email: string; action: string; target: string | null; detail: object | null }[] }>("/admin/audit");
+  const { data } = useGet<{ entries: (AuditEntry & { id: number; at: string; email: string })[] }>("/admin/audit");
+  if (!data) return <RowsSkeleton />;
   return (
     <Card>
-      <CardTitle title="Audit log" note="Who did what, newest first" />
-      {data?.entries.length === 0 && <p className="px-5 pb-5 text-sm text-muted">Nothing yet. Retries, crashes and changes to settings are recorded here.</p>}
-      <div className="max-h-96 overflow-auto" tabIndex={0} role="region" aria-label="Audit log">
+      {data.entries.length === 0 && <p className="p-5 text-sm text-muted">Nothing yet. Retries, crashes and changes to settings are recorded here.</p>}
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Audit log">
         <table className="w-full text-left text-sm">
+          <thead className="sr-only"><tr><Th>When</Th><Th>Who</Th><Th>What</Th></tr></thead>
           <tbody>
-            {data?.entries.map((e) => (
-              <tr key={e.id} className="border-t border-line align-top">
+            {data.entries.map((e) => (
+              <tr key={e.id} className="border-t border-line align-top first:border-t-0">
                 <Td className="whitespace-nowrap text-soft tabular-nums">{dateTime(e.at)}</Td>
                 <Td>{e.email}</Td>
-                <Td className="min-w-52">{ACTIONS[e.action] ?? e.action}{e.target && <Mono className="ml-2 text-soft">{e.target}</Mono>}
-                  {e.detail && <Mono className="block text-xs break-all text-muted">{JSON.stringify(e.detail)}</Mono>}</Td>
+                <Td className="min-w-64 break-words">{auditText(e)}</Td>
               </tr>
             ))}
           </tbody>

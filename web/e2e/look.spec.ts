@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, send, test, unique } from "./helpers";
 
 test.describe.configure({ mode: "parallel" });
-const PAGES = ["/", "/developers", "/login", "/join", "/app", "/app/jobs", "/app/connect", "/app/business", "/app/settings", "/app/advanced", "/app/provider", "/app/events", "/app/payments", "/app/system", "/app/lab", "/app/playground"];
+const PAGES = ["/", "/developers", "/login", "/signup", "/join", "/app", "/app/jobs", "/app/connect", "/app/business", "/app/settings", "/app/settings/people", "/app/settings/server", "/app/settings/audit", "/app/advanced", "/app/provider", "/app/events", "/app/payments", "/app/system", "/app/lab", "/app/playground"];
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 async function faults(page: Page, where: string, skip: string[] = []) {

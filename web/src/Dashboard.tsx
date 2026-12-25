@@ -49,7 +49,7 @@ export default function Dashboard() {
             <Route path="/playground" element={<Playground />} />
             <Route path="/provider" element={<Simulator />} />
             <Route path="/system" element={<System />} />
-            <Route path="/settings" element={<Settings />} />
+            <Route path="/settings/:tab?" element={<Settings />} />
             <Route path="*" element={<Navigate to="/app" replace />} />
           </Routes>
         </Suspense>

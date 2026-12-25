@@ -98,6 +98,10 @@ export function StateBadge({ state }: { state: JobState }) {
   );
 }
 
+export const TestBadge = () => (
+  <span title="A demo, an experiment or sample data. Not counted as work done." className="ml-2 inline-block rounded-sm border border-warn/60 bg-warn/10 px-1.5 align-middle text-xs leading-5 font-medium text-warn-ink">Test</span>
+);
+
 export const Skeleton = ({ className = "" }: { className?: string }) => (
   <div className={`animate-pulse rounded-md bg-raised ${className}`} />
 );

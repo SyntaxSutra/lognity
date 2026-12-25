@@ -16,7 +16,7 @@ No log on our side can fix that. So the promise is built from two halves:
 
 Together they give an effect that happens once, often called *effectively once*.
 
-**The exception is DEAD.** After 5 failed attempts the engine gives up and a person
+**The exception is DEAD.** After 10 failed attempts, about 1 to 2 minutes, the engine gives up and a person
 decides. If money may have moved, the job says so (`maybe_paid`), and a manual retry
 asks the provider before it pays.
 

@@ -21,8 +21,40 @@ const email = z.email().max(200).toLowerCase();
 const token = z.string().regex(/^[A-Za-z0-9_-]{43}$/, "is not valid");
 const badInvite = () => new Refused(404, "bad_invite", "This link was used already or has expired. Ask an admin for a new one.");
 
+// Uses up an invitation and makes the user a member.
+export async function joinBusiness(c: Client, inviteHash: Buffer, userId: number): Promise<number> {
+  const { rows: [used] } = await c.query(
+    "DELETE FROM invites WHERE token_hash = $1 AND role IS NOT NULL AND expires_at > now() RETURNING role, business_id",
+    [inviteHash],
+  );
+  if (!used) throw badInvite();
+  const { rowCount } = await c.query("INSERT INTO members (user_id, business_id, role) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING", [
+    userId, used.business_id, used.role,
+  ]);
+  if (!rowCount) throw new Refused(409, "already_member", "You are a member of this business already."); // undoes the DELETE too
+  // An open password link was made by an admin of the user's old businesses.
+  // It must not open the door to the new one.
+  await c.query("DELETE FROM invites WHERE user_id = $1", [userId]);
+  return Number(used.business_id);
+}
+
+// A new account for somebody who is not the first: in the business that invited them, or
+// in a new one of their own. Null if the email has an account already.
+export async function openAccount(c: Client, a: { email: string; hash: string | null; invite: Buffer | null; business: string }): Promise<number | null> {
+  const { rows } = await c.query("INSERT INTO users (email, password_hash) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING RETURNING id::float8 AS id", [a.email, a.hash]);
+  if (!rows[0]) return null;
+  const { id } = rows[0];
+  if (a.invite) await joinBusiness(c, a.invite, id);
+  else {
+    const { rows: [b] } = await c.query("INSERT INTO businesses (name) VALUES ($1) RETURNING id", [a.business]);
+    await c.query("INSERT INTO members (user_id, business_id, role) VALUES ($1, $2, 'admin')", [id, b.id]);
+    await c.query("INSERT INTO audit_log (user_id, email, business_id, action, target) VALUES ($1, $2, $3, 'user.signup', $4)", [id, a.email, b.id, a.business]);
+  }
+  return id;
+}
+
 export function accountRoutes(app: Express, pool: Pool, o: {
-  person: RequestHandler; admin: RequestHandler[]; attempts: RequestHandler[]; secure: boolean; master: string; publicUrl: string; setupCode: string;
+  person: RequestHandler; admin: RequestHandler[]; attempts: RequestHandler[]; secure: boolean; master: string; publicUrl: string; setupCode: string; signup: boolean; signIn: { id: string; name: string }[];
 }): void {
   const { attempts } = o;
   const me = (res: Response) => res.locals.user as User;
@@ -31,7 +63,7 @@ export function accountRoutes(app: Express, pool: Pool, o: {
   // The login page asks this, to know whether to offer the first account.
   app.get("/api/setup", async (_req, res) => {
     const { rows } = await pool.query("SELECT EXISTS (SELECT 1 FROM users) AS done");
-    res.json({ needsFirstAccount: !rows[0].done });
+    res.json({ needsFirstAccount: !rows[0].done, signup: o.signup, signIn: o.signIn.map(({ id, name }) => ({ id, name })) });
   });
   app.get("/api/invites/:token", attempts, async (req: Request, res: Response) => {
     const { rows } = await pool.query(
@@ -44,23 +76,6 @@ export function accountRoutes(app: Express, pool: Pool, o: {
     res.json(rows[0]);
   });
 
-  // Uses up an invitation and makes the user a member.
-  const join = async (c: Client, invite: string, userId: number) => {
-    const { rows: [used] } = await c.query(
-      "DELETE FROM invites WHERE token_hash = $1 AND role IS NOT NULL AND expires_at > now() RETURNING role, business_id",
-      [sha256(invite)],
-    );
-    if (!used) throw badInvite();
-    const { rowCount } = await c.query("INSERT INTO members (user_id, business_id, role) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING", [
-      userId, used.business_id, used.role,
-    ]);
-    if (!rowCount) throw new Refused(409, "already_member", "You are a member of this business already."); // undoes the DELETE too
-    // An open password link was made by an admin of the user's old businesses.
-    // It must not open the door to the new one.
-    await c.query("DELETE FROM invites WHERE user_id = $1", [userId]);
-    return Number(used.business_id);
-  };
-
   app.post("/api/auth/register", attempts, async (req: Request, res: Response) => {
     const input = z.object({ email, password, invite: token.optional(), business: z.string().trim().min(1).max(60).optional(), setup_code: z.string().max(200).default("") }).parse(req.body);
     const hash = await hashPassword(input.password);
@@ -68,19 +83,18 @@ export function accountRoutes(app: Express, pool: Pool, o: {
       // One at a time, so that two first visitors cannot both become the owner.
       await c.query("SELECT pg_advisory_xact_lock(710003)");
       const first = !(await c.query("SELECT 1 FROM users LIMIT 1")).rowCount;
-      if (!first && !input.invite) throw new Refused(403, "invite_needed", "New accounts need an invitation from an admin.");
-      if (first && o.setupCode && !timingSafeEqual(sha256(input.setup_code), sha256(o.setupCode)))
+      if (!first) {
+        if (!input.invite && !o.signup) throw new Refused(403, "invite_needed", "New accounts need an invitation from an admin.");
+        const user = await openAccount(c, { email: input.email, hash, invite: input.invite ? sha256(input.invite) : null, business: input.business ?? "My business" });
+        if (user === null) throw new Refused(409, "email_taken", input.invite ? "This email already has an account. Log in with it to accept the invitation." : "This email already has an account. Log in with it instead.");
+        return user;
+      }
+      if (o.setupCode && !timingSafeEqual(sha256(input.setup_code), sha256(o.setupCode)))
         throw new Refused(403, "setup_code_needed", "The first account owns this server, so it needs the link that tools/setup.sh showed. It is also in the .env file.");
-      const { rows } = await c.query(
-        "INSERT INTO users (email, password_hash, owner) VALUES ($1, $2, $3) ON CONFLICT (email) DO NOTHING RETURNING id",
-        [input.email, hash, first],
-      );
-      if (!rows[0]) throw new Refused(409, "email_taken", "This email already has an account. Log in with it to accept the invitation.");
+      const { rows } = await c.query("INSERT INTO users (email, password_hash, owner) VALUES ($1, $2, true) RETURNING id", [input.email, hash]);
       const user = Number(rows[0].id);
-      if (first) {
-        const { rows: [home] } = await c.query("UPDATE businesses SET name = coalesce($1, name) WHERE home RETURNING id", [input.business ?? null]);
-        await c.query("INSERT INTO members (user_id, business_id, role) VALUES ($1, $2, 'admin')", [user, home.id]);
-      } else await join(c, input.invite!, user);
+      const { rows: [home] } = await c.query("UPDATE businesses SET name = coalesce($1, name) WHERE home RETURNING id", [input.business ?? null]);
+      await c.query("INSERT INTO members (user_id, business_id, role) VALUES ($1, $2, 'admin')", [user, home.id]);
       return user;
     });
     await startSession(pool, res, id, o.secure);
@@ -90,7 +104,7 @@ export function accountRoutes(app: Express, pool: Pool, o: {
   // For somebody who has an account and gets invited to another business.
   app.post("/api/auth/accept", o.person, attempts, async (req: Request, res: Response) => {
     const { invite } = z.strictObject({ invite: token }).parse(req.body);
-    res.json({ business: await inTransaction(pool, (c) => join(c, invite, me(res).id)) });
+    res.json({ business: await inTransaction(pool, (c) => joinBusiness(c, sha256(invite), me(res).id)) });
   });
 
   app.post("/api/auth/login", attempts, async (req: Request, res: Response) => {
@@ -125,6 +139,8 @@ export function accountRoutes(app: Express, pool: Pool, o: {
       if (!rows[0]) throw badInvite();
       await c.query("UPDATE users SET password_hash = $2 WHERE id = $1", [rows[0].user_id, hash]);
       await c.query("DELETE FROM sessions WHERE user_id = $1", [rows[0].user_id]);
+      // Whoever got in before must be out now, also if they connected their own Google account.
+      await c.query("DELETE FROM identities WHERE user_id = $1", [rows[0].user_id]);
       return Number(rows[0].user_id);
     });
     await startSession(pool, res, id, o.secure);

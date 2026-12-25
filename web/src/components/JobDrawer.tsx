@@ -5,7 +5,7 @@ import { useGet, useOpenJob } from "../lib/hooks";
 import { KINDS, problem, sender, story } from "../lib/plain";
 import { CancelButton, RetryButton } from "./JobActions";
 import { Timeline } from "./Timeline";
-import { Drawer, ErrorText, RowsSkeleton, StateBadge } from "./ui";
+import { Drawer, ErrorText, RowsSkeleton, StateBadge, TestBadge } from "./ui";
 
 export function JobDrawer() {
   const [id, open] = useOpenJob();
@@ -24,7 +24,7 @@ function Details({ job, events }: { job: Job; events: JobEvent[] }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <span className="display text-4xl font-medium tabular-nums">{job.amount_cents === null ? KINDS[job.type].name : money(job.amount_cents, job.currency)}</span>
-        <StateBadge state={job.state} />
+        <StateBadge state={job.state} />{job.test && <TestBadge />}
       </div>
       {trouble ? (
         <div className="border-l-2 border-bad pl-4">

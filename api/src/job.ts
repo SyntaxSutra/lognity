@@ -18,7 +18,26 @@ export const note = z.string().trim().max(200).default("");
 export const orderTotal = z.int().min(1).max(1_000_000_000).optional();
 export const simulate = z.enum(SIMULATIONS).optional();
 
-export const JobInput = z
+// amount_cents was the wrong word for paise. Both names work, and both make the same
+// job: the log keeps the old one, and an app may change to the new one between two tries.
+const NEW_NAMES = { amount_minor: "amount_cents", order_total_minor: "order_total_cents" };
+export const withNewNames = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((body, ctx) => {
+    if (typeof body !== "object" || body === null || Array.isArray(body)) return body;
+    const out: Record<string, unknown> = { ...body };
+    for (const [now, old] of Object.entries(NEW_NAMES)) {
+      if (out[now] === undefined) continue;
+      if (out[old] !== undefined && out[old] !== out[now]) {
+        ctx.addIssue({ code: "custom", path: [now], message: `is not the same as ${old}. Send only ${now}` });
+        return z.NEVER;
+      }
+      out[old] = out[now];
+      delete out[now];
+    }
+    return out;
+  }, schema);
+
+export const JobInput = withNewNames(z
   .strictObject({
     type: z.enum(TYPES),
     order_id: orderId,
@@ -35,7 +54,7 @@ export const JobInput = z
     else if (j.amount_cents !== undefined && !j.currency) missing("currency", "an amount needs a currency");
     else if (j.amount_cents === undefined && j.currency) missing("amount_cents", "a currency needs an amount");
     if (!movesMoney(j.type) && j.order_total_cents !== undefined) missing("order_total_cents", "works only for a refund or a payment");
-  });
+  }));
 
 // What the engine writes into its log.
 export interface Payload {
@@ -80,7 +99,8 @@ export const jobFromRow = (r: any) => ({
   type: (r.type ?? "refund") as JobType,
   status: statusOf(r.state),
   order_id: r.order_id as string,
-  amount_cents: r.amount_cents == null ? null : Number(r.amount_cents),
+  amount_minor: r.amount_cents == null ? null : Number(r.amount_cents), // in paise, cents, fils ...
+  amount_cents: r.amount_cents == null ? null : Number(r.amount_cents), // its older name
   currency: (r.currency ?? null) as string | null,
   note: (r.reason ?? "") as string,
   payment_reference: (r.payment_reference ?? null) as string | null,

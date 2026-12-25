@@ -39,10 +39,11 @@ struct Error : std::runtime_error {
 struct NewJob {
   std::string type;      // refund, payment, order or message
   std::string order_id;  // your own number for the order
-  long long amount_cents = 0;  // 49900 is 499.00. 0: this job has no amount
+  long long amount_minor = 0;  // in paise, cents ...: 49900 is 499.00. 0: this job has no amount
   std::string currency = "INR";
   std::string note;  // a few words, or the text of a message
   std::string payment_reference;  // the original payment at your payment company, if it needs one
+  long long amount_cents = 0;  // the older name of amount_minor. Set only one of them
 };
 
 struct Job {
@@ -202,8 +203,9 @@ class Client {
   Job create(const std::string& key, const NewJob& job) const {
     detail::check(key, "the job's key");
     std::string body = "{\"type\":" + detail::quote(job.type) + ",\"order_id\":" + detail::quote(job.order_id);
-    if (job.amount_cents != 0)
-      body += ",\"amount_cents\":" + std::to_string(job.amount_cents) + ",\"currency\":" + detail::quote(job.currency);
+    const long long amount = job.amount_minor != 0 ? job.amount_minor : job.amount_cents;
+    if (amount != 0)
+      body += ",\"amount_minor\":" + std::to_string(amount) + ",\"currency\":" + detail::quote(job.currency);
     if (!job.payment_reference.empty()) body += ",\"payment_reference\":" + detail::quote(job.payment_reference);
     if (!job.note.empty()) body += ",\"note\":" + detail::quote(job.note);
     return call("POST", "/jobs", body + "}", key);

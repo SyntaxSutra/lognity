@@ -1,5 +1,5 @@
 import { availableParallelism } from "node:os";
-import type { EngineClient, ProviderClient, Stats } from "./engine.js";
+import type { Behaviour, EngineClient, ProviderClient, Stats } from "./engine.js";
 
 export interface Sample {
   at: number;
@@ -21,6 +21,7 @@ export class Monitor {
   readonly samples: Sample[] = [];
   latest: Stats | null = null;
   providerUp = false;
+  behaviour: Behaviour | null = null; // what the simulator is set to do wrong
   readonly cores = availableParallelism();
   private previous: { at: number; stats: Stats } | null = null;
   private timer: NodeJS.Timeout | null = null;
@@ -43,7 +44,8 @@ export class Monitor {
   }
 
   async sample(): Promise<void> {
-    this.providerUp = await this.provider.behaviour().then((b) => b.available, () => false);
+    this.behaviour = await this.provider.behaviour().catch(() => null);
+    this.providerUp = this.behaviour?.available ?? false;
     try {
       const stats = await this.engine.stats();
       const at = Date.now();

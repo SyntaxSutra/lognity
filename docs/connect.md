@@ -15,9 +15,9 @@ and data again returns the same job. The same key with other data is refused.
 |---|---|
 | `type` | `refund`, `payment`, `order` or `message` |
 | `order_id` | Your own number, up to 64 letters, digits and `- _ . #` |
-| `amount_cents`, `currency` | Needed for a refund and a payment. In the smallest unit. |
+| `amount_minor`, `currency` | Needed for a refund and a payment. In the smallest unit: 49900 paise is ₹499.00. The older names `amount_cents` and `order_total_cents` still work. |
 | `note` | Up to 200 characters. For a message, its text. |
-| `order_total_cents` | What the order costs. All its refunds, or all its payments, together can never be more. |
+| `order_total_minor` | What the order costs. All its refunds, or all its payments, together can never be more. |
 | `payment_reference` | ID of the original payment at your payment company |
 
 **Put no names, phone numbers or card details into a job.** The engine's log is never
@@ -102,4 +102,4 @@ Four rules decide whether money is safe:
 4. Refuse a `type` you do not handle with 422, so that a message never becomes a refund.
 
 The dashboard also reads `GET /ledger` and `GET /behaviour` from this service. Without
-them, the Payments and Payment company pages show an error and refunds still work.
+them, the Payment records and Simulator pages show an error and refunds still work.

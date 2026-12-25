@@ -6,9 +6,23 @@ Other apps connect with an API key, a widget and webhooks.
 
 ![Home: how many refunds are done, waiting or need attention, and a demo that loses the payment reply](docs/overview.jpg)
 
-In a test with 10,000 random kills, 22,845 jobs were accepted and **each was done
-exactly once**. 1,583 were interrupted half-way.
-[How this was measured](docs/benchmarks.md)
+## Does it work?
+
+The same test, with its protection switched on and off. It kills the engine with `SIGKILL`
+at random moments while jobs keep coming in.
+
+| | Kills | Jobs accepted | Done twice | Lost |
+|---|---|---|---|---|
+| **Lognity** | 10,000 | 22,845 | **0** | **0** |
+| Provider ignores repeated keys, Lognity still asks first | 4,000 | 10,957 | **0** | **0** |
+| **Protection removed**: ignores keys, does not ask | 200 | 543 | **75** | 0 |
+
+The last row matters most: it shows that the test can fail. In the first row, 1,583 jobs were
+interrupted half-way. [How this was measured](docs/benchmarks.md), and what a `SIGKILL`
+does not prove: [Limits](#limits).
+
+**See it yourself:** *Crash Laboratory* on Home stops the engine at one of nine exact moments
+and then reads the simulator's own record.
 
 ## Quick start
 
@@ -25,12 +39,13 @@ The first start builds everything and takes a few minutes. Without Docker, see
 refunds are there already, and test mode is on: only play money moves.
 
 **3. On Home, press *Send a test refund*.** Then press *Kill server* and read *What happened?*
+Next, open the *Crash Laboratory*.
 
 **4. On Connect, make a key.** It is put into an example for PowerShell, curl, C++, Node
 and Python. In Node it is this:
 
 ```js
-await lognity.create({ key: "return-8812", type: "refund", order_id: "ORD-1042", amount_cents: 129900, currency: "INR" });
+await lognity.create({ key: "return-8812", type: "refund", order_id: "ORD-1042", amount_minor: 129900, currency: "INR" });
 ```
 
 The checklist on Home ticks itself when a step works.
@@ -71,7 +86,10 @@ flowchart LR
   api -->|jobs, actions| engine[C++ engine]
   engine -->|1. write, fsync| log[(Log on disk)]
   engine -->|2. pay, look up| provider[Provider simulator]
+  engine -->|3. write the result| log
   api -->|copies events| pg[(PostgreSQL)]
+  app[Your app] -->|API key| api
+  api -->|webhooks| app
 ```
 
 - The engine writes every step to its log **before** acting on it. After a crash it
@@ -90,6 +108,7 @@ depends on the provider honouring its keys.
 | [failure-model.md](docs/failure-model.md) | What is covered and what is not |
 | [recovery.md](docs/recovery.md) | What happens after a crash, and when a person must act |
 | [security.md](docs/security.md) | Roles, logins, demo mode |
+| [sign-in.md](docs/sign-in.md) | Creating accounts, Google and GitHub |
 | [deploy.md](docs/deploy.md) | A server with HTTPS, backups, updates |
 | [connect.md](docs/connect.md) | Keys, SDKs, webhooks, widget, real payments |
 | [api.md](docs/api.md) | Every request |
@@ -149,5 +168,8 @@ cd web && npm ci && npm run dev               # http://localhost:5173
 - Logs and finished refunds are never deleted.
 - The provider is a simulation. There is an adapter for Razorpay's test mode, which has not
   been run against the real Razorpay yet. No real money moves.
+- Logging in with Google and GitHub was tested with a stand-in, not with the real ones.
+- No email is sent, so the email of a password account is not checked.
+- Nobody outside the project has reviewed the security.
 - Demo mode is on by default and lets every operator crash the engine. Read
   [deploy.md](docs/deploy.md) before putting this on the internet.

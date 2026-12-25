@@ -6,15 +6,15 @@ import { z } from "zod";
 import type { Pool } from "./db.js";
 import type { EngineClient } from "./engine.js";
 import { accepted, clientKey, Refused, submitJob } from "./businesses.js";
-import { orderTotal } from "./job.js";
+import { orderTotal, withNewNames } from "./job.js";
 import { refundFields, refundFromEngine } from "./refund.js";
 import { randomToken, sha256 } from "./secrets.js";
 
-export const LinkInput = z.strictObject({
+export const LinkInput = withNewNames(z.strictObject({
   ...refundFields,
   order_total_cents: orderTotal,
   expires_in_hours: z.int().min(1).max(24 * 90).default(24 * 7),
-});
+}));
 
 export async function createLink(pool: Pool, publicUrl: string, businessId: number, input: z.infer<typeof LinkInput>) {
   const token = randomToken();

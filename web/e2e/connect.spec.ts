@@ -4,6 +4,7 @@ import { addBusiness, expect, test, unique } from "./helpers";
 test("connects an app in three steps", async ({ page }) => {
   await addBusiness(page, unique("Connect"));
   await page.goto("/app/connect");
+  await expect(page.getByText("Replace YOUR_KEY with your key")).toBeVisible();
   await page.getByRole("button", { name: "Make my key" }).click();
   const key = (await page.locator("code", { hasText: /^lgn_/ }).first().textContent())!;
   for (const name of ["PowerShell", "curl", "C++", "Node", "Python"]) {

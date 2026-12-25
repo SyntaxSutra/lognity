@@ -34,12 +34,12 @@ repeated key only once, and the engine asks before it tries again. Each run has 
 
 | Provider knows repeated keys | Engine asks first | Jobs | Done more than once | Result |
 |---|---|---|---|---|
-| yes | yes | 579 | 0 | PASS |
-| no | yes | 629 | 0 | PASS |
-| no | **no** | 651 | **53** | **FAIL** |
-| no | yes, but the provider cannot say | 617 | **45** | **FAIL** |
+| yes | yes | 548 | 0 | PASS |
+| no | yes | 533 | 0 | PASS |
+| no | **no** | 543 | **75** | **FAIL** |
+| no | yes, but the provider cannot say | 540 | **75** | **FAIL** |
 
-The second row was repeated with 4,000 kills: 10,957 jobs, 0 done more than once. The third
+No run lost a job. The second row was repeated with 4,000 kills: 10,957 jobs, 0 done more than once. The third
 row uses `lognity-engine-unsafe`, which is built for this test only. All four run in `ctest`.
 
     ./build/crash_test --kills 200 --cells 3 --lookup-only --settle-ms 150 --engine ./build/lognity-engine-unsafe

@@ -15,7 +15,7 @@ limits and audit log. Someone can work for several, with a different role in eac
   time. The test noticed all 50 on 25 December 2026.
 
 **What still shows through:** refund numbers count up over the whole server, so a business
-can guess how much all of them send together. The Payments page looks through the newest
+can guess how much all of them send together. The Payment records page looks through the newest
 5,000 payments of the whole server, so a busy neighbour can push older ones out of it. All
 businesses share one engine: in demo mode, a crash started in one is felt by all.
 
@@ -34,8 +34,9 @@ The first account is the **owner of the server**. Only the owner can add a busin
 copy, change the simulator and see the engine's metrics. The owner cannot look into a
 business without being invited to it.
 
-After that, joining needs an invitation from an admin, which works once and for three
-days. Admins can also change roles and remove people. They can make a link for a new
+After that, joining a business needs an invitation from an admin, which works once and for three
+days. Whether strangers may create an account with a business of their own is a setting, and it is
+off on a server. So is logging in with Google or GitHub: [sign-in.md](sign-in.md). Admins can also change roles and remove people. They can make a link for a new
 password only for somebody who works nowhere else, because it opens the whole account.
 Nobody can do these things to their own account, so one admin always remains.
 

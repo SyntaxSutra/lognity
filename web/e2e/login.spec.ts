@@ -1,4 +1,4 @@
-import { expect, OWNER, PASSWORD, test } from "./helpers";
+import { expect, openDemo, OWNER, PASSWORD, test } from "./helpers";
 
 // Nobody is logged in here.
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -10,7 +10,7 @@ test("refuses a wrong password, logs in with the right one, and logs out for goo
   const password = page.getByLabel(/^Password/);
   await page.getByLabel("Email").fill(OWNER);
   await password.fill("not the password");
-  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText(/password/i);
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByLabel("Email")).toHaveValue(OWNER); // nothing to type again
@@ -50,9 +50,10 @@ test("still works where the browser has no 3D", async ({ page }) => {
   }
   await page.getByLabel("Email").fill(OWNER);
   await page.getByLabel(/^Password/).fill(PASSWORD);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page).toHaveURL(/\/app$/);
-  await expect(page.locator("[data-3d=flat]").getByText("Payment company")).toBeVisible();
+  await openDemo(page);
+  await expect(page.locator("[data-3d=flat]").getByText("Simulator")).toBeVisible();
 });
 
 test("the 3D log moves, but not for people who asked for less motion", async ({ page }) => {

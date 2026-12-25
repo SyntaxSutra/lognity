@@ -100,7 +100,7 @@ export async function tearDown() {
 }
 export async function reset() {
   fake.reset();
-  await pool.query("TRUNCATE users, sessions, audit_log, events, jobs, copy_state, invites, members, businesses, api_keys, webhook_endpoints, webhook_deliveries, webhook_cursor, refund_links, reservations RESTART IDENTITY");
+  await pool.query("TRUNCATE users, identities, sign_ins, sessions, audit_log, events, jobs, copy_state, invites, members, businesses, api_keys, webhook_endpoints, webhook_deliveries, webhook_cursor, refund_links, reservations RESTART IDENTITY");
   await pool.query("INSERT INTO businesses (name, home) VALUES ('My business', true)");
 }
 

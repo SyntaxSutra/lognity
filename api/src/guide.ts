@@ -18,9 +18,9 @@ const answers = (work: Promise<unknown>): Promise<boolean> =>
 export async function failureAlert(pool: Pool, business: number) {
   const { rows } = await pool.query(
     `SELECT count(*)::int AS failed, mode() WITHIN GROUP (ORDER BY ARRAY[j.last_error, j.type]) AS cause
-     FROM jobs j WHERE j.state = 'DEAD' AND j.updated_at > now() - make_interval(mins => $1) AND NOT starts_with(j.key, $2)
-       AND j.business_id = $3`,
-    [ALERT_MINUTES, SAMPLE_KEYS, business],
+     FROM jobs j WHERE j.state = 'DEAD' AND j.updated_at > now() - make_interval(mins => $1) AND NOT j.test
+       AND j.business_id = $2`,
+    [ALERT_MINUTES, business],
   );
   const { failed, cause } = rows[0];
   return failed >= ALERT_FROM ? { failed, error: cause[0], type: cause[1], minutes: ALERT_MINUTES } : null;

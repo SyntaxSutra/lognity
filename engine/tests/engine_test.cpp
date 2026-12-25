@@ -93,20 +93,35 @@ TEST(Engine, TwoFailuresThenSuccess) {
   EXPECT_EQ(std::set<std::string>(p.keys_seen.begin(), p.keys_seen.end()).size(), 1u);
 }
 
-TEST(Engine, FiveFailuresEndInDead) {
+TEST(Engine, TenFailuresEndInDead) {
   TempDir d;
   FakeClock clock;
-  Process p(d.path, clock, {kFailed, kFailed, kFailed, kFailed, kFailed});
+  Process p(d.path, clock, std::deque<PaymentResult>(10, kFailed));
   const auto id = add(p);
-  for (int i = 0; i < 5; ++i) {
+  for (int i = 0; i < 10; ++i) {
     EXPECT_EQ(p.engine.run_due(), 1u);
     clock.now += 60'000;
   }
   const Job j = *p.store.get(id);
   EXPECT_EQ(j.state, JobState::Dead);
-  EXPECT_EQ(j.failures, 5);
+  EXPECT_EQ(j.failures, 10);
   EXPECT_FALSE(j.maybe_paid);
   EXPECT_EQ(p.engine.run_due(), 0u);
+}
+
+// The waits are 0.5 s, doubled up to 30 s, and each is cut by up to half at random.
+TEST(Engine, SurvivesAnOutageOfAMinute) {
+  TempDir d;
+  FakeClock clock;
+  Process p(d.path, clock, std::deque<PaymentResult>(1000, kFailed));
+  const auto id = add(p);
+  const int64_t start = clock.now;
+  for (; clock.now < start + 60'000; clock.now += 100) p.engine.run_due();
+  EXPECT_EQ(p.store.get(id)->state, JobState::RetryWait) << "it gave up too early";
+  p.replies.clear();  // the provider is back
+  clock.now += 30'000;
+  p.engine.run_due();
+  EXPECT_EQ(p.store.get(id)->state, JobState::Done);
 }
 
 TEST(Engine, UnclearAnswerIsLookedUpAndFoundPaid) {

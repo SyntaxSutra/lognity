@@ -24,7 +24,28 @@ it("wants a code for the first account on a public site", () => {
 });
 
 it("refuses webhooks into the private network on a public site", () => {
-  expect(() => readConfig({ ...server, LOGNITY_LOCAL_WEBHOOKS: "1" })).toThrow("LOGNITY_LOCAL_WEBHOOKS");
+  for (const PUBLIC_URL of ["https://lognity.example.com", "http://lognity.example.com", "http://203.0.113.7:8080", "http://localhost.example.com"])
+    expect(() => readConfig({ ...server, PUBLIC_URL, LOGNITY_LOCAL_WEBHOOKS: "1" }), PUBLIC_URL).toThrow("LOGNITY_LOCAL_WEBHOOKS");
+  for (const PUBLIC_URL of [undefined, "http://localhost:8081", "http://127.0.0.1:8080"])
+    expect(readConfig({ PUBLIC_URL, LOGNITY_DEMO: "1", LOGNITY_LOCAL_WEBHOOKS: "1" }).localWebhooks).toBe(true);
+});
+
+it("lets strangers sign up only where that is safe or asked for", () => {
+  const signup = (env: object) => readConfig(env as any).signup;
+  expect(signup({ LOGNITY_DEMO: "1" })).toBe(true);
+  expect(signup({ LOGNITY_DEMO: "1", LOGNITY_SIGNUP: "0" })).toBe(false);
+  expect(signup(server)).toBe(false);
+  expect(signup({ ...server, LOGNITY_DEMO: "1" })).toBe(false);
+  expect(signup({ ...server, LOGNITY_SIGNUP: "1" })).toBe(true);
+  expect(() => signup({ ...server, LOGNITY_DEMO: "1", LOGNITY_SIGNUP: "1" })).toThrow("strangers");
+});
+
+it("offers Google and GitHub only with an ID and a secret", () => {
+  const ids = (env: object) => readConfig({ ...server, ...env }).signIn.map((p) => p.id);
+  expect(ids({})).toEqual([]);
+  expect(ids({ GITHUB_CLIENT_ID: "a", GITHUB_CLIENT_SECRET: "hunter2" })).toEqual(["github"]);
+  expect(() => ids({ GOOGLE_CLIENT_ID: "a" })).toThrow("GOOGLE_CLIENT_SECRET");
+  expect(() => ids({ LOGNITY_TEST_SIGN_IN_URL: "http://localhost:1" })).toThrow("LOGNITY_TEST_SIGN_IN_URL"); // would let anybody be anybody
 });
 
 it("never puts a secret into the error, because errors end up in logs", () => {

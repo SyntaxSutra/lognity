@@ -63,7 +63,7 @@ function Steps({ data }: { data: Data }) {
         )}
       </Step>
       <Step n={2} title="Send a job from your app" done={keys.some((k) => k.last_used_at)}>
-        <p className="mb-4 text-soft">{key ? "Your key is already in the example. Copy it and run it. For another kind of job, change the type." : "Make a key above, and it is filled in here."}</p>
+        <p className="mb-4 text-soft">{key ? "Your key is already in the example. Copy it and run it. For another kind of job, change the type." : "Replace YOUR_KEY with your key, or make a new one above."}</p>
         <CodeTabs tabs={quickSamples(window.location.origin, key ?? "YOUR_KEY", order, demoMode)} />
         <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
           <a href="/sdk/lognity.hpp" download className="inline-flex items-center gap-1.5 font-medium text-accent-ink hover:underline"><Download className="size-4" aria-hidden /> lognity.hpp for C++</a>
@@ -149,9 +149,10 @@ function Webhook({ data }: { data: Data }) {
         })}
       </ul>
       <form className="mt-4 flex flex-wrap gap-2" onSubmit={(e: FormEvent) => { e.preventDefault(); add.mutate(url.trim()); }}>
-        <input required type="url" aria-label="Your webhook address" placeholder={localWebhooks ? "http://localhost:4000/lognity" : "https://your-shop.com/lognity"} className={`${inputClass} min-w-0 flex-1 basis-60`} value={url} onChange={(e) => setUrl(e.target.value)} />
+        <input required type="url" aria-label="Your webhook address" placeholder="https://your-shop.com/lognity" className={`${inputClass} min-w-0 flex-1 basis-60`} value={url} onChange={(e) => setUrl(e.target.value)} />
         <Button type="submit" tone="primary" busy={add.isPending}>Add and test</Button>
       </form>
+      {localWebhooks && <p className="mt-2 text-sm text-muted">This Lognity runs on your own computer, so an address such as http://localhost:4000/lognity works too. A site on the internet refuses those.</p>}
       {!data.webhooks.some((h) => h.url === INBOX) && <Button tone="ghost" icon={Inbox} className="mt-2 -ml-3.5" disabled={add.isPending} onClick={() => add.mutate(INBOX)}>No address yet? Use the test inbox</Button>}
     </Step>
   );

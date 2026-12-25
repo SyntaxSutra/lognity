@@ -24,7 +24,7 @@ const readBody = async (req) => {
   return Buffer.concat(parts);
 };
 const json = (res, status, body) => res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
-const money = (order) => ({ order_id: `SHOP-${order.id}`, amount_cents: order.cents, currency: "INR", order_total_cents: order.cents });
+const money = (order) => ({ order_id: `SHOP-${order.id}`, amount_minor: order.cents, currency: "INR", order_total_minor: order.cents });
 
 createServer(async (req, res) => {
   try {

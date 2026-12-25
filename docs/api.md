@@ -16,7 +16,7 @@ whether it exists or not.
 `POST /jobs` with an `Idempotency-Key` header of 8 to 100 characters. Operator.
 
 ```json
-{ "type": "refund", "order_id": "ORD-1", "amount_cents": 49900, "currency": "INR", "note": "Damaged" }
+{ "type": "refund", "order_id": "ORD-1", "amount_minor": 49900, "currency": "INR", "note": "Damaged" }
 ```
 
 | Status | Meaning |
