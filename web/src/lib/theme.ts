@@ -13,7 +13,7 @@ const current = (): Theme => saved() ?? (dark ? "dark" : "light");
 
 export function applyTheme(theme: Theme = current()): void {
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#171613" : "#f6f4ee");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0e1311" : "#f5f6f2");
 }
 const changed = () => {
   applyTheme();

@@ -2,16 +2,18 @@
 
 [![Tests](https://github.com/SyntaxSutra/lognity/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SyntaxSutra/lognity/actions/workflows/ci.yml)
 
-**Refunds, payments, orders and messages that happen once**, even if somebody clicks twice, a
-reply gets lost or a server dies half-way.
+**Kill the server in the middle of a refund. It still pays once.**
 
-[**Website**](https://lognity.vercel.app) ·
-[Watch it work, 90 seconds](https://lognity.vercel.app/app) ·
+[![One refund goes to two servers, and both are killed right after the bank paid. The ordinary code pays a second time. Lognity reads its log, asks the bank, and pays nothing twice.](docs/crash.gif)](https://lognity.vercel.app/app)
+
+[**Watch it, 90 seconds**](https://lognity.vercel.app/app) ·
+[**Kill the server yourself**](https://lognity.vercel.app) ·
 [Start it](#quick-start) ·
 [Add it to your app](docs/quickstart.md) ·
 [How it works](#how-it-works)
 
-![The server dies right after the bank paid. Lognity reads its log, asks the bank, and pays nothing twice. Code that just tries again pays 998 instead of 499 rupees.](docs/walk.gif)
+Lognity runs refunds, payments, orders and messages for other apps, and does each one once,
+even if somebody clicks twice, a reply gets lost or a server dies half-way.
 
 - **An engine in C++17** writes every step to disk before it acts on it, and finds out after a
   crash what really happened.
@@ -19,7 +21,7 @@ reply gets lost or a server dies half-way.
 - **Other apps connect** with an API key, a widget and signed webhooks.
 - **Test mode only.** No real money moves, and no card details are stored.
 
-![Home: how many refunds are done, waiting or need attention, and a demo that loses the payment reply](docs/overview.jpg)
+![Home: the server was killed, one refund was paid once, and below it how many jobs are done, waiting or need attention](docs/overview.jpg)
 
 ## Does it work?
 
@@ -36,10 +38,11 @@ The last row matters most: it shows that the test can fail. In the first row, 1,
 interrupted half-way. [How this was measured](docs/benchmarks.md), and what a `SIGKILL`
 does not prove: [Limits](#limits).
 
-**See it yourself:** *Crash Laboratory* on Home stops the engine at one of nine exact moments
-and then reads the simulator's own record.
+**See it yourself:** the red button on Home sends one refund to Lognity and to a small program
+that just tries again, kills both right after the bank paid, and reads the bank's own record. The
+*Crash Laboratory* stops the engine at one of nine exact moments.
 
-![Crash Laboratory: a bolt strikes after the payment, the engine is down, and the steps so far](docs/lab.jpg)
+![Crash Laboratory: nine moments to choose from, and every step until the refund was paid exactly once](docs/lab.jpg)
 
 ## Quick start
 
@@ -55,8 +58,8 @@ The first start builds everything and takes a few minutes. Without Docker, see
 **2. Open <http://localhost:8080>** and name your business and make an account. Sample
 refunds are there already, and test mode is on: only play money moves.
 
-**3. On Home, press *Send a test refund*.** Then press *Kill server* and read *What happened?*
-Next, open the *Crash Laboratory*.
+**3. On Home, press *Kill the server*.** One request, one refund. Next, open the *Crash
+Laboratory* and choose the exact moment.
 
 **4. On Connect, make a key.** It is put into an example for PowerShell, curl, C++, Node
 and Python. In Node it is this:

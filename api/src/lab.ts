@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { EngineClient, Health, LedgerEntry, ProviderClient } from "./engine.js";
 import { dashboardKey } from "./businesses.js";
+import { carelessRefund } from "./careless.js";
 import { EngineUnavailable } from "./engine.js";
 
 export interface Scenario {
@@ -8,9 +9,11 @@ export interface Scenario {
   fault?: string; // where the engine crashes
   simulate?: string; // what the provider does wrong
   twice?: boolean; // the same request arrives two times at once
+  careless?: boolean; // ordinary code does the same, and is killed at the same moment
 }
 export const SCENARIOS: Scenario[] = [
   { id: "plain" },
+  { id: "compare", fault: "after_payment", careless: true },
   { id: "double_click", twice: true },
   { id: "before_write", fault: "before_write" },
   { id: "after_write", fault: "after_write" },
@@ -40,6 +43,7 @@ export interface LabRun {
   jobId: string | null;
   steps: Step[];
   ledger: LedgerEntry[];
+  careless: LedgerEntry[]; // what the same payment company did for the code without Lognity
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -82,6 +86,7 @@ export class Lab {
       jobId: null,
       steps: [],
       ledger: [],
+      careless: [],
     };
     this.last = run;
     void this.play(run, scenario, user.id)
@@ -103,6 +108,8 @@ export class Lab {
 
   private async play(run: LabRun, scenario: Scenario, userId: number): Promise<void> {
     const before = await this.engine.health();
+    const other = scenario.careless ? carelessRefund(this.provider) : null;
+    other?.catch(() => undefined); // looked at below, when our own half is done
     const refund = {
       order_id: `LAB-${run.key.slice(-4).toUpperCase()}`,
       amount_cents: 49_900,
@@ -180,6 +187,7 @@ export class Lab {
     if (scenario.simulate === "slow") await sleep(1500); // let the late first call arrive
 
     run.ledger = (await this.provider.ledger(run.key)).payments;
+    if (other) run.careless = await other;
     run.passed = job.state === "DONE" && run.ledger.length === 1;
     const calls = run.ledger[0]?.calls ?? 0;
     this.say(

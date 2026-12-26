@@ -97,6 +97,20 @@ LOGNITY_EMAIL=... LOGNITY_PASSWORD=... node tools/attack.mjs http://localhost:80
 
 These are the attacks we thought of. Nobody from outside has examined Lognity yet.
 
+## The public demo
+
+`/api/try` lets a stranger kill a server. What keeps that harmless:
+
+- It is another engine, with its own log and its own simulator. The API refuses to start if its
+  address is the one of the real engine.
+- A visitor chooses nothing. The amount, the order and the moment are fixed, and what they send
+  is not read.
+- One run at a time, 12 per address in ten minutes, 3,000 a day for everybody.
+- The answer holds steps, times and payment numbers. No keys, no texts from inside.
+- Any website may call it, so it reads no cookie. All other addresses stay closed to other sites.
+- The unprotected program in the comparison is fixed code. It gets no input from a visitor and
+  none of the server's secrets.
+
 ## Demo mode
 
 `/debug/crash` and the `X-Fault` header work only when the *engine* was started with

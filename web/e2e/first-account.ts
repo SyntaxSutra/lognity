@@ -13,7 +13,7 @@ test("the first person makes an account and is shown around", async ({ page }) =
   await expect(page).toHaveURL(/\/app$/);
   if (first) await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kettle & Co");
 
-  const tour = page.getByRole("dialog", { name: "Send a refund, then break it" });
+  const tour = page.getByRole("dialog", { name: "Kill the server" });
   await expect(tour).toBeVisible();
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Next" }).click();

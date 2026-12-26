@@ -142,6 +142,7 @@ export interface LabRun {
   jobId: string | null;
   steps: { at: number; code: "sent" | "saved" | "no_answer" | "crash" | "recovered" | "again" | "trouble" | "checked" | "result"; who: "client" | "engine" | "provider" | "crash" | "recovery" | "result"; text: string }[];
   ledger: Payment[];
+  careless: Payment[]; // for the same refund without Lognity
 }
 export interface JobInput {
   type: JobType;

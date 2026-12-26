@@ -1,15 +1,17 @@
-import { ArrowRight, CircleCheck, Plus, ReceiptText } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowRight, CircleCheck, FlaskConical, Plus, ReceiptText } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router";
 import { Checklist } from "../components/Checklist";
+import { CrashShow } from "../components/CrashShow";
 import { Demo } from "../components/Demo";
-import { Log3D, type LogHandle } from "../components/Log3D";
 import { JobDialog } from "../components/JobDialog";
 import { JobRows } from "../components/JobTable";
 import { Slide } from "../components/Slide";
+import { Tilt } from "../components/Tilt";
 import { WeekChart } from "../components/WeekChart";
 import { Button, Counter, Empty, ErrorText, Ledger, RowsSkeleton, Skeleton, Th } from "../components/ui";
 import type { Job, Overview } from "../lib/api";
+import { ownCrash } from "../lib/crash";
 import { lastDays, startOfDay, whole } from "../lib/format";
 import { useCan, useGet, useMe, useStatus } from "../lib/hooks";
 import { GROUPS } from "../lib/plain";
@@ -33,7 +35,8 @@ export function Home() {
   const hasWork = !!data && !data.only_tests;
   if (error && !data) return <ErrorText>{error.message}</ErrorText>;
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
+      {demoMode && <Crash />}
       <section>
         <div className="flex items-end justify-between gap-4 pb-4">
           <div className="min-w-0">
@@ -42,18 +45,20 @@ export function Home() {
           </div>
           <Button tone="primary" icon={Plus} className="shrink-0" disabled={!canSend} title={canSend ? undefined : "Needs the operator role"} onClick={() => setAdding(true)}>New job</Button>
         </div>
-        <ul className="double-rule grid grid-cols-3 divide-x divide-line border-b border-line">
+        <ul className="grid grid-cols-3 gap-2 sm:gap-4">
           {NUMBERS.map((n) => {
             const states = statesOf(n.ids);
             const count = states.reduce((sum, s) => sum + (data?.counts[s] ?? 0), 0);
             const red = n.name === "Needs attention" && count > 0;
             return (
-              <li key={n.name} className="group">
-                <Link to={`/app/jobs?state=${states.join(",")}${real}`} className="relative flex h-full flex-col px-3 py-4 transition-colors group-first:pl-0 after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 hover:bg-raised/50 hover:after:scale-x-100 sm:px-6">
-                  <span className="flex justify-between gap-2 text-sm font-medium sm:text-base">{n.name}<ArrowRight className="mt-1 size-4 shrink-0 -translate-x-2 text-accent-ink opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-100 max-sm:hidden" aria-hidden /></span>
-                  <span className={`display mt-auto pt-2 text-4xl font-medium tabular-nums sm:text-5xl ${red ? "text-bad-ink" : ""}`}>{data ? <Counter value={count} /> : <Skeleton className="h-10 w-12" />}</span>
-                  <span className="mt-2 text-sm text-soft max-sm:hidden">{!data ? "Counting" : count ? n.note : n.empty}</span>
-                </Link>
+              <li key={n.name}>
+                <Tilt className="h-full">
+                  <Link to={`/app/jobs?state=${states.join(",")}${real}`} className={`group flex h-full flex-col rounded-lg border bg-card p-3 shadow-card transition-[border-color,box-shadow] duration-300 hover:shadow-lift sm:p-6 ${red ? "border-bad/50 hover:border-bad" : "border-line hover:border-accent"}`}>
+                    <span className="flex justify-between gap-2 text-sm font-medium sm:text-base">{n.name}<ArrowRight className="mt-1 size-4 shrink-0 -translate-x-2 text-accent-ink opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-100 max-sm:hidden" aria-hidden /></span>
+                    <span className={`display mt-auto pt-2 text-4xl font-semibold tracking-[-0.03em] tabular-nums sm:text-6xl ${red ? "text-bad-ink" : ""}`}>{data ? <Counter value={count} /> : <Skeleton className="h-10 w-12" />}</span>
+                    <span className="mt-2 text-sm text-soft max-sm:hidden">{!data ? "Counting" : count ? n.note : n.empty}</span>
+                  </Link>
+                </Tilt>
               </li>
             );
           })}
@@ -63,11 +68,10 @@ export function Home() {
         )}
       </section>
       {demoMode && data && !hasWork && <Demo folded={false} />}
-      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
         <Latest data={data} real={real} />
-        <div className="space-y-10">
+        <div className="space-y-6">
           {data ? <WeekChart more={real} days={week.map((day, i) => ({ day, jobs: data.days[i] ?? 0 }))} /> : <Skeleton className="h-56" />}
-          {demoMode && <LabLink done={data?.counts.DONE} />}
           <Checklist />
         </div>
       </div>
@@ -94,7 +98,7 @@ function Latest({ data, real }: { data: Overview | undefined; real: string }) {
   const jobs = filter ? (list.isPlaceholderData ? undefined : list.data?.jobs.slice(0, SHOWN)) : data?.recent;
   const [title, help] = EMPTY[tab] ?? ["No jobs yet", demoMode ? "Send a test refund, and it appears here." : "Press New job, or connect your app."];
   return (
-    <section aria-labelledby="latest" className="min-w-0">
+    <section aria-labelledby="latest" className="min-w-0 rounded-lg border border-line bg-card p-4 shadow-card sm:p-6">
       <div className="flex items-baseline justify-between gap-4 pb-2">
         <h2 id="latest" className="text-2xl font-semibold">Latest jobs</h2>
         <Link to={`/app/jobs${filter}`} className="group flex items-center gap-1 text-sm font-medium text-accent-ink hover:underline">See all <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden /></Link>
@@ -108,7 +112,7 @@ function Latest({ data, real }: { data: Overview | undefined; real: string }) {
       {/* Keeps its height, so the page below does not jump when a tab is short. */}
       <div key={tab} className="anim-fade min-h-72">
         {filter && list.error ? <ErrorText>{list.error.message}</ErrorText> : !jobs ? <RowsSkeleton rows={4} /> : jobs.length === 0 ? (
-          <div className="border-t-2 border-b border-ink border-b-line"><Empty icon={tab === "Needs attention" ? CircleCheck : ReceiptText} title={title}>{help}</Empty></div>
+          <div><Empty icon={tab === "Needs attention" ? CircleCheck : ReceiptText} title={title}>{help}</Empty></div>
         ) : (
           <Ledger>
             <thead><tr><Th className="max-sm:hidden">Date</Th><Th className="max-sm:hidden">Time</Th><Th className="max-sm:pl-0!">Order</Th><Th>Status</Th><Th className="text-right">Amount</Th></tr></thead>
@@ -120,26 +124,19 @@ function Latest({ data, real }: { data: Overview | undefined; real: string }) {
   );
 }
 
-// The log of this server, as a slice of a tree. It goes dark when the engine stops, reads
-// itself again when it is back, and a wave runs through it when a job is done.
-function LabLink({ done }: { done: number | undefined }) {
-  const log = useRef<LogHandle>(null);
-  const up = useStatus()?.engine.up;
-  const before = useRef<{ up?: boolean; done?: number }>({});
-  useEffect(() => {
-    const old = before.current;
-    if (up !== undefined && old.up !== undefined && up !== old.up) log.current?.mood(up ? "back" : "down");
-    else if (done !== undefined && old.done !== undefined && done > old.done) log.current?.mood("good");
-    before.current = { up: up ?? old.up, done: done ?? old.done };
-  }, [up, done]);
+// The engine of this server really stops here, for every business on it.
+function Crash() {
+  const canRun = useCan("operator");
+  const status = useStatus();
+  const off = !canRun ? "Your account can look but not send refunds. Ask an admin for the operator role." : status?.paused ? "Lognity is paused. The owner of this server can resume it in Settings." : "";
   return (
-    <section aria-labelledby="lab" className="overflow-hidden rounded-md bg-pine text-birch">
-      <Log3D ref={log} className="relative h-48 bg-[radial-gradient(circle_at_50%_55%,#1b5a44,transparent_65%)]" flat="absolute top-1/2 left-1/2 w-56 -translate-1/2" />
-      <div className="px-5 pb-5">
-        <h2 id="lab" className="text-2xl font-semibold">Crash Laboratory</h2>
-        <p className="mt-1 text-birch/85">Stop the engine at one of nine exact moments, and see that the money moved once.</p>
-        <Link to="/app/lab" className="group mt-4 inline-flex h-10 items-center gap-2 rounded-md bg-birch px-4 text-sm font-semibold text-pine outline-offset-4 hover:bg-white focus-visible:outline-birch">Run an experiment <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></Link>
+    <section data-tour="crash" aria-labelledby="crash" className="relative overflow-hidden rounded-lg bg-pine p-4 text-birch sm:p-7">
+      <div aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_38%,#1d6149,transparent_75%)]" />
+      <div className="relative flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <h2 id="crash" className="text-2xl font-semibold sm:text-3xl">Kill the server. It still pays once.</h2>
+        <Link to="/app/lab" className="group inline-flex items-center gap-1.5 text-sm font-medium outline-offset-4 hover:underline focus-visible:outline-birch"><FlaskConical className="size-4" aria-hidden />Nine exact moments, in the Crash Laboratory</Link>
       </div>
+      <CrashShow compact source={ownCrash} off={off} />
     </section>
   );
 }

@@ -97,7 +97,7 @@ export function Jobs() {
       </div>
       <section aria-label="Jobs">
         {error ? <ErrorText>{error.message}</ErrorText> : wrongOrder ? <ErrorText>The first day is after the last one. Change one of the two dates.</ErrorText> : !data ? <RowsSkeleton /> : data.total === 0 ? (
-          <div className="border-t-2 border-b border-ink border-b-line"><Empty icon={SearchX} title={filtered ? "No jobs match" : "No jobs yet"}>{filtered ? <Button className="mt-3" onClick={() => { setChoosing(false); setParams({}, { replace: true }); }}>Show all jobs</Button> : "Press New job to send the first one."}</Empty></div>
+          <div className="rounded-lg border border-line bg-card"><Empty icon={SearchX} title={filtered ? "No jobs match" : "No jobs yet"}>{filtered ? <Button className="mt-3" onClick={() => { setChoosing(false); setParams({}, { replace: true }); }}>Show all jobs</Button> : "Press New job to send the first one."}</Empty></div>
         ) : (
           <>
             <div className="overflow-x-auto">

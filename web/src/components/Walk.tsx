@@ -75,7 +75,7 @@ export function Walk() {
 
   let line = 0; // the log's own numbers
   return (
-    <div ref={box} className="overflow-hidden rounded-md border border-t-2 border-line border-t-ink bg-card">
+    <div ref={box} className="overflow-hidden rounded-lg border border-line bg-card shadow-card">
       <div role="group" aria-label="What goes wrong?" className="grid grid-cols-2 border-b border-line lg:grid-cols-4">
         {STORIES.map((s, i) => (
           <button key={s.name} type="button" aria-pressed={i === story} onClick={() => choose(i)}

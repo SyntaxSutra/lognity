@@ -66,7 +66,7 @@ export function Developers() {
           <p>For every other language there is {SHOWCASE ? <>an OpenAPI file, which your own Lognity serves at <C>/v1/openapi.json</C></> : <a href="/v1/openapi.json" className="font-medium text-accent-ink underline">openapi.json</a>}.</p>
         </Step>
 
-        <div className="mt-14 border-t-2 border-ink">
+        <div className="mt-14 border-t border-line">
           <More title="Let customers claim a refund themselves">
             <p>Your server makes a link for one order and one amount. It works once and expires after a week. Show it on your page, or send it by email.</p>
             <CodeTabs tabs={code.link} />
@@ -95,7 +95,7 @@ GET /payments/lookup     Idempotency-Key: <key>
 }
 
 const Step = ({ n, title, children }: { n: number; title: string; children: ReactNode }) => (
-  <section className="mt-12 space-y-5 border-t-2 border-ink pt-5 leading-relaxed text-soft">
+  <section className="mt-12 space-y-5 border-t border-line pt-5 leading-relaxed text-soft">
     <h2 className="text-3xl font-semibold tracking-[-0.02em] text-ink">{n}. {title}</h2>{children}
   </section>
 );

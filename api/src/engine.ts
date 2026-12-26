@@ -54,7 +54,7 @@ export class EngineUnavailable extends Error {}
 
 class JsonClient {
   constructor(
-    private readonly baseUrl: string,
+    readonly baseUrl: string,
     private readonly timeoutMs = 5000,
   ) {}
 

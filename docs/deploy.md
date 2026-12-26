@@ -6,9 +6,8 @@ You need a server with Ubuntu or Debian, [Docker](https://docs.docker.com/engine
 with Compose 2.24 or newer, and a domain name. About half an hour. It stays test mode: no real
 money moves.
 
-> On 25 December 2026 all of this ran in Docker Desktop on Windows: the tests, HTTPS with a
-> local certificate, backup and restore. It has **not run on a real server** with a real
-> domain yet. Try the steps where nothing important is.
+> Since 25 December 2026 it runs like this on a small server at Azure (Ubuntu 24.04, 2 slow
+> processors, 1 GB of memory) with a real certificate, a restart, a restore and nightly backups.
 
 **1. Point the name to the server.** Add a DNS record of type A, such as
 `lognity.example.com`, with the server's address. Open the ports 80 and 443 in its firewall.
@@ -43,6 +42,19 @@ nobody can make it without that link. Everybody after you needs an invitation.
 - `http://` goes to `https://` by itself.
 - On *Connect*, make a key and run the example from another computer.
 - From another computer, `curl http://<server address>:8080` gets no answer.
+
+## The public demo
+
+On the front page anybody can kill a server, without an account. That is **not** the engine with
+your jobs. It is a second, empty one (`try-engine` and `try-provider`) in a network of its own:
+it cannot reach the database, and a visitor can only start one fixed test with play money. One
+runs at a time, 12 per visitor in ten minutes and 3,000 a day. `LOGNITY_DEMO` stays 0.
+
+To switch it off, add these two lines to `.env` and run `docker compose up -d`. The front page
+then shows a drawing instead, and says so.
+
+    TRY_ENGINE_URL=
+    TRY_PROVIDER_URL=
 
 ## Backups
 
