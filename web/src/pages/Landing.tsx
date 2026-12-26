@@ -8,7 +8,7 @@ import { Replay, type Phase } from "../components/Replay";
 import { Walk } from "../components/Walk";
 import type { Mood } from "../lib/log3d";
 import { samples } from "../lib/samples";
-import { API_AT, SHOWCASE } from "../lib/site";
+import { API_AT, DASHBOARD, SHOWCASE } from "../lib/site";
 
 const wrap = "mx-auto w-full max-w-6xl px-5 sm:px-8";
 
@@ -20,6 +20,7 @@ export function SiteHeader({ dark = false }: { dark?: boolean }) {
       <nav aria-label="Site" className="flex items-center gap-1">
         {dark && <a href="#how" className={`${link} max-sm:hidden`}>How it works</a>}
         <Link to="/developers" className={`${link} max-sm:hidden`}>Developers</Link>
+        {DASHBOARD && <a href={`${DASHBOARD}/app`} className={`${link} whitespace-nowrap`}>Log in</a>}
         <Link to="/app" className={`ml-1 rounded-md px-4 py-2 text-sm font-semibold whitespace-nowrap ${dark ? "bg-birch text-pine hover:bg-white" : "bg-accent-fill text-white hover:brightness-110"}`}>{SHOWCASE ? "See it work" : "Open dashboard"}</Link>
       </nav>
     </header>
