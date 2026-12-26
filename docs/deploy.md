@@ -115,4 +115,6 @@ developer guide, and a page with a 90-second film where the dashboard would open
 2. Set **Root Directory** to `web`. [web/vercel.json](../web/vercel.json) holds everything else.
 3. *Deploy*. Every push to `main` then updates the site.
 
+**Log in** on that site opens the dashboard named by `VITE_DASHBOARD` in `web/.env.showcase`. Without that line there is no such link.
+
 The same build on your computer: `npm run build:site` in `web`, result in `web/dist`.
