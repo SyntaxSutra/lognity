@@ -22,12 +22,40 @@ services:
       DATABASE_URL: postgres://lognity:${POSTGRES_PASSWORD:?run tools/setup.sh first}@postgres:5432/lognity
       LOGNITY_LOCAL_WEBHOOKS: 0
       PUBLIC_URL: https://${DOMAIN}
+      TRY_ENGINE_URL: ${TRY_ENGINE_URL-http://try-engine:7001}
+      TRY_PROVIDER_URL: ${TRY_PROVIDER_URL-http://try-provider:7002}
       TRUST_PROXY: 1 # Caddy. The limits on guessing need the visitor's real address
-    networks: [default, outside]
+    networks: [default, outside, try]
+
+  # The public demo. Visitors of the website can kill this engine, so it is not the one that
+  # does the work: it has its own log, its own simulator, and no way to the database.
+  try-provider:
+    image: lognity-engine
+    command: lognity-provider
+    restart: unless-stopped
+    environment: { PROVIDER_BIND: 0.0.0.0, PROVIDER_DATA_DIR: /data }
+    volumes: ["try-provider-data:/data"]
+    networks: [try]
+    mem_limit: 64m
+  try-engine:
+    image: lognity-engine
+    init: true
+    # Docker waits longer after each crash, up to a minute. This engine crashes all day.
+    command: ["sh", "-c", "while :; do lognity-engine; sleep 0.3; done"]
+    restart: unless-stopped
+    environment: { LOGNITY_HOST: 0.0.0.0, LOGNITY_DATA_DIR: /data, LOGNITY_DEMO: 1, PROVIDER_HOST: try-provider, PROVIDER_PORT: 7002 }
+    volumes: ["try-engine-data:/data"]
+    networks: [try]
+    mem_limit: 128m
+    depends_on: [try-provider]
 
 networks:
   outside:
+  try:
+    internal: true
 
 volumes:
   caddy-data:
   caddy-config:
+  try-engine-data:
+  try-provider-data:

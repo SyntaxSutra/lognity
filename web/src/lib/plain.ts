@@ -141,7 +141,7 @@ export function troubles(b: Pick<Behaviour, "available" | "latency_ms" | "fail_p
 const list = (parts: string[]) => (parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`);
 
 export const EXPERIMENTS: Record<string, string> = {
-  plain: "A test refund", double_click: "Double click", before_write: "Before the write", disk_full: "Disk full", after_write: "Written, not synced",
+  plain: "A test refund", compare: "Kill the server", double_click: "Double click", before_write: "Before the write", disk_full: "Disk full", after_write: "Written, not synced",
   power_cut: "Power cut", after_fsync: "Before the payment", after_payment: "After the payment", before_done: "Before saving the result",
   timeout: "Provider timeout", lost_reply: "Lost reply",
 };

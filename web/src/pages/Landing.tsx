@@ -1,12 +1,12 @@
-import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { useCallback, useRef, type ReactNode } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Logo } from "../components/Brand";
 import { CodeTabs } from "../components/Code";
-import { Log3D, type LogHandle } from "../components/Log3D";
-import { Replay, type Phase } from "../components/Replay";
+import { CrashShow } from "../components/CrashShow";
+import { Protection } from "../components/Protection";
 import { Walk } from "../components/Walk";
-import type { Mood } from "../lib/log3d";
+import { publicCrash, publicCrashIsLive } from "../lib/crash";
 import { samples } from "../lib/samples";
 import { API_AT, DASHBOARD, SHOWCASE } from "../lib/site";
 
@@ -40,30 +40,37 @@ export const SiteFooter = () => (
   </footer>
 );
 
-const MOODS: Record<Phase, Mood> = { run: "calm", down: "down", back: "back", done: "good" };
 export function Landing() {
-  const log = useRef<LogHandle>(null);
-  const follow = useCallback((phase: Phase) => log.current?.mood(MOODS[phase]), []);
+  // Where a server may be killed, it is a real one. Everywhere else it is a drawing.
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    let gone = false;
+    void publicCrashIsLive().then((yes) => !gone && setLive(yes));
+    return () => { gone = true; };
+  }, []);
   return (
     <>
       <div className="relative overflow-hidden bg-pine text-birch">
-        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_74%_36%,#1b5a44,transparent_46%)]" />
+        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_52%,#1d6149,transparent_75%)]" />
         <SiteHeader dark />
-        <section className={`${wrap} relative grid gap-x-12 pt-6 pb-20 lg:grid-cols-[1fr_30rem] lg:items-center lg:pb-24`}>
-          <div className="stagger">
-            <h1 className="text-[clamp(3.2rem,8.5vw,6.2rem)] leading-[0.95] font-semibold tracking-[-0.035em]">Pay it back. Once.</h1>
-            <p className="mt-7 max-w-[34rem] text-lg leading-relaxed text-birch/85 sm:text-xl">Lognity sends refunds for your shop or app. If a server dies while the money is moving, it finds out what happened before it does anything else. Your customer is paid, and not twice.</p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Link to="/app" className="group flex h-12 items-center gap-2 rounded-md bg-birch px-6 font-semibold text-pine hover:bg-white">{SHOWCASE ? "Watch it work" : "Try it"} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></Link>
-              <Link to="/developers" className="flex h-12 items-center rounded-md border border-birch/35 px-6 font-semibold hover:border-birch">Add it to your platform</Link>
-            </div>
+        <section className={`${wrap} relative pt-4 pb-14 sm:pt-6 lg:pb-20`}>
+          <div className="stagger grid items-end gap-x-12 gap-y-4 lg:grid-cols-[1.35fr_1fr]">
+            <h1 className="text-[clamp(2.4rem,min(6.4vw,10svh),5rem)] leading-[0.98] font-semibold tracking-[-0.035em]">Kill the server. <span className="whitespace-nowrap">It still pays once.</span></h1>
+            <p className="max-w-[36rem] text-lg leading-relaxed text-birch/85 lg:pb-1.5">Lognity runs refunds and payments for your app. If a server dies while the money is moving, it finds out what happened before it does anything else.</p>
           </div>
-          <div className="min-w-0">
-            <Log3D ref={log} className="relative -mx-5 h-72 sm:h-96 lg:-mx-20" flat="absolute top-1/2 left-1/2 w-96 -translate-1/2" />
-            <div className="relative -mt-8 sm:-mt-14"><Replay onPhase={follow} /></div>
+          <div className="mt-2">
+            <CrashShow source={live ? publicCrash : null}>
+              <Link to="/developers" className="flex h-13 items-center rounded-lg border border-birch/35 px-6 font-semibold hover:border-birch max-sm:w-full max-sm:justify-center">Add it to your app</Link>
+            </CrashShow>
           </div>
         </section>
       </div>
+
+      <section className={`${wrap} py-20 lg:py-28`}>
+        <h2 className="mb-10 max-w-[22ch] text-4xl leading-[1.02] font-bold tracking-[-0.035em] text-balance sm:text-5xl">Switch the protection off, and money goes out twice</h2>
+        <Protection />
+        <p className="mt-12 border-t border-line pt-6 text-lg text-soft">The longest run with the protection on: <b className="font-semibold text-ink">10,000 kills, 22,845 jobs, 0 done twice and 0 lost.</b> The test comes with the code.</p>
+      </section>
 
       <section className={`reveal ${wrap} grid gap-10 py-20 lg:grid-cols-[1.1fr_1fr] lg:py-28`}>
         <h2 className="text-4xl leading-[1.02] font-bold tracking-[-0.035em] text-balance sm:text-5xl">The expensive bug is the one where nobody knows</h2>
@@ -77,15 +84,6 @@ export function Landing() {
         <h2 className="text-4xl leading-[1.02] font-bold tracking-[-0.035em] sm:text-5xl">Follow one refund</h2>
         <p className="mt-4 mb-10 max-w-[52ch] text-lg leading-relaxed text-soft">Asha sends back a ₹499 lamp. Choose what goes wrong, and watch what happens to the money.</p>
         <Walk />
-      </section>
-
-      <section className="border-y border-line bg-card">
-        <dl className={`${wrap} grid sm:grid-cols-3`}>
-          <Proof number="10,000" text="times we killed the server at a random moment" />
-          <Proof number="22,845" text="jobs were accepted along the way" />
-          <Proof number="0" text="were done twice, and 0 were lost" />
-        </dl>
-        <p className={`${wrap} pb-8 text-sm text-muted`}>Measured on 25 December 2026 on a laptop, against a simulated payment company that also refused calls and lost replies. The test comes with the code.</p>
       </section>
 
       <section className={`reveal ${wrap} py-20 lg:py-28`}>
@@ -132,12 +130,6 @@ export function Landing() {
   );
 }
 
-const Proof = ({ number, text }: { number: string; text: string }) => (
-  <div className="flex flex-col-reverse justify-end border-line py-10 max-sm:not-first:border-t sm:px-8 sm:first:pl-0 sm:not-first:border-l">
-    <dt className="mt-2 max-w-[22ch] text-soft">{text}</dt>
-    <dd className="display text-6xl font-extrabold tracking-[-0.05em] tabular-nums">{number}</dd>
-  </div>
-);
 const Feature = ({ name, children }: { name: string; children: ReactNode }) => (
   <div className="grid gap-x-8 gap-y-1 py-5 sm:grid-cols-[13rem_1fr]"><dt className="display text-lg font-bold">{name}</dt><dd className="text-soft">{children}</dd></div>
 );

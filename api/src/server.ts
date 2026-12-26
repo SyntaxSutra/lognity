@@ -43,7 +43,8 @@ monitor.start();
 let stopping = false;
 if (config.samples) void loadSamplesWhenReady(pool, engine, () => stopping);
 
-const app = createApp({ pool, engine, provider, copier, monitor, live }, { ...config, master });
+const tryIt = config.tryIt ? { engine: new EngineClient(config.tryIt.engineUrl), provider: new ProviderClient(config.tryIt.providerUrl) } : undefined;
+const app = createApp({ pool, engine, provider, copier, monitor, live, tryIt }, { ...config, master });
 const webhooks = new WebhookSender(pool, master, config.localWebhooks, live.notify);
 webhooks.start();
 const server = app.listen(config.port, () =>

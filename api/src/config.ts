@@ -36,6 +36,14 @@ export function readConfig(env: Env) {
   if (!here && localWebhooks)
     throw new Error("LOGNITY_LOCAL_WEBHOOKS=1 lets webhooks reach your private network. It is only for trying things out, so set it to 0");
 
+  // Anybody may kill the engine behind the public demo. It must not be the one with the real jobs.
+  const engineUrl = env.ENGINE_URL ?? "http://127.0.0.1:7001";
+  const providerUrl = env.PROVIDER_URL ?? "http://127.0.0.1:7002";
+  const [tryEngine, tryProvider] = [env.TRY_ENGINE_URL ?? "", env.TRY_PROVIDER_URL ?? ""];
+  if (!tryEngine !== !tryProvider) throw new Error("set both TRY_ENGINE_URL and TRY_PROVIDER_URL, or none of them");
+  if (tryEngine && (new URL(tryEngine).host === new URL(engineUrl).host || new URL(tryProvider).host === new URL(providerUrl).host))
+    throw new Error("TRY_ENGINE_URL and TRY_PROVIDER_URL need an engine and a simulator of their own, because strangers can stop them");
+
   // On your own computer everybody who can reach the site is you. On a server, say so.
   const signup = env.LOGNITY_SIGNUP ? env.LOGNITY_SIGNUP === "1" : demoMode && here;
   if (signup && demoMode && !here)
@@ -58,8 +66,9 @@ export function readConfig(env: Env) {
     secret, // webhook signing secrets are derived from this one
     setupCode, // whoever makes the first account has to know it, if it is set
     databaseUrl,
-    engineUrl: env.ENGINE_URL ?? "http://127.0.0.1:7001",
-    providerUrl: env.PROVIDER_URL ?? "http://127.0.0.1:7002",
+    engineUrl,
+    providerUrl,
+    tryIt: tryEngine ? { engineUrl: tryEngine, providerUrl: tryProvider } : null,
     // Cookies travel only over HTTPS as soon as the site has an https address.
     cookieSecure: env.COOKIE_SECURE === "1" || https,
     // Number of reverse proxies in front of the API. Rate limits need the real address.

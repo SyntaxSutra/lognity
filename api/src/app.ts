@@ -16,6 +16,7 @@ import { Lab, SCENARIOS } from "./lab.js";
 import { linkRoutes } from "./links.js";
 import type { LiveUpdates } from "./live.js";
 import type { Monitor } from "./monitor.js";
+import { tryRoutes, type TryIt, type TryLimits } from "./tryit.js";
 import { publicApi } from "./public.js";
 import { signInRoutes, type Provider } from "./signin.js";
 import { failure } from "./errors.js";
@@ -28,6 +29,7 @@ export interface Services {
   copier: Copier;
   monitor: Monitor;
   live: LiveUpdates;
+  tryIt?: TryIt; // a second, empty engine that anybody may kill
 }
 
 export interface AppOptions {
@@ -44,6 +46,7 @@ export interface AppOptions {
   webDir?: string;
   loginLimit?: number;
   killWindowMs?: number;
+  tryLimits?: TryLimits;
 }
 
 const STATES = [
@@ -132,6 +135,8 @@ export function createApp(services: Services, options: AppOptions) {
       },
     }),
   );
+  // Before everything that reads a body or a cookie: it needs neither.
+  tryRoutes(app, services.tryIt, options.tryLimits);
   app.use(express.json({ limit: "16kb" }));
   app.use(["/api", "/v1"], (req, res, next) => {
     res.setHeader("Cache-Control", "no-store");

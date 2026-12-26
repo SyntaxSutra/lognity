@@ -3,26 +3,29 @@
 @import "@fontsource-variable/hanken-grotesk";
 @import "@fontsource-variable/spline-sans-mono";
 
-/* An account book: warm paper, near-black ink, pine as the one accent, and red
-   only where something is wrong. The colours change with the theme, the names do not. */
+/* Calm paper, near-black ink, pine as the one accent, and red only where something
+   is wrong. The colours change with the theme, the names do not. */
 @theme {
   --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
   --font-display: "Literata Variable", Georgia, serif;
   --font-mono: "Spline Sans Mono Variable", ui-monospace, monospace;
-  --radius-sm: 2px;
-  --radius-md: 3px;
-  --color-bg: #f6f4ee;
-  --color-card: #fdfcf9;
-  --color-raised: #ebe8df;
-  --color-line: #d8d3c6;
-  --color-ink: #1c1b18;
-  --color-soft: #48453d;
-  --color-muted: #69655a;
-  --color-accent: #14573f;
-  --color-accent-fill: #14573f;
-  --color-accent-ink: #14573f;
-  --color-ok: #14573f;
-  --color-ok-ink: #14573f;
+  --radius-sm: 4px;
+  --radius-md: 7px;
+  --radius-lg: 12px;
+  --shadow-card: 0 1px 2px rgb(15 30 22 / 0.05), 0 6px 20px -12px rgb(15 30 22 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(15 30 22 / 0.06), 0 18px 36px -16px rgb(15 30 22 / 0.32);
+  --color-bg: #f5f6f2;
+  --color-card: #ffffff;
+  --color-raised: #e9ece5;
+  --color-line: #d5dad0;
+  --color-ink: #141a16;
+  --color-soft: #3f4a43;
+  --color-muted: #5d685f;
+  --color-accent: #0f6b4a;
+  --color-accent-fill: #0f6b4a;
+  --color-accent-ink: #0c5e41;
+  --color-ok: #0f6b4a;
+  --color-ok-ink: #0c5e41;
   --color-warn: #8b8575;
   --color-warn-ink: #48453d;
   --color-bad: #b3261e;
@@ -37,16 +40,16 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-bg: #171613;
-  --color-card: #1e1d19;
-  --color-raised: #2b2924;
-  --color-line: #3b3932;
-  --color-ink: #f1eee5;
-  --color-soft: #c8c3b6;
-  --color-muted: #9f9a8c;
-  --color-accent: #63b893;
-  --color-accent-fill: #24744f;
-  --color-accent-ink: #7fcaa8;
+  --color-bg: #0e1311;
+  --color-card: #151c19;
+  --color-raised: #202a25;
+  --color-line: #2e3a34;
+  --color-ink: #edf2ec;
+  --color-soft: #bdc9c0;
+  --color-muted: #93a198;
+  --color-accent: #46c490;
+  --color-accent-fill: #167552;
+  --color-accent-ink: #6fd8ab;
   --color-ok: #4c9f7b;
   --color-ok-ink: #7fcaa8;
   --color-warn: #8b8575;
@@ -71,10 +74,6 @@ h2,
 .display {
   font-family: var(--font-display);
   font-variant-numeric: lining-nums;
-}
-/* The line that accountants draw under a total. */
-.double-rule {
-  border-top: 3px double var(--color-ink);
 }
 button:not(:disabled),
 [role="button"],
@@ -184,6 +183,16 @@ summary {
 }
 .anim-pop {
   animation: pop 0.35s ease-out;
+}
+/* The red button asks to be pressed. */
+@keyframes kill-glow {
+  50% {
+    box-shadow: 0 0 0 9px rgb(201 48 42 / 0), 0 14px 40px -8px rgb(201 48 42 / 0.75);
+  }
+}
+.kill-glow {
+  box-shadow: 0 0 0 0 rgb(201 48 42 / 0.55), 0 10px 30px -10px rgb(201 48 42 / 0.6);
+  animation: kill-glow 2.4s ease-out infinite;
 }
 /* A line that was not there a moment ago. */
 @keyframes arrived {

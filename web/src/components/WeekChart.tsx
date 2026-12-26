@@ -11,7 +11,7 @@ export function WeekChart({ days, more = "" }: { days: { day: string; jobs: numb
   const most = Math.max(...days.map((d) => d.jobs));
   const total = days.reduce((sum, d) => sum + d.jobs, 0);
   return (
-    <section aria-labelledby="week" className="border-t-2 border-ink pt-3">
+    <section aria-labelledby="week" className="rounded-lg border border-line bg-card p-5 shadow-card">
       <h2 id="week" className="text-2xl font-semibold">Jobs per day</h2>
       <p className="text-sm text-soft" aria-hidden={at !== null}>{at !== null ? `${dayName(days[at]!.day)}: ${days[at]!.jobs ? `${whole(days[at]!.jobs)} job${days[at]!.jobs === 1 ? "" : "s"}` : "no jobs"}` : total ? `${whole(total)} in the last 7 days` : "None in the last 7 days"}</p>
       <ul className="mt-4 grid grid-cols-7" onPointerLeave={() => setAt(null)}>

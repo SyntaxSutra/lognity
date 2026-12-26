@@ -1,25 +1,16 @@
-import { CircleCheck, CircleX, FlaskConical, MousePointerClick, Play, PlugZap, Unplug, type LucideIcon } from "lucide-react";
-import { useRef, useState, type ComponentProps } from "react";
-import { Link } from "react-router";
+import { CircleCheck, CircleX, MousePointerClick, Play, Unplug, type LucideIcon } from "lucide-react";
+import { useRef, useState } from "react";
 import { api, type LabRun } from "../lib/api";
 import { duration } from "../lib/format";
 import { useAction, useCan, useGet, useOpenJob, useStatus } from "../lib/hooks";
 import { demoResult } from "../lib/plain";
 import { Route, STEPS, usePaced } from "./Route";
-import { Button, Confirm } from "./ui";
+import { Button } from "./ui";
 
 const TESTS: { id: string; title: string; note: string; icon: LucideIcon }[] = [
   { id: "double_click", title: "Double click", note: "Ask for the same refund twice", icon: MousePointerClick },
-  { id: "after_payment", title: "Kill server", note: "Right after the money is sent", icon: PlugZap },
   { id: "lost_reply", title: "Payment reply lost", note: "Paid, but nobody hears it", icon: Unplug },
 ];
-// The props come from the dialog that asks first.
-const TestButton = ({ test: t, ...props }: { test: (typeof TESTS)[number] } & ComponentProps<"button">) => (
-  <button type="button" {...props} className="flex w-full items-center gap-3 px-1 py-3 text-left transition-colors hover:bg-raised/60 disabled:cursor-not-allowed disabled:opacity-50">
-    <t.icon className="size-5 shrink-0 text-muted" aria-hidden />
-    <span><span className="block font-medium">{t.title}</span><span className="block text-sm text-soft">{t.note}</span></span>
-  </button>
-);
 const PACE_MS = 1100; // the real thing is too fast to follow
 
 // Once there is real work on Home, the demo waits behind one line.
@@ -27,8 +18,8 @@ export function Demo({ folded }: { folded: boolean }) {
   const [open, setOpen] = useState(!folded);
   if (open) return <div className={folded ? "anim-rise" : ""}><Stage /></div>;
   return (
-    <section data-tour="demo" aria-labelledby="demo" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-y border-line py-4">
-      <div><h2 id="demo" className="text-xl font-semibold">Try a refund</h2><p className="text-soft">With play money. Kill the server in the middle, and see that it is paid once.</p></div>
+    <section aria-labelledby="demo" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-y border-line py-4">
+      <div><h2 id="demo" className="text-xl font-semibold">Try a refund</h2><p className="text-soft">With play money. Click twice, or lose the reply, and see that it is paid once.</p></div>
       <Button icon={Play} aria-expanded={false} onClick={() => setOpen(true)}>Open the demo</Button>
     </section>
   );
@@ -55,7 +46,7 @@ function Stage() {
   const why = !canRun ? "Your account can look but not send refunds. Ask an admin for the operator role." : status?.paused ? "Lognity is paused. The owner of this server can resume it in Settings." : "";
 
   return (
-    <section data-tour="demo" aria-labelledby="demo" className="overflow-hidden rounded-md border border-t-2 border-line border-t-ink bg-card">
+    <section aria-labelledby="demo" className="overflow-hidden rounded-lg border border-line bg-card shadow-card">
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div className="p-5 sm:p-7">
           <h2 id="demo" className="text-2xl font-semibold">Try a refund</h2>
@@ -65,15 +56,13 @@ function Stage() {
           <ul className="mt-2 divide-y divide-line border-y border-line">
             {TESTS.map((t) => (
               <li key={t.id}>
-                {t.id === "after_payment" ? (
-                  <Confirm title="Kill the server now?" action="Kill it" danger onConfirm={() => start.mutate(t.id)} trigger={<TestButton test={t} disabled={off} />}>
-                    The engine really stops, for every business on this server, and comes back by itself within seconds. Jobs that are half-way are checked before they go on.
-                  </Confirm>
-                ) : <TestButton test={t} disabled={off} onClick={() => start.mutate(t.id)} />}
+                <button type="button" disabled={off} onClick={() => start.mutate(t.id)} className="flex w-full items-center gap-3 px-1 py-3 text-left transition-colors hover:bg-raised/60 disabled:cursor-not-allowed disabled:opacity-50">
+                  <t.icon className="size-5 shrink-0 text-muted" aria-hidden />
+                  <span><span className="block font-medium">{t.title}</span><span className="block text-sm text-soft">{t.note}</span></span>
+                </button>
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-sm"><Link to="/app/lab" className="inline-flex items-center gap-1.5 font-medium text-accent-ink hover:underline"><FlaskConical className="size-4" aria-hidden /> Nine exact moments to fail, in the Crash Laboratory</Link></p>
           {why && <p className="mt-3 text-sm text-warn-ink">{why}</p>}
         </div>
 

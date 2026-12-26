@@ -4,7 +4,7 @@ import { useMe } from "../lib/hooks";
 import { Button } from "./ui";
 
 const STEPS = [
-  ["demo", "Send a refund, then break it", "These buttons use play money. Kill the server in the middle and see that the customer is still paid only once."],
+  ["crash", "Kill the server", "The red button sends a refund and stops the server in the middle. Ordinary code pays twice, Lognity pays once. It is play money."],
   ["jobs", "Find any job", "Jobs lists every refund, payment, order and message. Open one to read what happened to it, and retry it safely if it needs you."],
   ["connect", "Add your own app", "Connect gives you a key, a ready-made example and a way to receive messages."],
 ] as const;
@@ -49,7 +49,7 @@ export function Tour() {
   const last = step === STEPS.length - 1;
   return (
     <>
-      {box && <div aria-hidden className="pointer-events-none fixed z-40 rounded-md transition-all duration-300" style={{ left: box.left - 4, top: box.top - 4, width: box.width + 8, height: box.height + 8, boxShadow: "0 0 0 3px var(--color-accent), 0 0 0 9999px rgb(0 0 0 / .45)" }} />}
+      {box && <div aria-hidden className="pointer-events-none fixed z-40 rounded-lg transition-all duration-300" style={{ left: box.left - 4, top: box.top - 4, width: box.width + 8, height: box.height + 8, boxShadow: "0 0 0 3px var(--color-accent), 0 0 0 9999px rgb(0 0 0 / .45)" }} />}
       <div role="dialog" aria-labelledby="tour-title" aria-describedby="tour-text" className="anim-rise fixed right-4 bottom-24 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-md border border-line bg-card p-5 shadow-lg sm:right-8 md:bottom-8">
         <p className="text-sm text-muted">{step + 1} of {STEPS.length}</p>
         <h2 id="tour-title" className="mt-1 text-lg font-semibold">{title}</h2>

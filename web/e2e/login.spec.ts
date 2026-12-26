@@ -47,7 +47,7 @@ test("still works where the browser has no 3D", async ({ page }) => {
   });
   for (const path of ["/", "/login"]) {
     await page.goto(path);
-    await expect(page.locator("[aria-hidden][data-3d=flat] svg")).toBeVisible();
+    await expect(page.locator("[data-3d=flat] svg").first()).toBeVisible();
   }
   await page.getByLabel("Email").fill(OWNER);
   await page.getByLabel(/^Password/).fill(PASSWORD);

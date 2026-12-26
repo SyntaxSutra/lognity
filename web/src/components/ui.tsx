@@ -35,7 +35,7 @@ export function Button({
 }
 
 export const Card = ({ className = "", ...props }: ComponentProps<"section">) => (
-  <section {...props} className={`min-w-0 rounded-md border border-t-2 border-line border-t-ink bg-card ${className}`} />
+  <section {...props} className={`min-w-0 rounded-lg border border-line bg-card shadow-card ${className}`} />
 );
 
 export const CardTitle = ({ title, note, children }: { title: string; note?: string; children?: ReactNode }) => (
@@ -283,5 +283,5 @@ export const Mono = ({ className = "", ...props }: ComponentProps<"span">) => (
 
 // A table without a box: a strong line on top, a thin one under each row.
 export const Ledger = ({ className = "", ...props }: ComponentProps<"table">) => (
-  <table {...props} className={`w-full border-t-2 border-b border-ink border-b-line text-left text-[0.9375rem] [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 ${className}`} />
+  <table {...props} className={`w-full border-b border-line text-left text-[0.9375rem] [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 ${className}`} />
 );

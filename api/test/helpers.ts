@@ -22,15 +22,25 @@ export class FakeEngine {
   keys = new Map<string, { id: string; body: string }>();
   down = false;
   ledger: object[] = []; // of the payment company
+  careless: { payment_id: string; key: string }[] = []; // paid for the code without Lognity
   touched: string[] = []; // retries, cancels and admin calls that reached the engine
   server: Server = createServer((req, res) => {
     if (this.down) return void req.socket.destroy();
     const url = new URL(req.url!, "http://x");
     const send = (status: number, body: object) =>
       void res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
-    if (url.pathname === "/healthz") return send(200, { boot_id: this.bootId, log_id: this.logId });
+    if (url.pathname === "/healthz") return send(200, { boot_id: this.bootId, log_id: this.logId, recovery: { replayed_records: 2, truncated_bytes: 0, interrupted_jobs: 1, took_ms: 0.1 } });
     if (url.pathname === "/stats") return send(200, { settings: { paused: false }, segments: [], jobs: {} });
-    if (url.pathname === "/ledger") return send(200, { payments: this.ledger, total: this.ledger.length, repeated_calls: 99 });
+    if (url.pathname === "/ledger") {
+      const q = url.searchParams.get("q")!;
+      const payments = q.startsWith("careless") ? this.careless.filter((p) => p.key.startsWith(q)) : this.ledger;
+      return send(200, { payments, total: payments.length, repeated_calls: 99 });
+    }
+    if (url.pathname === "/payments") {
+      const payment = { payment_id: `pay-${this.careless.length + 1}`, key: req.headers["idempotency-key"] as string };
+      this.careless.push(payment);
+      return send(201, payment);
+    }
     if (url.pathname === "/behaviour") return send(200, { available: true });
     if (req.method === "GET" && url.pathname.startsWith("/jobs/")) {
       const job = this.view(url.pathname.slice(6));
@@ -78,7 +88,7 @@ export class FakeEngine {
     this.events.push({ seq, type, job_id, data: { at: 1_700_000_000_000 + seq, ...data } });
   }
   reset() {
-    Object.assign(this, { logId: "log-a", bootId: "boot-1", events: [], keys: new Map(), down: false, ledger: [], touched: [] });
+    Object.assign(this, { logId: "log-a", bootId: "boot-1", events: [], keys: new Map(), down: false, ledger: [], careless: [], touched: [] });
   }
 }
 
@@ -104,11 +114,11 @@ export async function reset() {
   await pool.query("INSERT INTO businesses (name, home) VALUES ('My business', true)");
 }
 
-export function makeApp(options = {}) {
+export function makeApp(options = {}, services = {}) {
   const copier = new Copier(pool, engine);
   const live = new LiveUpdates();
   const monitor = new Monitor(engine, provider, live.notify);
-  const app = createApp({ pool, engine, provider, copier, monitor, live }, {
+  const app = createApp({ pool, engine, provider, copier, monitor, live, ...services }, {
     demoMode: true,
     cookieSecure: false,
     publicUrl: "http://lognity.test",
