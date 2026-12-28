@@ -1,11 +1,35 @@
 // Two servers and one bank. Both servers get the same refund and are killed at the same
 // moment. The one on the right keeps its log beside it, and the log survives.
-import { BoxGeometry, Color, CylinderGeometry, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, PointLight, Raycaster, ShadowMaterial, SphereGeometry, TorusGeometry, Vector3 } from "three";
+import {
+  BoxGeometry,
+  Color,
+  CylinderGeometry,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  PlaneGeometry,
+  PointLight,
+  Raycaster,
+  ShadowMaterial,
+  SphereGeometry,
+  TorusGeometry,
+  Vector3,
+} from "three";
 import { openStage } from "./three-stage";
 import { box, light, PAPER, part, type Part } from "./three-parts";
 
 // What the picture shows, one after the other. The texts beside it use the same numbers.
-export const BEAT = { ready: 0, asked: 1, written: 2, paid: 3, killed: 4, back: 5, again: 6, done: 7 } as const;
+export const BEAT = {
+  ready: 0,
+  asked: 1,
+  written: 2,
+  paid: 3,
+  killed: 4,
+  back: 5,
+  again: 6,
+  done: 7,
+} as const;
 export interface Crash3d {
   ready: Promise<void>;
   show(beat: number): void;
@@ -28,7 +52,15 @@ interface Lane {
   mendAt: number;
   lamp: Color;
 }
-interface Flight { what: Group | Mesh; from: Vector3; to: Vector3; start: number; time: number; stays: boolean; high: number }
+interface Flight {
+  what: Group | Mesh;
+  from: Vector3;
+  to: Vector3;
+  start: number;
+  time: number;
+  stays: boolean;
+  high: number;
+}
 
 export function openCrash(host: HTMLElement, onLost: () => void, onPick: () => void): Crash3d {
   const camera = new PerspectiveCamera(30, 1, 0.1, 60);
@@ -50,7 +82,8 @@ export function openCrash(host: HTMLElement, onLost: () => void, onPick: () => v
   const bank = new Group();
   bank.position.set(0, 0, -0.9);
   part(bank, box(1.5, 0.14, 1), "#2b6a52", 0, 0.07);
-  for (const x of [-0.5, -0.17, 0.17, 0.5]) part(bank, new CylinderGeometry(0.07, 0.08, 0.72, 20), PAPER, x, 0.5, 0.32);
+  for (const x of [-0.5, -0.17, 0.17, 0.5])
+    part(bank, new CylinderGeometry(0.07, 0.08, 0.72, 20), PAPER, x, 0.5, 0.32);
   part(bank, box(1.15, 0.7, 0.55), "#1d4f3d", 0, 0.5, -0.12);
   part(bank, box(1.5, 0.13, 1), PAPER, 0, 0.93);
   const roof = part(bank, new CylinderGeometry(0.02, 0.86, 0.32, 4, 1), "#2b6a52", 0, 1.15);
@@ -70,7 +103,10 @@ export function openCrash(host: HTMLElement, onLost: () => void, onPick: () => v
       world.add(group);
       const turn = i * 2.4 + side;
       return {
-        group, body, lamp, rest,
+        group,
+        body,
+        lamp,
+        rest,
         fall: at(x + Math.cos(turn) * (0.16 + i * 0.13), 0.16 + i * 0.17, Math.sin(turn) * (0.1 + i * 0.11)),
         spin: at(Math.sin(turn) * 0.34, turn * 0.4, Math.cos(turn) * 0.38),
       };
@@ -82,7 +118,14 @@ export function openCrash(host: HTMLElement, onLost: () => void, onPick: () => v
   const LOG = at(LANE + 1.22, 0.05, 0.35);
   part(world, box(0.62, 0.08, 0.8), "#1b4a39", LOG.x, 0.04, LOG.z);
   const sheets = Array.from({ length: 5 }, (_, i) => {
-    const sheet = part(world, box(0.5, 0.05, 0.66), PAPER, LOG.x + (i % 2 ? 0.02 : -0.02), 0.12 + i * 0.085, LOG.z);
+    const sheet = part(
+      world,
+      box(0.5, 0.05, 0.66),
+      PAPER,
+      LOG.x + (i % 2 ? 0.02 : -0.02),
+      0.12 + i * 0.085,
+      LOG.z,
+    );
     sheet.rotation.y = (i % 2 ? 1 : -1) * 0.05;
     sheet.visible = false;
     return { sheet, born: 0, y: sheet.position.y };
@@ -92,11 +135,23 @@ export function openCrash(host: HTMLElement, onLost: () => void, onPick: () => v
     const metal = part(c, new CylinderGeometry(0.27, 0.27, 0.07, 48).rotateX(Math.PI / 2), color, 0, 0);
     metal.material.metalness = 0.35;
     metal.material.roughness = 0.35;
-    part(c, new CylinderGeometry(0.19, 0.19, 0.085, 48).rotateX(Math.PI / 2), color === GOLD ? "#c48f2c" : "#a32a20", 0, 0);
+    part(
+      c,
+      new CylinderGeometry(0.19, 0.19, 0.085, 48).rotateX(Math.PI / 2),
+      color === GOLD ? "#c48f2c" : "#a32a20",
+      0,
+      0,
+    );
     // The rupee sign: two bars, the bow and the leg.
     const INK = "#fff6df";
     for (const y of [0.11, 0.06]) part(c, box(0.18, 0.024, 0.1), INK, 0, y);
-    part(c, new TorusGeometry(0.05, 0.013, 8, 20, Math.PI).rotateZ(-Math.PI / 2).scale(1, 1, 3.8), INK, 0, 0.06);
+    part(
+      c,
+      new TorusGeometry(0.05, 0.013, 8, 20, Math.PI).rotateZ(-Math.PI / 2).scale(1, 1, 3.8),
+      INK,
+      0,
+      0.06,
+    );
     part(c, box(0.07, 0.024, 0.1), INK, -0.035, 0.01);
     const leg = part(c, box(0.028, 0.17, 0.1), INK, -0.005, -0.055);
     leg.rotation.z = 0.7;
@@ -112,12 +167,23 @@ export function openCrash(host: HTMLElement, onLost: () => void, onPick: () => v
   let shown = 0;
   let shake = 0;
   const later = (delay: number) => now + (still ? -99 : delay);
-  function fly(what: Group | Mesh, from: Vector3, to: Vector3, delay: number, time: number, high = 0.7, stays = false) {
+  function fly(
+    what: Group | Mesh,
+    from: Vector3,
+    to: Vector3,
+    delay: number,
+    time: number,
+    high = 0.7,
+    stays = false,
+  ) {
     what.visible = false;
     flights.push({ what, from, to, start: later(delay), time, stays, high });
   }
   function pulse(from: Vector3, to: Vector3, delay: number, color: Color) {
-    const ball = new Mesh(new SphereGeometry(0.085, 20, 16), new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.4 }));
+    const ball = new Mesh(
+      new SphereGeometry(0.085, 20, 16),
+      new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.4 }),
+    );
     world.add(ball);
     fly(ball, from, to, delay, 0.5);
   }
@@ -133,14 +199,23 @@ export function openCrash(host: HTMLElement, onLost: () => void, onPick: () => v
   }
   const ACTS: Record<number, () => void> = {
     [BEAT.asked]: () => [0, 1].forEach((l) => pulse(at(lanes[l]!.x, 0.5, 3.4), top(l), 0, new Color(PAPER))),
-    [BEAT.written]: () => { write(0); write(1, 0.35); },
-    [BEAT.paid]: () => { pay(0, 0); pay(1, 0); },
+    [BEAT.written]: () => {
+      write(0);
+      write(1, 0.35);
+    },
+    [BEAT.paid]: () => {
+      pay(0, 0);
+      pay(1, 0);
+    },
     [BEAT.killed]() {
       shake = still ? 0 : 1;
       for (const l of lanes) l.brokenTo = 1;
     },
     [BEAT.back]() {
-      for (const l of lanes) { l.brokenTo = 0; l.mendAt = later(0); }
+      for (const l of lanes) {
+        l.brokenTo = 0;
+        l.mendAt = later(0);
+      }
       write(2, 0.7);
     },
     [BEAT.again]() {
@@ -186,7 +261,8 @@ export function openCrash(host: HTMLElement, onLost: () => void, onPick: () => v
   const mixed = new Color();
   function frame(seconds: number, step: number) {
     now = seconds;
-    const ease = (from: number, to: number, rate: number) => (still ? to : from + (to - from) * (1 - Math.exp(-rate * step)));
+    const ease = (from: number, to: number, rate: number) =>
+      still ? to : from + (to - from) * (1 - Math.exp(-rate * step));
     shake *= Math.exp(-5 * step);
     world.rotation.y = ease(world.rotation.y, pointer.x * 0.16, 4);
     world.rotation.x = ease(world.rotation.x, -pointer.y * 0.06, 4);
@@ -199,7 +275,9 @@ export function openCrash(host: HTMLElement, onLost: () => void, onPick: () => v
     lanes.forEach((lane, l) => {
       lane.plates.forEach((p, i) => {
         // Falls all at once, and comes back plate by plate.
-        const whole = lane.brokenTo ? 1 : 1 - Math.min(1, Math.max(0, (seconds - lane.mendAt - i * 0.13) / 0.42));
+        const whole = lane.brokenTo
+          ? 1
+          : 1 - Math.min(1, Math.max(0, (seconds - lane.mendAt - i * 0.13) / 0.42));
         const b = lane.brokenTo ? lane.broken : Math.min(lane.broken, whole);
         const hum = still || b > 0.02 ? 0 : Math.sin(seconds * 1.6 + i * 0.7 + l) * 0.008;
         p.group.position.lerpVectors(p.rest, p.fall, b);
@@ -209,7 +287,10 @@ export function openCrash(host: HTMLElement, onLost: () => void, onPick: () => v
         const lamp = mixed.copy(GREEN).lerp(RED, b);
         p.lamp.material.color.copy(lamp);
         p.lamp.material.emissive.copy(lamp);
-        p.lamp.material.emissiveIntensity = b > 0.5 ? 0.5 + 0.5 * Math.sin(seconds * 13 + i) : 0.7 + 0.4 * Math.sin(seconds * 5 + i * 1.9 + l * 2);
+        p.lamp.material.emissiveIntensity =
+          b > 0.5
+            ? 0.5 + 0.5 * Math.sin(seconds * 13 + i)
+            : 0.7 + 0.4 * Math.sin(seconds * 5 + i * 1.9 + l * 2);
       });
       lane.broken = lane.brokenTo ? ease(lane.broken, 1, 9) : seconds - lane.mendAt > 1.2 ? 0 : lane.broken;
     });

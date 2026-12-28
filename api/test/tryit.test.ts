@@ -27,8 +27,11 @@ describe("the public demo", () => {
 
   it("lets a stranger start one fixed test, also from another site, and reads nothing they send", async () => {
     const { app } = makeApp({ demoMode: false }, own());
-    const res = await request(app).post("/api/try").set({ "Sec-Fetch-Site": "cross-site", Origin: "https://lognity.vercel.app" })
-      .send({ scenario: "disk_full", amount_cents: 5, key: "mine" }).expect(202);
+    const res = await request(app)
+      .post("/api/try")
+      .set({ "Sec-Fetch-Site": "cross-site", Origin: "https://lognity.vercel.app" })
+      .send({ scenario: "disk_full", amount_cents: 5, key: "mine" })
+      .expect(202);
     expect(res.headers["access-control-allow-origin"]).toBe("*");
     expect(res.headers["access-control-allow-credentials"]).toBeUndefined();
     await expect.poll(() => fake.events.length).toBe(1);
@@ -38,7 +41,11 @@ describe("the public demo", () => {
     await request(app).get("/api/try/not-a-run").expect(404);
     fake.bootId = "boot-2";
     fake.add("DONE", "job-1", { payment_id: "pay-x" });
-    await expect.poll(async () => (await request(app).get(`/api/try/${res.body.run.id}`)).body.run.finished, { timeout: 15_000 }).toBe(true);
+    await expect
+      .poll(async () => (await request(app).get(`/api/try/${res.body.run.id}`)).body.run.finished, {
+        timeout: 15_000,
+      })
+      .toBe(true);
   });
 
   it("really kills the unprotected program, which then pays a second time", async () => {
@@ -78,10 +85,28 @@ describe("the public demo", () => {
 
   it("refuses to start with the real engine as the one that strangers may kill", () => {
     const env = { LOGNITY_DEMO: "1", ENGINE_URL: "http://engine:7001", PROVIDER_URL: "http://provider:7002" };
-    expect(() => readConfig({ ...env, TRY_ENGINE_URL: "http://engine:7001/", TRY_PROVIDER_URL: "http://try-provider:7002" })).toThrow(/of their own/);
-    expect(() => readConfig({ ...env, TRY_ENGINE_URL: "http://try-engine:7001", TRY_PROVIDER_URL: "http://provider:7002" })).toThrow(/of their own/);
+    expect(() =>
+      readConfig({
+        ...env,
+        TRY_ENGINE_URL: "http://engine:7001/",
+        TRY_PROVIDER_URL: "http://try-provider:7002",
+      }),
+    ).toThrow(/of their own/);
+    expect(() =>
+      readConfig({
+        ...env,
+        TRY_ENGINE_URL: "http://try-engine:7001",
+        TRY_PROVIDER_URL: "http://provider:7002",
+      }),
+    ).toThrow(/of their own/);
     expect(() => readConfig({ ...env, TRY_ENGINE_URL: "http://try-engine:7001" })).toThrow(/both/);
-    expect(readConfig({ ...env, TRY_ENGINE_URL: "http://try-engine:7001", TRY_PROVIDER_URL: "http://try-provider:7002" }).tryIt).toBeTruthy();
+    expect(
+      readConfig({
+        ...env,
+        TRY_ENGINE_URL: "http://try-engine:7001",
+        TRY_PROVIDER_URL: "http://try-provider:7002",
+      }).tryIt,
+    ).toBeTruthy();
     expect(readConfig(env).tryIt).toBeNull();
   });
 });

@@ -12,13 +12,22 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   workers: 3,
   reporter: "list",
-  use: { baseURL: process.env.LOGNITY_URL ?? "http://localhost:8080", locale: "en-GB", trace: "retain-on-failure" },
+  use: {
+    baseURL: process.env.LOGNITY_URL ?? "http://localhost:8080",
+    locale: "en-GB",
+    trace: "retain-on-failure",
+  },
   projects: [
     { name: "first account", testMatch: "first-account.ts", use: desktop },
     { name: "tests", testMatch: "*.spec.ts", dependencies: ["first account"], use: { ...desktop, ...owner } },
     // Alone and last: it stops the engine that the others need.
     { name: "kill the engine", testMatch: "kill.ts", dependencies: ["tests"], use: { ...desktop, ...owner } },
     // Last, because it also presses the buttons that delete things.
-    { name: "every button", testMatch: "buttons.ts", dependencies: ["kill the engine"], use: { ...desktop, ...owner } },
+    {
+      name: "every button",
+      testMatch: "buttons.ts",
+      dependencies: ["kill the engine"],
+      use: { ...desktop, ...owner },
+    },
   ],
 });

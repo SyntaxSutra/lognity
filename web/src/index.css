@@ -193,11 +193,15 @@ summary {
 /* The red button asks to be pressed. */
 @keyframes kill-glow {
   50% {
-    box-shadow: 0 0 0 9px rgb(201 48 42 / 0), 0 14px 40px -8px rgb(201 48 42 / 0.75);
+    box-shadow:
+      0 0 0 9px rgb(201 48 42 / 0),
+      0 14px 40px -8px rgb(201 48 42 / 0.75);
   }
 }
 .kill-glow {
-  box-shadow: 0 0 0 0 rgb(201 48 42 / 0.55), 0 10px 30px -10px rgb(201 48 42 / 0.6);
+  box-shadow:
+    0 0 0 0 rgb(201 48 42 / 0.55),
+    0 10px 30px -10px rgb(201 48 42 / 0.6);
   animation: kill-glow 2.4s ease-out infinite;
 }
 /* A line that was not there a moment ago. */

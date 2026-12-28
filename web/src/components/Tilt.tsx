@@ -8,5 +8,14 @@ export function Tilt({ className = "", ...props }: ComponentProps<"div">) {
     const [x, y] = [(e.clientX - box.left) / box.width - 0.5, (e.clientY - box.top) / box.height - 0.5];
     e.currentTarget.style.transform = `perspective(900px) rotateX(${-y * 7}deg) rotateY(${x * 7}deg) translateY(-2px)`;
   };
-  return <div {...props} onPointerMove={lean} onPointerLeave={(e) => { e.currentTarget.style.transform = ""; }} className={`transition-transform duration-200 ease-out ${className}`} />;
+  return (
+    <div
+      {...props}
+      onPointerMove={lean}
+      onPointerLeave={(e) => {
+        e.currentTarget.style.transform = "";
+      }}
+      className={`transition-transform duration-200 ease-out ${className}`}
+    />
+  );
 }

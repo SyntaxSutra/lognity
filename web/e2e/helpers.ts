@@ -8,15 +8,21 @@ export const unique = (name: string) => `${name}-${Math.random().toString(36).sl
 // Every test also fails when its page throws, or breaks its own security rules.
 export const watch = (page: Page, problems: string[]) => {
   page.on("pageerror", (e) => problems.push(e.message));
-  page.on("console", (m) => m.type() === "error" && !/status of 4\d\d/.test(m.text()) && problems.push(m.text()));
+  page.on(
+    "console",
+    (m) => m.type() === "error" && !/status of 4\d\d/.test(m.text()) && problems.push(m.text()),
+  );
 };
 export const test = base.extend<{ problems: string[] }>({
-  problems: [async ({ page }, use) => {
-    const problems: string[] = [];
-    watch(page, problems);
-    await use(problems);
-    expect(problems).toEqual([]);
-  }, { auto: true }],
+  problems: [
+    async ({ page }, use) => {
+      const problems: string[] = [];
+      watch(page, problems);
+      await use(problems);
+      expect(problems).toEqual([]);
+    },
+    { auto: true },
+  ],
 });
 
 export async function send(page: Page, order: string, simulate?: string) {
@@ -40,7 +46,10 @@ export async function invite(page: Page, role: "viewer" | "operator" | "admin"):
   await page.getByRole("button", { name: "Invite" }).click();
   await page.getByRole("dialog").getByRole("combobox").selectOption(role);
   await page.getByRole("button", { name: "Make the link" }).click();
-  return (await page.getByRole("dialog").getByText(/^https?:/).textContent())!;
+  return (await page
+    .getByRole("dialog")
+    .getByText(/^https?:/)
+    .textContent())!;
 }
 export async function addBusiness(page: Page, name: string) {
   await page.goto("/app");

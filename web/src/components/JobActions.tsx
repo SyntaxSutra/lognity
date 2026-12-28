@@ -9,14 +9,26 @@ export function RetryButton({ job }: { job: Job }) {
   const allowed = useCan("operator");
   const k = KINDS[job.type];
   const name = k.name.toLowerCase();
-  const retry = useAction(() => api(`/jobs/${job.id}/retry`, { method: "POST" }), `${job.order_id} is being tried again`);
+  const retry = useAction(
+    () => api(`/jobs/${job.id}/retry`, { method: "POST" }),
+    `${job.order_id} is being tried again`,
+  );
   if (job.state !== "DEAD") return null;
   return (
     <Confirm
       title={`Retry ${job.order_id}?`}
       action={`Retry ${name}`}
       onConfirm={() => retry.mutate()}
-      trigger={<Button icon={RotateCw} busy={retry.isPending} disabled={!allowed} title={allowed ? undefined : "Needs the operator role"}>Retry</Button>}
+      trigger={
+        <Button
+          icon={RotateCw}
+          busy={retry.isPending}
+          disabled={!allowed}
+          title={allowed ? undefined : "Needs the operator role"}
+        >
+          Retry
+        </Button>
+      }
     >
       {job.maybe_paid
         ? `${k.maybe}. Lognity asks the ${k.service} first, and does it only if it did not happen. `
@@ -30,7 +42,10 @@ export function CancelButton({ job }: { job: Job }) {
   const allowed = useCan("operator");
   const k = KINDS[job.type];
   const name = k.name.toLowerCase();
-  const cancel = useAction(() => api(`/jobs/${job.id}/cancel`, { method: "POST" }), `${job.order_id} cancelled`);
+  const cancel = useAction(
+    () => api(`/jobs/${job.id}/cancel`, { method: "POST" }),
+    `${job.order_id} cancelled`,
+  );
   if ((job.state !== "PENDING" && job.state !== "RETRY_WAIT") || job.maybe_paid || !allowed) return null;
   return (
     <Confirm

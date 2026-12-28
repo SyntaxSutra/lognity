@@ -19,7 +19,13 @@ export function useFocusBack(open: boolean) {
   };
 }
 
-export function Modal({ title, note, open, onOpenChange, children }: {
+export function Modal({
+  title,
+  note,
+  open,
+  onOpenChange,
+  children,
+}: {
   title: string;
   note?: string;
   open: boolean;
@@ -51,18 +57,32 @@ export function Modal({ title, note, open, onOpenChange, children }: {
 }
 
 const CloseButton = () => (
-  <Dialog.Close aria-label="Close" className="grid size-8 shrink-0 place-items-center rounded-md text-muted hover:bg-raised hover:text-ink">
+  <Dialog.Close
+    aria-label="Close"
+    className="grid size-8 shrink-0 place-items-center rounded-md text-muted hover:bg-raised hover:text-ink"
+  >
     <X className="size-4" />
   </Dialog.Close>
 );
 
-export function Drawer({ title, open, onClose, children }: { title: ReactNode; open: boolean; onClose: () => void; children: ReactNode }) {
+export function Drawer({
+  title,
+  open,
+  onClose,
+  children,
+}: {
+  title: ReactNode;
+  open: boolean;
+  onClose: () => void;
+  children: ReactNode;
+}) {
   const focusBack = useFocusBack(open);
   return (
     <Dialog.Root open={open} onOpenChange={(o) => !o && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className={overlay} />
-        <Dialog.Content onCloseAutoFocus={focusBack}
+        <Dialog.Content
+          onCloseAutoFocus={focusBack}
           aria-describedby={undefined}
           className="anim-slide fixed inset-y-0 right-0 z-50 flex w-[min(32rem,100vw)] flex-col border-l border-line bg-card shadow-lg"
         >
@@ -77,7 +97,14 @@ export function Drawer({ title, open, onClose, children }: { title: ReactNode; o
   );
 }
 
-export function Confirm({ trigger, title, children, action, danger = false, onConfirm }: {
+export function Confirm({
+  trigger,
+  title,
+  children,
+  action,
+  danger = false,
+  onConfirm,
+}: {
   trigger: ReactNode;
   title: string;
   children: ReactNode;

@@ -16,9 +16,17 @@ const dump = async () => ({
   events: (await pool.query("SELECT * FROM events ORDER BY seq")).rows,
 });
 function fullStory() {
-  fake.add("CREATED", "job-1", { key: "k", payload: { order_id: "ORD-1", amount_cents: 500, currency: "INR", reason: "broken", user_id: 1 } });
+  fake.add("CREATED", "job-1", {
+    key: "k",
+    payload: { order_id: "ORD-1", amount_cents: 500, currency: "INR", reason: "broken", user_id: 1 },
+  });
   fake.add("RUNNING", "job-1", { attempt: 1 });
-  fake.add("RETRY_WAIT", "job-1", { failures: 1, error: "busy", maybe_paid: false, next_run_ms: 1_700_000_009_000 });
+  fake.add("RETRY_WAIT", "job-1", {
+    failures: 1,
+    error: "busy",
+    maybe_paid: false,
+    next_run_ms: 1_700_000_009_000,
+  });
   fake.add("PAUSED", "engine", { by: "ann" });
   fake.add("RUNNING", "job-1", { attempt: 2 });
   fake.add("RECOVERED", "job-1");
@@ -34,13 +42,21 @@ describe("login", () => {
     await agent.post("/api/auth/logout").expect(204);
     await agent.get("/api/me").expect(401);
     await agent.post("/api/auth/login").send({ email: "me@example.com", password: "wrong pass" }).expect(401);
-    await agent.post("/api/auth/login").send({ email: "nobody@example.com", password: "wrong pass" }).expect(401);
-    await agent.post("/api/auth/login").send({ email: "me@example.com", password: "correct horse" }).expect(200);
+    await agent
+      .post("/api/auth/login")
+      .send({ email: "nobody@example.com", password: "wrong pass" })
+      .expect(401);
+    await agent
+      .post("/api/auth/login")
+      .send({ email: "me@example.com", password: "correct horse" })
+      .expect(200);
     await agent.get("/api/me").expect(200);
   });
   it("does not store the password or the session token", async () => {
     const { app } = makeApp();
-    const res = await request(app).post("/api/auth/register").send({ email: "a@example.com", password: "correct horse" });
+    const res = await request(app)
+      .post("/api/auth/register")
+      .send({ email: "a@example.com", password: "correct horse" });
     const cookie = String(res.headers["set-cookie"]);
     expect(cookie).toMatch(/HttpOnly/);
     expect(cookie).toMatch(/SameSite=Strict/);
@@ -51,8 +67,21 @@ describe("login", () => {
   });
   it("refuses passwords that a guesser tries first", async () => {
     const { app } = makeApp();
-    const send = (password: string) => request(app).post("/api/auth/register").send({ email: "a@example.com", password });
-    for (const weak of ["1234567890", "0123456789", "password123", "Password1!", "P@ssw0rd2026", "qwertyuiop", "aaaaaaaaaaaa", "abababababab", "admin12345", "Lognity2026", "welcome123!"])
+    const send = (password: string) =>
+      request(app).post("/api/auth/register").send({ email: "a@example.com", password });
+    for (const weak of [
+      "1234567890",
+      "0123456789",
+      "password123",
+      "Password1!",
+      "P@ssw0rd2026",
+      "qwertyuiop",
+      "aaaaaaaaaaaa",
+      "abababababab",
+      "admin12345",
+      "Lognity2026",
+      "welcome123!",
+    ])
       expect((await send(weak).expect(400)).body.error, weak).toMatch(/easy to guess/);
     await send("tests are my passion").expect(201);
   });
@@ -60,7 +89,8 @@ describe("login", () => {
   it("strangers who guess cannot lock out a browser that was logged in before", async () => {
     const { app } = makeApp();
     const agent = await login(app);
-    const at = (who: any, password: string) => who.post("/api/auth/login").send({ email: "a@example.com", password });
+    const at = (who: any, password: string) =>
+      who.post("/api/auth/login").send({ email: "a@example.com", password });
     for (let i = 0; i < 20; i++) await at(request(app), "a wrong guess").expect(401);
     await at(request(app), "correct horse").expect(429); // the account is closed for unknown browsers
     await at(agent, "correct horse").expect(200);
@@ -73,20 +103,31 @@ describe("login", () => {
   it("limits how many live connections one login can hold", async () => {
     const { app } = makeApp();
     const agent = await login(app);
-    const cookie = (await agent.post("/api/auth/login").send({ email: "a@example.com", password: "correct horse" })).headers["set-cookie"] as unknown as string[];
+    const cookie = (
+      await agent.post("/api/auth/login").send({ email: "a@example.com", password: "correct horse" })
+    ).headers["set-cookie"] as unknown as string[];
     const server = app.listen(0, "127.0.0.1");
     await new Promise((r) => server.once("listening", r));
     const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/stream`;
     const open = async () => {
       const stop = new AbortController();
-      const res = await fetch(url, { headers: { cookie: cookie.map((c) => c.split(";")[0]).join("; ") }, signal: stop.signal });
+      const res = await fetch(url, {
+        headers: { cookie: cookie.map((c) => c.split(";")[0]).join("; ") },
+        signal: stop.signal,
+      });
       return { status: res.status, stop, res }; // an answer that nobody keeps closes its connection
     };
     const tabs = await Promise.all(Array.from({ length: 25 }, open));
     expect(tabs.filter((t) => t.status === 200)).toHaveLength(20);
     expect(tabs.filter((t) => t.status === 429)).toHaveLength(5);
     tabs.forEach((t) => t.stop.abort());
-    await expect.poll(async () => { const t = await open(); t.stop.abort(); return t.status; }).toBe(200); // closed ones are free again
+    await expect
+      .poll(async () => {
+        const t = await open();
+        t.stop.abort();
+        return t.status;
+      })
+      .toBe(200); // closed ones are free again
     server.closeAllConnections();
     server.close();
   });
@@ -94,9 +135,18 @@ describe("login", () => {
   it("refuses a second account, a short password, and too many attempts", async () => {
     const { app } = makeApp({ loginLimit: 3 });
     await login(app);
-    await request(app).post("/api/auth/register").send({ email: "c@example.com", password: "correct horse" }).expect(403);
-    await request(app).post("/api/auth/register").send({ email: "b@example.com", password: "short" }).expect(400);
-    await request(app).post("/api/auth/login").send({ email: "a@example.com", password: "correct horse" }).expect(429);
+    await request(app)
+      .post("/api/auth/register")
+      .send({ email: "c@example.com", password: "correct horse" })
+      .expect(403);
+    await request(app)
+      .post("/api/auth/register")
+      .send({ email: "b@example.com", password: "short" })
+      .expect(400);
+    await request(app)
+      .post("/api/auth/login")
+      .send({ email: "a@example.com", password: "correct horse" })
+      .expect(429);
   });
 });
 
@@ -107,8 +157,15 @@ describe("refunds", () => {
     const agent = await login(app);
     await agent.post("/api/jobs").send(refund).expect(400);
     for (const bad of [
-      { amount_cents: 0 }, { amount_cents: 1.5 }, { amount_cents: "5" }, { order_id: "a b" },
-      { currency: "XXX" }, { user_id: 2 }, { simulate: "nope" }, { type: undefined }, { type: "gift" },
+      { amount_cents: 0 },
+      { amount_cents: 1.5 },
+      { amount_cents: "5" },
+      { order_id: "a b" },
+      { currency: "XXX" },
+      { user_id: 2 },
+      { simulate: "nope" },
+      { type: undefined },
+      { type: "gift" },
     ])
       await send(agent, "key-00001", { ...refund, ...bad }).expect(400);
     expect(fake.events).toHaveLength(0);
@@ -133,7 +190,9 @@ describe("refunds", () => {
     const { app } = makeApp();
     const agent = await login(app);
     for (let i = 1; i <= 30; ++i)
-      await send(agent, `key-000${i}`, { ...refund, order_id: `ORD-${i}`, amount_cents: i * 100 }).expect(201);
+      await send(agent, `key-000${i}`, { ...refund, order_id: `ORD-${i}`, amount_cents: i * 100 }).expect(
+        201,
+      );
     await copyOnce(pool, engine);
     const get = async (query: string) => (await agent.get(`/api/jobs?${query}`).expect(200)).body;
     expect((await get("")).jobs).toHaveLength(25);
@@ -210,13 +269,23 @@ describe("event copying", () => {
     expect(await copyOnce(pool, engine)).toBe(8);
     const { jobs } = await dump();
     expect(jobs[0]).toMatchObject({
-      state: "DONE", attempts: 2, failures: 1, lookups: 1, maybe_paid: true, payment_id: "pay-1", last_error: null, last_seq: "8",
+      state: "DONE",
+      attempts: 2,
+      failures: 1,
+      lookups: 1,
+      maybe_paid: true,
+      payment_id: "pay-1",
+      last_error: null,
+      last_seq: "8",
     });
   });
   it("follows retry, cancel and unclear answers the way the engine does", async () => {
     const state = async () => (await dump()).jobs.map((j) => j.state);
     for (const id of ["job-1", "job-2", "job-3"])
-      fake.add("CREATED", id, { key: id, payload: { order_id: "ORD-1", amount_cents: 500, currency: "INR", reason: "broken", user_id: 1 } });
+      fake.add("CREATED", id, {
+        key: id,
+        payload: { order_id: "ORD-1", amount_cents: 500, currency: "INR", reason: "broken", user_id: 1 },
+      });
     fake.add("RUNNING", "job-1", { attempt: 1 });
     fake.add("DEAD", "job-1", { failures: 5, error: "busy", maybe_paid: false });
     fake.add("RUNNING", "job-2", { attempt: 1 });

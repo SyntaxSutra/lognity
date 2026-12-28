@@ -83,7 +83,6 @@ class JsonClient {
     if (status !== 200) throw new EngineUnavailable(`answered HTTP ${status} to ${path}`);
     return body as T;
   }
-
 }
 
 export class EngineClient extends JsonClient {
@@ -96,8 +95,7 @@ export class EngineClient extends JsonClient {
   resume = (by: string) => this.send("POST", "/admin/resume", { by });
   changeSettings = (s: object, by: string) => this.send("PUT", "/admin/settings", { ...s, by });
   health = () => this.get<Health>("/healthz");
-  events = (after: number, limit = 1000) =>
-    this.get<EventPage>(`/events?after=${after}&limit=${limit}`);
+  events = (after: number, limit = 1000) => this.get<EventPage>(`/events?after=${after}&limit=${limit}`);
 
   // `fault` makes the engine crash at that point of this one job (demo mode only).
   submit(key: string, payload: object, fault?: string) {

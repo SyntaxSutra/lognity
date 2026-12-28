@@ -2,16 +2,28 @@ import { useState } from "react";
 import { api } from "../lib/api";
 import { Button, ErrorText } from "./ui";
 
-export interface SignIn { id: string; name: string }
+export interface SignIn {
+  id: string;
+  name: string;
+}
 
 export function Mark({ id }: { id: string }) {
   if (id === "google")
     return (
       <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
-        <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z" />
-        <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z" />
+        <path
+          fill="#4285F4"
+          d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"
+        />
+        <path
+          fill="#34A853"
+          d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"
+        />
         <path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8z" />
-        <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8L20 3.2A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z" />
+        <path
+          fill="#EA4335"
+          d="M12 4.8c1.8 0 3.3.6 4.6 1.8L20 3.2A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"
+        />
       </svg>
     );
   return (
@@ -34,14 +46,25 @@ export function SignInWith({ list, invite }: { list: SignIn[]; invite?: string }
   const go = (id: string) => {
     setBusy(id);
     setError("");
-    leaveFor(id, "start", invite ? { invite } : {}).catch((e: Error) => { setError(e.message); setBusy(""); });
+    leaveFor(id, "start", invite ? { invite } : {}).catch((e: Error) => {
+      setError(e.message);
+      setBusy("");
+    });
   };
   return (
     <div className="mt-6">
-      <p className="flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">or</p>
+      <p className="flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+        or
+      </p>
       <div className="mt-4 space-y-2.5">
         {list.map((p) => (
-          <Button key={p.id} busy={busy === p.id} disabled={!!busy} onClick={() => go(p.id)} className="h-12 w-full text-base">
+          <Button
+            key={p.id}
+            busy={busy === p.id}
+            disabled={!!busy}
+            onClick={() => go(p.id)}
+            className="h-12 w-full text-base"
+          >
             {busy !== p.id && <Mark id={p.id} />} Continue with {p.name}
           </Button>
         ))}
@@ -58,16 +81,27 @@ export function signInProblem(params: URLSearchParams): string {
   if (!problem) return "";
   const who = NAMES[params.get("with") ?? ""] ?? "The other site";
   switch (problem) {
-    case "cancelled": return `You cancelled at ${who}. Nothing was changed.`;
-    case "expired": return "That took too long, or was started in another browser. Please try again.";
-    case "email_taken": return `This email already has an account here. Log in with your password first. Then connect ${who} in Settings.`;
-    case "no_email": return `${who} did not confirm your email address. Confirm it there, or use a password here.`;
-    case "invite_needed": return `No account here belongs to this ${who} account, and new ones need an invitation. Ask an admin for a link.`;
-    case "first_account": return "The first account owns this server, so it needs a password. You can connect the other one later.";
-    case "bad_invite": return "This invitation was used already or has expired. Ask an admin for a new one.";
-    case "already_member": return "You are a member of this business already. Log in without the invitation.";
-    case "used_elsewhere": return `This ${who} account is already connected to another account here.`;
-    case "has_another": return `Another ${who} account is connected. Disconnect it first.`;
-    default: return `${who} did not answer as expected. Please try again, or use your password.`;
+    case "cancelled":
+      return `You cancelled at ${who}. Nothing was changed.`;
+    case "expired":
+      return "That took too long, or was started in another browser. Please try again.";
+    case "email_taken":
+      return `This email already has an account here. Log in with your password first. Then connect ${who} in Settings.`;
+    case "no_email":
+      return `${who} did not confirm your email address. Confirm it there, or use a password here.`;
+    case "invite_needed":
+      return `No account here belongs to this ${who} account, and new ones need an invitation. Ask an admin for a link.`;
+    case "first_account":
+      return "The first account owns this server, so it needs a password. You can connect the other one later.";
+    case "bad_invite":
+      return "This invitation was used already or has expired. Ask an admin for a new one.";
+    case "already_member":
+      return "You are a member of this business already. Log in without the invitation.";
+    case "used_elsewhere":
+      return `This ${who} account is already connected to another account here.`;
+    case "has_another":
+      return `Another ${who} account is connected. Disconnect it first.`;
+    default:
+      return `${who} did not answer as expected. Please try again, or use your password.`;
   }
 }

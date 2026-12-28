@@ -17,21 +17,25 @@ const Reset = lazy(() => import("./pages/Login").then((m) => ({ default: m.Reset
 
 export const App = () => (
   <Suspense fallback={null}>
-  <Routes>
-    <Route path="/" element={<Landing />} />
-    <Route path="/developers" element={<Developers />} />
-    <Route path="/privacy" element={<Privacy />} />
-    <Route path="/terms" element={<Terms />} />
-    {SHOWCASE ? ["/app/*", "/login", "/signup"].map((path) => <Route key={path} path={path} element={<Showcase />} />) : <>
-    <Route path="/login" element={<Login />} />
-    <Route path="/signup" element={<Login isNew />} />
-    <Route path="/join" element={<Join />} />
-    <Route path="/forgot" element={<Forgot />} />
-    <Route path="/reset" element={<Reset />} />
-    <Route path="/r/:token" element={<Claim />} />
-    <Route path="/app/*" element={<Dashboard />} />
-    </>}
-    <Route path="*" element={<Navigate to="/" replace />} />
-  </Routes>
+    <Routes>
+      <Route path="/" element={<Landing />} />
+      <Route path="/developers" element={<Developers />} />
+      <Route path="/privacy" element={<Privacy />} />
+      <Route path="/terms" element={<Terms />} />
+      {SHOWCASE ? (
+        ["/app/*", "/login", "/signup"].map((path) => <Route key={path} path={path} element={<Showcase />} />)
+      ) : (
+        <>
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Login isNew />} />
+          <Route path="/join" element={<Join />} />
+          <Route path="/forgot" element={<Forgot />} />
+          <Route path="/reset" element={<Reset />} />
+          <Route path="/r/:token" element={<Claim />} />
+          <Route path="/app/*" element={<Dashboard />} />
+        </>
+      )}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   </Suspense>
 );

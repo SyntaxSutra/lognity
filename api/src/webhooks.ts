@@ -47,14 +47,29 @@ export async function enqueue(c: Client, e: EngineEvent, logId: string, base = 0
 // check, a webhook could be used to reach the engine or a cloud metadata server.
 const inside = new BlockList();
 for (const [net, bits] of [
-  ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16],
-  ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.0.2.0", 24], ["192.88.99.0", 24], ["192.168.0.0", 16],
-  ["198.18.0.0", 15], ["198.51.100.0", 24], ["203.0.113.0", 24], ["224.0.0.0", 3],
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.0.2.0", 24],
+  ["192.88.99.0", 24],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["198.51.100.0", 24],
+  ["203.0.113.0", 24],
+  ["224.0.0.0", 3],
 ] as const)
   inside.addSubnet(net, bits, "ipv4");
 const outside6 = new BlockList(); // public IPv6 is 2000::/3; the rest is special
 outside6.addSubnet("2000::", 3, "ipv6");
-for (const [net, bits] of [["2001:db8::", 32], ["2002::", 16], ["2001::", 32]] as const)
+for (const [net, bits] of [
+  ["2001:db8::", 32],
+  ["2002::", 16],
+  ["2001::", 32],
+] as const)
   inside.addSubnet(net, bits, "ipv6");
 
 export function isPublicAddress(ip: string): boolean {
@@ -69,28 +84,39 @@ export const TEST_INBOX = "inbox:test";
 export function urlProblem(text: string, allowLocal: boolean): string | null {
   if (text === TEST_INBOX) return null;
   const url = URL.parse(text);
-  if (!url || !["http:", "https:"].includes(url.protocol)) return "enter a full address such as https://shop.example/webhooks";
+  if (!url || !["http:", "https:"].includes(url.protocol))
+    return "enter a full address such as https://shop.example/webhooks";
   if (url.username || url.password) return "the address must not contain a password";
   if (allowLocal) return null;
   if (url.protocol !== "https:") return "the address must start with https://";
   const host = url.hostname.replace(/^\[|\]$/g, "");
-  if ((isIP(host) && !isPublicAddress(host)) || /(^|\.)(localhost|local|internal)\.?$/.test(host) || !/[.:]/.test(host))
+  if (
+    (isIP(host) && !isPublicAddress(host)) ||
+    /(^|\.)(localhost|local|internal)\.?$/.test(host) ||
+    !/[.:]/.test(host)
+  )
     return "the address must be on the public internet";
   return null;
 }
 
 // Looks the name up once and connects to exactly that address, so the name
 // cannot point somewhere else a moment later.
-export const publicOnly = (resolve = dnsLookup): typeof dnsLookup => ((host: string, options: any, done: any) =>
-  resolve(host, { ...options, all: true }, (err: Error | null, list: LookupAddress[]) => {
-    if (err) return done(err);
-    if (list.length === 0 || list.some((a) => !isPublicAddress(a.address)))
-      return done(new Error("the address is not on the public internet"));
-    if (options.all) done(null, list);
-    else done(null, list[0]!.address, list[0]!.family);
-  })) as any;
+export const publicOnly = (resolve = dnsLookup): typeof dnsLookup =>
+  ((host: string, options: any, done: any) =>
+    resolve(host, { ...options, all: true }, (err: Error | null, list: LookupAddress[]) => {
+      if (err) return done(err);
+      if (list.length === 0 || list.some((a) => !isPublicAddress(a.address)))
+        return done(new Error("the address is not on the public internet"));
+      if (options.all) done(null, list);
+      else done(null, list[0]!.address, list[0]!.family);
+    })) as any;
 
-export function post(url: string, body: string, headers: Record<string, string>, allowLocal: boolean): Promise<number> {
+export function post(
+  url: string,
+  body: string,
+  headers: Record<string, string>,
+  allowLocal: boolean,
+): Promise<number> {
   return new Promise((resolve, reject) => {
     const problem = urlProblem(url, allowLocal);
     if (problem) return reject(new Error(problem));
@@ -106,7 +132,13 @@ export function post(url: string, body: string, headers: Record<string, string>,
       res.destroy();
       resolve(res.statusCode ?? 0);
     });
-    req.on("error", (err) => reject(err.name === "AbortError" || err.name === "TimeoutError" ? new Error("no answer within 10 seconds") : err));
+    req.on("error", (err) =>
+      reject(
+        err.name === "AbortError" || err.name === "TimeoutError"
+          ? new Error("no answer within 10 seconds")
+          : err,
+      ),
+    );
     req.end(body);
   });
 }
@@ -164,7 +196,9 @@ export class WebhookSender {
       [room, LEASE_SECONDS],
     );
     for (const d of rows) {
-      const work = this.send(d).catch((err: Error) => console.error("webhook result not saved:", err.message));
+      const work = this.send(d).catch((err: Error) =>
+        console.error("webhook result not saved:", err.message),
+      );
       this.inFlight.add(work);
       void work.finally(() => this.inFlight.delete(work));
     }
@@ -176,12 +210,20 @@ export class WebhookSender {
     let error: string | null = null;
     try {
       const secret = webhookSecret(this.master, Number(d.endpoint_id), d.secret_version);
-      status = d.url === TEST_INBOX ? 200 : await post(d.url, d.body, {
-        "user-agent": "Lognity-Webhooks/1",
-        "lognity-signature": signature(secret, d.body),
-        "lognity-event": d.type,
-        "lognity-event-id": d.event_id,
-      }, this.allowLocal);
+      status =
+        d.url === TEST_INBOX
+          ? 200
+          : await post(
+              d.url,
+              d.body,
+              {
+                "user-agent": "Lognity-Webhooks/1",
+                "lognity-signature": signature(secret, d.body),
+                "lognity-event": d.type,
+                "lognity-event-id": d.event_id,
+              },
+              this.allowLocal,
+            );
       if (status < 200 || status > 299) error = `answered HTTP ${status}`;
     } catch (err) {
       error = (err as Error).message.slice(0, 200) || "could not connect";

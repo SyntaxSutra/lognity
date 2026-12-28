@@ -32,7 +32,9 @@ test("hands out the three helper files, and shows the quick start without a logi
   for (const file of ["lognity.hpp", "lognity.mjs", "lognity.py"]) {
     const download = page.waitForEvent("download");
     await page.getByRole("link", { name: new RegExp(`^${file.replace(".", "\\.")}`) }).click();
-    expect(readFileSync(await (await download).path(), "utf8")).toBe(readFileSync(`public/sdk/${file}`, "utf8"));
+    expect(readFileSync(await (await download).path(), "utf8")).toBe(
+      readFileSync(`public/sdk/${file}`, "utf8"),
+    );
   }
   await expect(page.getByText("PROVIDER_HOST")).toBeHidden(); // technical parts only when asked
   await page.getByText("Connect a real payment, order or message service").click();

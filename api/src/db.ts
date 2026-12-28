@@ -13,7 +13,11 @@ export function createPool(connectionString: string): Pool {
 
 // After a power cut PostgreSQL repairs itself first, and says no until that is finished.
 const NOT_YET = new Set(["57P03", "57P01", "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EAI_AGAIN"]);
-export async function databaseReady(pool: Pick<Pool, "query">, patienceMs = 120_000, pauseMs = 500): Promise<void> {
+export async function databaseReady(
+  pool: Pick<Pool, "query">,
+  patienceMs = 120_000,
+  pauseMs = 500,
+): Promise<void> {
   const end = Date.now() + patienceMs;
   for (let tries = 0; ; tries++) {
     try {

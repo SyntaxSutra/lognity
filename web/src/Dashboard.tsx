@@ -29,7 +29,12 @@ export default function Dashboard() {
         <Button onClick={() => void refetch()}>Try again</Button>
       </main>
     );
-  if (isPending || !me) return <div className="mx-auto max-w-6xl"><RowsSkeleton /></div>;
+  if (isPending || !me)
+    return (
+      <div className="mx-auto max-w-6xl">
+        <RowsSkeleton />
+      </div>
+    );
   if (!me.business) return <NoBusiness email={me.email} />;
   showBusiness(me.business.id); // before the first request that needs it
   return (
@@ -61,7 +66,17 @@ export default function Dashboard() {
 const NoBusiness = ({ email }: { email: string }) => (
   <main className="mx-auto grid min-h-dvh max-w-md content-center gap-4 p-8">
     <h1 className="text-3xl">You are not in a business yet</h1>
-    <p className="text-soft">You are logged in as {email}, but no business has you as a member. Ask an admin for an invitation link and open it here.</p>
-    <Button className="justify-self-start" onClick={() => void api("/auth/logout", { method: "POST" }).finally(() => window.location.assign("/login"))}>Log out</Button>
+    <p className="text-soft">
+      You are logged in as {email}, but no business has you as a member. Ask an admin for an invitation link
+      and open it here.
+    </p>
+    <Button
+      className="justify-self-start"
+      onClick={() =>
+        void api("/auth/logout", { method: "POST" }).finally(() => window.location.assign("/login"))
+      }
+    >
+      Log out
+    </Button>
   </main>
 );

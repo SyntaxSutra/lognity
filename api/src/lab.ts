@@ -123,19 +123,31 @@ export class Lab {
     this.say(run, "client", "sent", `Sent a refund of ₹499.00 with key ${run.key}.`);
     try {
       const both = await Promise.all(
-        Array.from({ length: scenario.twice ? 2 : 1 }, () => this.engine.submit(run.key, refund, scenario.fault)),
+        Array.from({ length: scenario.twice ? 2 : 1 }, () =>
+          this.engine.submit(run.key, refund, scenario.fault),
+        ),
       );
       const { status, body } = both.find((r) => r.status === 201) ?? both[0]!;
       if (status !== 201) throw new Error(body.error ?? `HTTP ${status}`);
       run.jobId = body.id;
       this.say(run, "engine", "saved", `Accepted as ${body.id}. The request is safe on disk.`);
       if (scenario.twice)
-        this.say(run, "client", "again", both.every((r) => r.body.id === body.id)
-          ? `The same request arrived a second time. The engine answered with ${body.id} again and created nothing new.`
-          : "The same request arrived a second time and got a different answer.");
+        this.say(
+          run,
+          "client",
+          "again",
+          both.every((r) => r.body.id === body.id)
+            ? `The same request arrived a second time. The engine answered with ${body.id} again and created nothing new.`
+            : "The same request arrived a second time and got a different answer.",
+        );
     } catch (err) {
       if (!(err instanceof EngineUnavailable)) throw err;
-      this.say(run, "client", "no_answer", "No answer came back. The client cannot tell whether the refund was saved.");
+      this.say(
+        run,
+        "client",
+        "no_answer",
+        "No answer came back. The client cannot tell whether the refund was saved.",
+      );
     }
 
     if (scenario.fault) {
@@ -145,7 +157,8 @@ export class Lab {
           this.say(run, "crash", "crash", "The engine process ended.");
         return h !== null && h.boot_id !== before.boot_id && h;
       });
-      if (!run.steps.some((s) => s.who === "crash")) this.say(run, "crash", "crash", "The engine process ended.");
+      if (!run.steps.some((s) => s.who === "crash"))
+        this.say(run, "crash", "crash", "The engine process ended.");
       const r = now.recovery;
       this.say(
         run,
@@ -171,9 +184,14 @@ export class Lab {
           : `Sent the same request again. The first one was never saved, so the engine accepted it now as ${body.id}.`,
       );
     } else if (scenario.simulate) {
-      this.say(run, "provider", "trouble", scenario.simulate === "slow"
-        ? "The provider is slow. The engine will stop waiting before the money moves."
-        : "The provider pays, but its reply is lost on the way back.");
+      this.say(
+        run,
+        "provider",
+        "trouble",
+        scenario.simulate === "slow"
+          ? "The provider is slow. The engine will stop waiting before the money moves."
+          : "The provider pays, but its reply is lost on the way back.",
+      );
     }
 
     const job = await until("a final state", 60, async () => {
@@ -181,9 +199,14 @@ export class Lab {
       return ["DONE", "DEAD", "CANCELLED"].includes(j.state) && j;
     });
     if (job.maybe_paid)
-      this.say(run, "engine", "checked", job.attempts === 1
-        ? "Asked the provider about this key instead of paying again. The payment was there."
-        : `Asked the provider, which had no payment yet, so it tried again with the same key (${plural(job.attempts, "attempt")}).`);
+      this.say(
+        run,
+        "engine",
+        "checked",
+        job.attempts === 1
+          ? "Asked the provider about this key instead of paying again. The payment was there."
+          : `Asked the provider, which had no payment yet, so it tried again with the same key (${plural(job.attempts, "attempt")}).`,
+      );
     if (scenario.simulate === "slow") await sleep(1500); // let the late first call arrive
 
     run.ledger = (await this.provider.ledger(run.key)).payments;

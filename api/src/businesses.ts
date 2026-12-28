@@ -48,19 +48,28 @@ export function requireKey(pool: Pool) {
       : { rows: [] };
     const row = rows[0];
     if (!row) throw new Refused(401, "bad_key", "send a valid API key: Authorization: Bearer lgn_...");
-    if (row.stale || row.unused) await pool.query("UPDATE api_keys SET last_used_at = now() WHERE id = $1", [row.key_id]);
-    res.locals.client = { id: Number(row.id), name: row.name, home: row.home, keyId: Number(row.key_id), canWrite: row.can_write } satisfies Client;
+    if (row.stale || row.unused)
+      await pool.query("UPDATE api_keys SET last_used_at = now() WHERE id = $1", [row.key_id]);
+    res.locals.client = {
+      id: Number(row.id),
+      name: row.name,
+      home: row.home,
+      keyId: Number(row.key_id),
+      canWrite: row.can_write,
+    } satisfies Client;
     next();
   };
 }
 export function requireWrite(_req: Request, res: Response, next: NextFunction) {
-  if (!(res.locals.client as Client).canWrite) throw new Refused(403, "read_only_key", "this API key can only read");
+  if (!(res.locals.client as Client).canWrite)
+    throw new Refused(403, "read_only_key", "this API key can only read");
   next();
 }
 
 // The engine has one list of keys for everybody, so each key starts with its owner.
 export const clientKey = (businessId: number, key: string) => `p${businessId}:${key}`;
-export const dashboardKey = (businessId: number, userId: number, key: string) => `b${businessId}u${userId}:${key}`;
+export const dashboardKey = (businessId: number, userId: number, key: string) =>
+  `b${businessId}u${userId}:${key}`;
 
 // Which business a job in the engine belongs to. The log says platform_id, and
 // that name stays, because a log can be read for years. A job without one is
@@ -79,35 +88,62 @@ export async function submitJob(
 ): Promise<Answer> {
   const { type = "refund", order_id, currency, amount_cents } = job;
   const limited = movesMoney(type); // the limits are about money
-  const fresh = limited && await inTransaction(pool, async (c) => {
-    // The lock makes requests of one business wait for each other here, so two
-    // of them cannot both use the last bit of a limit.
-    const { rows: [p] } = await c.query("SELECT daily_limit_cents::float8 AS daily FROM businesses WHERE id = $1 FOR UPDATE", [businessId]);
-    const { rows: [old] } = await c.query("SELECT type, order_id, currency, amount_cents::float8 AS amount FROM reservations WHERE key = $1", [key]);
-    if (old) {
-      // Compare here too. The engine may never have seen the first request.
-      if (old.type !== type || old.order_id !== order_id || old.currency !== currency || old.amount !== amount_cents)
-        throw new Refused(409, "key_reused", "this Idempotency-Key was already used with different data");
-      return false;
-    }
-    const { rows: [sums] } = await c.query(
-      `SELECT coalesce(sum(amount_cents) FILTER (WHERE at > now() - interval '1 day' AND currency = $2), 0)::float8 AS day,
+  const fresh =
+    limited &&
+    (await inTransaction(pool, async (c) => {
+      // The lock makes requests of one business wait for each other here, so two
+      // of them cannot both use the last bit of a limit.
+      const {
+        rows: [p],
+      } = await c.query(
+        "SELECT daily_limit_cents::float8 AS daily FROM businesses WHERE id = $1 FOR UPDATE",
+        [businessId],
+      );
+      const {
+        rows: [old],
+      } = await c.query(
+        "SELECT type, order_id, currency, amount_cents::float8 AS amount FROM reservations WHERE key = $1",
+        [key],
+      );
+      if (old) {
+        // Compare here too. The engine may never have seen the first request.
+        if (
+          old.type !== type ||
+          old.order_id !== order_id ||
+          old.currency !== currency ||
+          old.amount !== amount_cents
+        )
+          throw new Refused(409, "key_reused", "this Idempotency-Key was already used with different data");
+        return false;
+      }
+      const {
+        rows: [sums],
+      } = await c.query(
+        `SELECT coalesce(sum(amount_cents) FILTER (WHERE at > now() - interval '1 day' AND currency = $2), 0)::float8 AS day,
               coalesce(sum(amount_cents) FILTER (WHERE order_id = $3 AND currency = $2 AND type = $4), 0)::float8 AS "order"
        FROM reservations WHERE business_id = $1 AND NOT released AND (at > now() - interval '1 day' OR order_id = $3)`,
-      [businessId, currency, order_id, type],
-    );
-    if (orderTotal !== undefined && sums.order + amount_cents! > orderTotal)
-      throw new Refused(422, "over_order_total", `order ${order_id} would be ${type === "refund" ? "refunded more than it cost" : "paid more than it costs"} (${sums.order} of ${orderTotal} is already ${type === "refund" ? "refunded" : "paid"})`);
-    if (p.daily !== null && sums.day + amount_cents! > p.daily)
-      throw new Refused(422, "daily_limit", "this would pass the daily limit of this business");
-    await c.query(
-      "INSERT INTO reservations (key, business_id, order_id, currency, amount_cents, type) VALUES ($1, $2, $3, $4, $5, $6)",
-      [key, businessId, order_id, currency, amount_cents, type],
-    );
-    return true;
-  });
+        [businessId, currency, order_id, type],
+      );
+      if (orderTotal !== undefined && sums.order + amount_cents! > orderTotal)
+        throw new Refused(
+          422,
+          "over_order_total",
+          `order ${order_id} would be ${type === "refund" ? "refunded more than it cost" : "paid more than it costs"} (${sums.order} of ${orderTotal} is already ${type === "refund" ? "refunded" : "paid"})`,
+        );
+      if (p.daily !== null && sums.day + amount_cents! > p.daily)
+        throw new Refused(422, "daily_limit", "this would pass the daily limit of this business");
+      await c.query(
+        "INSERT INTO reservations (key, business_id, order_id, currency, amount_cents, type) VALUES ($1, $2, $3, $4, $5, $6)",
+        [key, businessId, order_id, currency, amount_cents, type],
+      );
+      return true;
+    }));
   // If no clear answer comes, the reservation stays: the job may have been accepted.
-  const answer = await engine.submit(key, { ...job, ...(userId !== undefined && { user_id: userId }), platform_id: businessId });
+  const answer = await engine.submit(key, {
+    ...job,
+    ...(userId !== undefined && { user_id: userId }),
+    platform_id: businessId,
+  });
   const refused = (answer.status >= 400 && answer.status < 500) || answer.status === 507;
   if (refused && fresh) await pool.query("DELETE FROM reservations WHERE key = $1", [key]);
   if (answer.status < 400 && limited && !fresh)

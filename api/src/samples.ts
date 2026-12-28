@@ -22,12 +22,20 @@ export async function loadSamples(pool: Pool, engine: EngineClient): Promise<voi
   // The keys never change, so a second start in the middle adds nothing twice.
   for (const [order_id, amount_cents, simulate, type] of SAMPLES)
     await engine.submit(SAMPLE_KEYS + order_id, {
-      order_id, ...(amount_cents !== null && { amount_cents, currency: "INR" }), reason: "Sample data", ...(simulate && { simulate }), ...(type && { type }),
+      order_id,
+      ...(amount_cents !== null && { amount_cents, currency: "INR" }),
+      reason: "Sample data",
+      ...(simulate && { simulate }),
+      ...(type && { type }),
     });
 }
 
 // The engine may start after the API.
-export async function loadSamplesWhenReady(pool: Pool, engine: EngineClient, stopped: () => boolean): Promise<void> {
+export async function loadSamplesWhenReady(
+  pool: Pool,
+  engine: EngineClient,
+  stopped: () => boolean,
+): Promise<void> {
   for (let i = 0; i < 60 && !stopped(); ++i) {
     try {
       return await loadSamples(pool, engine);

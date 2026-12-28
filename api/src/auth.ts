@@ -92,9 +92,16 @@ const readToken = (req: Request) => readCookie(req, COOKIE);
 // Says only "this browser logged in to this account before". It opens nothing:
 // it just keeps the guesses of strangers from locking that browser out.
 const DEVICE = "lognity_device";
-const deviceMark = (master: string, email: string) => createHmac("sha256", master).update(`device:${email}`).digest("base64url");
+const deviceMark = (master: string, email: string) =>
+  createHmac("sha256", master).update(`device:${email}`).digest("base64url");
 export function rememberDevice(res: Response, master: string, email: string, secure: boolean): void {
-  res.cookie(DEVICE, deviceMark(master, email), { httpOnly: true, sameSite: "strict", secure, path: "/api/auth", maxAge: 365 * 86_400_000 });
+  res.cookie(DEVICE, deviceMark(master, email), {
+    httpOnly: true,
+    sameSite: "strict",
+    secure,
+    path: "/api/auth",
+    maxAge: 365 * 86_400_000,
+  });
 }
 export function knowsDevice(req: Request, master: string, email: string): boolean {
   return timingSafeEqual(sha256(readCookie(req, DEVICE) ?? ""), sha256(deviceMark(master, email)));
@@ -107,7 +114,10 @@ export async function endSession(pool: Pool, req: Request, res: Response): Promi
 }
 
 export async function endOtherSessions(pool: Pool, req: Request, userId: number): Promise<void> {
-  await pool.query("DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2", [userId, sha256(readToken(req) ?? "")]);
+  await pool.query("DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2", [
+    userId,
+    sha256(readToken(req) ?? ""),
+  ]);
 }
 
 export function requireUser(pool: Pool) {
@@ -136,7 +146,8 @@ export const BUSINESS_HEADER = "Lognity-Business";
 export function requireBusiness(pool: Pool) {
   return async (req: Request, res: Response, next: NextFunction) => {
     const wanted = req.get(BUSINESS_HEADER) ?? null;
-    if (wanted !== null && !/^\d{1,15}$/.test(wanted)) throw new Refused(400, "which_business", "this is not a business ID");
+    if (wanted !== null && !/^\d{1,15}$/.test(wanted))
+      throw new Refused(400, "which_business", "this is not a business ID");
     const { rows } = await pool.query(
       `SELECT b.id::float8 AS id, b.name, b.home, m.role FROM members m JOIN businesses b ON b.id = m.business_id
        WHERE m.user_id = $1 AND ($2::bigint IS NULL OR b.id = $2) ORDER BY b.id LIMIT 2`,
@@ -144,14 +155,24 @@ export function requireBusiness(pool: Pool) {
     );
     // The same answer for a business that does not exist.
     if (!rows[0]) throw new Refused(403, "not_member", "You are not a member of this business.");
-    if (rows[1]) throw new Refused(400, "which_business", `You work for more than one business. Send its ID in the ${BUSINESS_HEADER} header.`);
+    if (rows[1])
+      throw new Refused(
+        400,
+        "which_business",
+        `You work for more than one business. Send its ID in the ${BUSINESS_HEADER} header.`,
+      );
     res.locals.business = rows[0] as Business;
     next();
   };
 }
 
 export function requireOwner(_req: Request, res: Response, next: NextFunction) {
-  if (!(res.locals.user as User).owner) throw new Refused(403, "owner_only", "Only the owner of this server can do this, because it affects every business.");
+  if (!(res.locals.user as User).owner)
+    throw new Refused(
+      403,
+      "owner_only",
+      "Only the owner of this server can do this, because it affects every business.",
+    );
   next();
 }
 

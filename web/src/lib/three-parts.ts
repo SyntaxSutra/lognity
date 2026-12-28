@@ -1,5 +1,17 @@
 // Light, paper and pine: what the small models have in common.
-import { BoxGeometry, Color, CylinderGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial, type BufferGeometry, type Object3D, type Scene } from "three";
+import {
+  BoxGeometry,
+  Color,
+  CylinderGeometry,
+  DirectionalLight,
+  Group,
+  HemisphereLight,
+  Mesh,
+  MeshStandardMaterial,
+  type BufferGeometry,
+  type Object3D,
+  type Scene,
+} from "three";
 
 export const PINE = "#1d6549";
 export const PAPER = "#f6f4ee";
@@ -16,7 +28,14 @@ export function light(scene: Scene): void {
   scene.add(sun);
 }
 export type Part = Mesh<BufferGeometry, MeshStandardMaterial>;
-export function part(to: Object3D, geometry: BufferGeometry, color: string, x: number, y: number, z = 0): Part {
+export function part(
+  to: Object3D,
+  geometry: BufferGeometry,
+  color: string,
+  x: number,
+  y: number,
+  z = 0,
+): Part {
   const mesh = new Mesh(geometry, new MeshStandardMaterial({ color, roughness: 0.7 }));
   mesh.position.set(x, y, z);
   mesh.castShadow = mesh.receiveShadow = true;
@@ -27,7 +46,19 @@ export function part(to: Object3D, geometry: BufferGeometry, color: string, x: n
 export const box = (w: number, h: number, d: number) => new BoxGeometry(w, h, d);
 export function makeCoin(size = 1): Group {
   const coin = new Group();
-  part(coin, new CylinderGeometry(0.19 * size, 0.19 * size, 0.05 * size, 48).rotateX(Math.PI / 2), PAPER, 0, 0);
-  part(coin, new CylinderGeometry(0.14 * size, 0.14 * size, 0.062 * size, 48).rotateX(Math.PI / 2), PINE, 0, 0);
+  part(
+    coin,
+    new CylinderGeometry(0.19 * size, 0.19 * size, 0.05 * size, 48).rotateX(Math.PI / 2),
+    PAPER,
+    0,
+    0,
+  );
+  part(
+    coin,
+    new CylinderGeometry(0.14 * size, 0.14 * size, 0.062 * size, 48).rotateX(Math.PI / 2),
+    PINE,
+    0,
+    0,
+  );
   return coin;
 }

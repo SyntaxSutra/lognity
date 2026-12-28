@@ -2,10 +2,16 @@ import { addBusiness, expect, invite, PASSWORD, row, search, send, test, unique,
 
 test("two businesses never see each other", async ({ page, browser, problems }) => {
   test.setTimeout(120_000);
-  const [order, shop, email] = [unique("SECRET"), unique("Shop"), `${unique("staff")}@example.com`.toLowerCase()];
+  const [order, shop, email] = [
+    unique("SECRET"),
+    unique("Shop"),
+    `${unique("staff")}@example.com`.toLowerCase(),
+  ];
   await send(page, order);
   const link = page.url(); // points at a refund of the first business
-  const first = (await page.getByRole("button", { name: /^Business:/, includeHidden: true }).getAttribute("aria-label"))!.replace(/^Business: (.*)\. Change it$/, "$1");
+  const first = (await page
+    .getByRole("button", { name: /^Business:/, includeHidden: true })
+    .getAttribute("aria-label"))!.replace(/^Business: (.*)\. Change it$/, "$1");
 
   await addBusiness(page, shop);
   await page.goto("/app");
@@ -32,7 +38,11 @@ test("two businesses never see each other", async ({ page, browser, problems }) 
   await expect(staff.getByRole("dialog")).not.toContainText(order);
   await staff.goto("/app/settings/server"); // that is the owner's
   await expect(staff).toHaveURL(/\/app\/settings$/);
-  await expect(staff.getByRole("navigation", { name: "Settings" }).getByRole("link")).toHaveText(["Account", "People", "Audit log"]);
+  await expect(staff.getByRole("navigation", { name: "Settings" }).getByRole("link")).toHaveText([
+    "Account",
+    "People",
+    "Audit log",
+  ]);
   await send(staff, `${order}-B`);
   await other.close();
 

@@ -10,26 +10,48 @@ import { orderTotal, withNewNames } from "./job.js";
 import { refundFields, refundFromEngine } from "./refund.js";
 import { randomToken, sha256 } from "./secrets.js";
 
-export const LinkInput = withNewNames(z.strictObject({
-  ...refundFields,
-  order_total_cents: orderTotal,
-  expires_in_hours: z.int().min(1).max(24 * 90).default(24 * 7),
-}));
+export const LinkInput = withNewNames(
+  z.strictObject({
+    ...refundFields,
+    order_total_cents: orderTotal,
+    expires_in_hours: z
+      .int()
+      .min(1)
+      .max(24 * 90)
+      .default(24 * 7),
+  }),
+);
 
-export async function createLink(pool: Pool, publicUrl: string, businessId: number, input: z.infer<typeof LinkInput>) {
+export async function createLink(
+  pool: Pool,
+  publicUrl: string,
+  businessId: number,
+  input: z.infer<typeof LinkInput>,
+) {
   const token = randomToken();
   const { rows } = await pool.query(
     `INSERT INTO refund_links (token_hash, business_id, order_id, amount_cents, currency, order_total_cents,
                                payment_reference, expires_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7, now() + make_interval(hours => $8)) RETURNING id::float8 AS id, expires_at`,
-    [sha256(token), businessId, input.order_id, input.amount_cents, input.currency, input.order_total_cents ?? null,
-     input.payment_reference ?? null, input.expires_in_hours],
+    [
+      sha256(token),
+      businessId,
+      input.order_id,
+      input.amount_cents,
+      input.currency,
+      input.order_total_cents ?? null,
+      input.payment_reference ?? null,
+      input.expires_in_hours,
+    ],
   );
   return { id: `link-${rows[0].id}`, url: `${publicUrl}/r/${token}`, expires_at: rows[0].expires_at };
 }
 
 async function find(pool: Pool, token: unknown) {
-  const text = z.string().regex(/^[A-Za-z0-9_-]{43}$/).safeParse(token);
+  const text = z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{43}$/)
+    .safeParse(token);
   const { rows } = text.success
     ? await pool.query(
         `SELECT l.*, l.amount_cents::float8 AS amount, l.order_total_cents::float8 AS total, l.expires_at < now() AS expired,
@@ -38,7 +60,8 @@ async function find(pool: Pool, token: unknown) {
         [sha256(text.data)],
       )
     : { rows: [] };
-  if (!rows[0] || rows[0].disabled_at) throw new Refused(404, "no_such_link", "This refund link does not exist.");
+  if (!rows[0] || rows[0].disabled_at)
+    throw new Refused(404, "no_such_link", "This refund link does not exist.");
   return rows[0];
 }
 
@@ -64,15 +87,23 @@ export function linkRoutes(app: Express, pool: Pool, engine: EngineClient, limit
       refund,
     };
   };
-  app.get("/api/links/:token", limit, async (req: Request, res: Response) => void res.json(await view(await find(pool, req.params.token))));
+  app.get(
+    "/api/links/:token",
+    limit,
+    async (req: Request, res: Response) => void res.json(await view(await find(pool, req.params.token))),
+  );
 
   app.post("/api/links/:token/claim", limit, async (req: Request, res: Response) => {
-    const { reason } = z.strictObject({ reason: z.string().trim().max(200).default("") }).parse(req.body ?? {});
+    const { reason } = z
+      .strictObject({ reason: z.string().trim().max(200).default("") })
+      .parse(req.body ?? {});
     const link = await find(pool, req.params.token);
     if (link.expired && !link.claimed_at) throw new Refused(410, "expired", "This refund link has expired.");
     // The first reason is kept. A second click then sends exactly the same
     // request with the same key, and the engine finds the first refund.
-    const { rows: [kept] } = await pool.query(
+    const {
+      rows: [kept],
+    } = await pool.query(
       `UPDATE refund_links SET claimed_at = coalesce(claimed_at, now()), reason = coalesce(reason, $2)
        WHERE id = $1 RETURNING reason`,
       [link.id, reason],
@@ -86,12 +117,27 @@ export function linkRoutes(app: Express, pool: Pool, engine: EngineClient, limit
     };
     let job;
     try {
-      job = accepted(await submitJob(pool, engine, Number(link.business_id), clientKey(Number(link.business_id), `link-${link.id}`), refund, { orderTotal: link.total ?? undefined }));
+      job = accepted(
+        await submitJob(
+          pool,
+          engine,
+          Number(link.business_id),
+          clientKey(Number(link.business_id), `link-${link.id}`),
+          refund,
+          { orderTotal: link.total ?? undefined },
+        ),
+      );
     } catch (err) {
       if (!(err instanceof Refused)) throw err;
-      await pool.query("UPDATE refund_links SET claimed_at = NULL WHERE id = $1 AND job_id IS NULL", [link.id]);
+      await pool.query("UPDATE refund_links SET claimed_at = NULL WHERE id = $1 AND job_id IS NULL", [
+        link.id,
+      ]);
       // The customer should not read about limits they know nothing of.
-      throw new Refused(err.status, err.code, `This refund cannot be paid right now. Please contact ${link.name}.`);
+      throw new Refused(
+        err.status,
+        err.code,
+        `This refund cannot be paid right now. Please contact ${link.name}.`,
+      );
     }
     await pool.query("UPDATE refund_links SET job_id = $2 WHERE id = $1", [link.id, job.id]);
     res.json(await view({ ...link, claimed_at: new Date(), job_id: job.id }));
@@ -101,7 +147,10 @@ export function linkRoutes(app: Express, pool: Pool, engine: EngineClient, limit
   app.get("/r/:token", async (req, res, next) => {
     const link = await find(pool, req.params.token).catch(() => null);
     const origins = ["'self'", ...(link?.allowed_origins ?? [])].join(" ");
-    const csp = String(res.getHeader("Content-Security-Policy") ?? "").replace(/frame-ancestors [^;]+/, `frame-ancestors ${origins}`);
+    const csp = String(res.getHeader("Content-Security-Policy") ?? "").replace(
+      /frame-ancestors [^;]+/,
+      `frame-ancestors ${origins}`,
+    );
     res.setHeader("Content-Security-Policy", csp);
     res.removeHeader("X-Frame-Options");
     res.setHeader("Cache-Control", "no-store");

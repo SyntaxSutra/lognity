@@ -5,14 +5,38 @@ import { z } from "zod";
 import type { Pool } from "./db.js";
 import type { EngineClient } from "./engine.js";
 import { failure } from "./errors.js";
-import { ClientKey, JobId, jobFromEngine, jobFromRow, JobInput, STATUS_STATES, STATUSES, timelineStep, toPayload, TYPES, type JobStatus, type Payload } from "./job.js";
+import {
+  ClientKey,
+  JobId,
+  jobFromEngine,
+  jobFromRow,
+  JobInput,
+  STATUS_STATES,
+  STATUSES,
+  timelineStep,
+  toPayload,
+  TYPES,
+  type JobStatus,
+  type Payload,
+} from "./job.js";
 import { createLink, LinkInput } from "./links.js";
 import { openapi } from "./openapi.js";
-import { accepted, clientKey, isOwn, Refused, requireKey, requireWrite, submitJob, type Client } from "./businesses.js";
+import {
+  accepted,
+  clientKey,
+  isOwn,
+  Refused,
+  requireKey,
+  requireWrite,
+  submitJob,
+  type Client,
+} from "./businesses.js";
 import { REFUND_STATUS, refundFromEngine, refundFromRow, RefundInput, type RefundStatus } from "./refund.js";
 import { sha256 } from "./secrets.js";
 
-const moment = z.iso.datetime({ offset: true, message: "use a moment such as 2026-12-25T00:00:00Z" }).optional();
+const moment = z.iso
+  .datetime({ offset: true, message: "use a moment such as 2026-12-25T00:00:00Z" })
+  .optional();
 const Page = z.object({
   order_id: z.string().max(64).optional(),
   from: moment, // this moment and later
@@ -21,46 +45,74 @@ const Page = z.object({
   before: JobId.optional(),
 });
 const JobList = Page.extend({ status: z.enum(STATUSES).optional(), type: z.enum(TYPES).optional() });
-const RefundList = Page.extend({ status: z.enum(Object.keys(REFUND_STATUS) as [RefundStatus, ...RefundStatus[]]).optional() });
+const RefundList = Page.extend({
+  status: z.enum(Object.keys(REFUND_STATUS) as [RefundStatus, ...RefundStatus[]]).optional(),
+});
 
-export function publicApi(pool: Pool, engine: EngineClient, options: { demoMode: boolean; publicUrl: string; keyLimit?: number }) {
+export function publicApi(
+  pool: Pool,
+  engine: EngineClient,
+  options: { demoMode: boolean; publicUrl: string; keyLimit?: number },
+) {
   const v1 = Router();
   v1.get("/openapi.json", (_req, res) => void res.json(openapi(options.publicUrl)));
-  v1.use(rateLimit({
-    windowMs: 60_000,
-    limit: options.keyLimit ?? 600,
-    keyGenerator: (req) => {
-      const key = req.get("Authorization");
-      return key ? sha256(key).toString("hex") : ipKeyGenerator(req.ip ?? "");
-    },
-    message: failure("rate_limited", "too many requests, slow down"),
-  }));
+  v1.use(
+    rateLimit({
+      windowMs: 60_000,
+      limit: options.keyLimit ?? 600,
+      keyGenerator: (req) => {
+        const key = req.get("Authorization");
+        return key ? sha256(key).toString("hex") : ipKeyGenerator(req.ip ?? "");
+      },
+      message: failure("rate_limited", "too many requests, slow down"),
+    }),
+  );
   v1.use(requireKey(pool));
 
   const client = (res: Response) => res.locals.client as Client;
   // Asks the engine, because the copy in PostgreSQL is a moment behind.
   const own = async (res: Response, id: unknown, onlyRefunds: boolean) => {
     const { status, body } = await engine.find(JobId.parse(id));
-    if (status !== 200 || !isOwn(body, client(res)) || (onlyRefunds && (body.payload.type ?? "refund") !== "refund"))
+    if (
+      status !== 200 ||
+      !isOwn(body, client(res)) ||
+      (onlyRefunds && (body.payload.type ?? "refund") !== "refund")
+    )
       throw new Refused(404, "not_found", onlyRefunds ? "no such refund" : "no such job");
     return body;
   };
   const submit = async (req: Request, res: Response, payload: Payload, orderTotal?: number) => {
     const key = ClientKey.parse(req.get("Idempotency-Key"), { path: ["Idempotency-Key"] } as any);
-    if (payload.simulate && !options.demoMode) throw new Refused(400, "demo_only", "simulate works only in demo mode");
-    const answer = await submitJob(pool, engine, client(res).id, clientKey(client(res).id, key), payload, { orderTotal });
+    if (payload.simulate && !options.demoMode)
+      throw new Refused(400, "demo_only", "simulate works only in demo mode");
+    const answer = await submitJob(pool, engine, client(res).id, clientKey(client(res).id, key), payload, {
+      orderTotal,
+    });
     res.status(answer.status);
     return accepted(answer);
   };
-  const list = async (res: Response, f: z.infer<typeof Page>, statuses: JobStatus[] | null, type: string | null) => {
+  const list = async (
+    res: Response,
+    f: z.infer<typeof Page>,
+    statuses: JobStatus[] | null,
+    type: string | null,
+  ) => {
     const { rows } = await pool.query(
       `SELECT * FROM jobs WHERE business_id = $1 AND ($2::text IS NULL OR order_id = $2)
          AND ($3::text[] IS NULL OR state = ANY ($3)) AND ($6::text IS NULL OR type = $6)
          AND ($7::timestamptz IS NULL OR created_at >= $7) AND ($8::timestamptz IS NULL OR created_at < $8)
          AND ($4::bigint IS NULL OR substr(id, 5)::bigint < $4)
        ORDER BY substr(id, 5)::bigint DESC LIMIT $5`,
-      [client(res).id, f.order_id ?? null, statuses?.flatMap((s) => STATUS_STATES[s]) ?? null, f.before?.slice(4) ?? null, f.limit + 1,
-        type, f.from ?? null, f.to ?? null],
+      [
+        client(res).id,
+        f.order_id ?? null,
+        statuses?.flatMap((s) => STATUS_STATES[s]) ?? null,
+        f.before?.slice(4) ?? null,
+        f.limit + 1,
+        type,
+        f.from ?? null,
+        f.to ?? null,
+      ],
     );
     return { rows: rows.slice(0, f.limit), has_more: rows.length > f.limit };
   };
@@ -82,7 +134,9 @@ export function publicApi(pool: Pool, engine: EngineClient, options: { demoMode:
   });
   v1.get("/jobs/:id", async (req, res) => {
     const job = await own(res, req.params.id, false);
-    const { rows } = await pool.query("SELECT type, data FROM events WHERE job_id = $1 ORDER BY seq", [job.id]);
+    const { rows } = await pool.query("SELECT type, data FROM events WHERE job_id = $1 ORDER BY seq", [
+      job.id,
+    ]);
     res.json({ ...jobFromEngine(job), timeline: rows.map(timelineStep) });
   });
 
@@ -96,7 +150,10 @@ export function publicApi(pool: Pool, engine: EngineClient, options: { demoMode:
     const { rows, has_more } = await list(res, f, f.status ? REFUND_STATUS[f.status] : null, "refund");
     res.json({ refunds: rows.map(refundFromRow), has_more });
   });
-  v1.get("/refunds/:id", async (req, res) => void res.json(refundFromEngine(await own(res, req.params.id, true))));
+  v1.get(
+    "/refunds/:id",
+    async (req, res) => void res.json(refundFromEngine(await own(res, req.params.id, true))),
+  );
 
   for (const kind of ["jobs", "refunds"] as const)
     for (const action of ["retry", "cancel"] as const)
@@ -108,7 +165,9 @@ export function publicApi(pool: Pool, engine: EngineClient, options: { demoMode:
       });
 
   v1.post("/refund_links", requireWrite, async (req: Request, res: Response) => {
-    res.status(201).json(await createLink(pool, options.publicUrl, client(res).id, LinkInput.parse(req.body)));
+    res
+      .status(201)
+      .json(await createLink(pool, options.publicUrl, client(res).id, LinkInput.parse(req.body)));
   });
   return v1;
 }

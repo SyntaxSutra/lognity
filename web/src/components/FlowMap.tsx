@@ -22,11 +22,25 @@ interface Layout {
 }
 const WIDE: Layout = {
   size: [920, 236],
-  at: { client: [84, 60], api: [312, 60], engine: [564, 60], provider: [836, 60], log: [564, 192], db: [312, 192] },
+  at: {
+    client: [84, 60],
+    api: [312, 60],
+    engine: [564, 60],
+    provider: [836, 60],
+    log: [564, 192],
+    db: [312, 192],
+  },
 };
 const NARROW: Layout = {
   size: [350, 400],
-  at: { client: [84, 40], api: [84, 146], engine: [84, 252], log: [84, 358], provider: [266, 252], db: [266, 146] },
+  at: {
+    client: [84, 40],
+    api: [84, 146],
+    engine: [84, 252],
+    log: [84, 358],
+    provider: [266, 252],
+    db: [266, 146],
+  },
 };
 const LINKS: { from: Name; to: Name; label: string; dy?: number }[] = [
   { from: "client", to: "api", label: "refund" },
@@ -41,18 +55,28 @@ const H = 62;
 function Picture({ state, layout, className }: { state: FlowState; layout: Layout; className: string }) {
   const still = useReducedMotion();
   const down = state.engine === "down";
-  const engineColor = down ? "var(--color-bad)" : state.engine === "up" ? "var(--color-ok)" : "var(--color-warn)";
+  const engineColor = down
+    ? "var(--color-bad)"
+    : state.engine === "up"
+      ? "var(--color-ok)"
+      : "var(--color-warn)";
   const sub = (n: Name) =>
     n === "engine"
       ? { up: "running", down: "stopped", paused: "paused" }[state.engine]
       : n === "provider"
-        ? state.provider ? "knows each key" : "not available"
+        ? state.provider
+          ? "knows each key"
+          : "not available"
         : NODES[n].sub;
   const cut = (n: Name) => (n === "engine" && down) || (n === "provider" && !state.provider);
 
   return (
-    <svg viewBox={`0 0 ${layout.size[0]} ${layout.size[1]}`} className={className} role="img"
-      aria-label={`How a refund travels. The engine is ${sub("engine")}, the provider ${sub("provider")}.`}>
+    <svg
+      viewBox={`0 0 ${layout.size[0]} ${layout.size[1]}`}
+      className={className}
+      role="img"
+      aria-label={`How a refund travels. The engine is ${sub("engine")}, the provider ${sub("provider")}.`}
+    >
       {LINKS.map(({ from, to, label }, i) => {
         const [x1, y1] = layout.at[from];
         const [x2, y2] = layout.at[to];
@@ -61,7 +85,12 @@ function Picture({ state, layout, className }: { state: FlowState; layout: Layou
         const path = `M${x1} ${y1}L${x2} ${y2}`;
         return (
           <g key={label}>
-            <path d={path} stroke={broken ? "var(--color-bad)" : "var(--color-line)"} strokeWidth="2" strokeDasharray={broken ? "3 7" : undefined} />
+            <path
+              d={path}
+              stroke={broken ? "var(--color-bad)" : "var(--color-line)"}
+              strokeWidth="2"
+              strokeDasharray={broken ? "3 7" : undefined}
+            />
             {!still && !broken && state.busy && state.engine === "up" && (
               <circle r="4" fill="var(--color-accent-ink)">
                 <animateMotion dur="1.5s" begin={`${i * 0.28}s`} repeatCount="indefinite" path={path} />
@@ -86,14 +115,39 @@ function Picture({ state, layout, className }: { state: FlowState; layout: Layou
         return (
           <g key={n} transform={`translate(${x - W / 2} ${y - H / 2})`}>
             {n === "engine" && !still && state.engine !== "up" && (
-              <rect x="-5" y="-5" width={W + 10} height={H + 10} rx="17" fill="none" stroke={engineColor} strokeOpacity="0.5">
-                <animate attributeName="stroke-opacity" values="0.6;0.1;0.6" dur="1.2s" repeatCount="indefinite" />
+              <rect
+                x="-5"
+                y="-5"
+                width={W + 10}
+                height={H + 10}
+                rx="17"
+                fill="none"
+                stroke={engineColor}
+                strokeOpacity="0.5"
+              >
+                <animate
+                  attributeName="stroke-opacity"
+                  values="0.6;0.1;0.6"
+                  dur="1.2s"
+                  repeatCount="indefinite"
+                />
               </rect>
             )}
-            <rect width={W} height={H} rx="12" fill="var(--color-raised)" stroke={live ? color : "var(--color-line)"} strokeWidth={live ? 1.5 : 1} />
+            <rect
+              width={W}
+              height={H}
+              rx="12"
+              fill="var(--color-raised)"
+              stroke={live ? color : "var(--color-line)"}
+              strokeWidth={live ? 1.5 : 1}
+            />
             <Icon x="13" y="20" width="21" height="21" color="var(--color-accent-ink)" />
-            <text x="45" y="27" className="fill-ink text-[14px] font-semibold">{title}</text>
-            <text x="45" y="45" className="fill-soft text-[11.5px]">{sub(n)}</text>
+            <text x="45" y="27" className="fill-ink text-[14px] font-semibold">
+              {title}
+            </text>
+            <text x="45" y="45" className="fill-soft text-[11.5px]">
+              {sub(n)}
+            </text>
             {live && <circle cx={W - 15} cy="15" r="4" fill={color} />}
           </g>
         );
