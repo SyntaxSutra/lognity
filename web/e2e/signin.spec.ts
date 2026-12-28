@@ -55,6 +55,24 @@ for (const name of ["Google", "GitHub"])
     }
   });
 
+test("offers only the buttons when passwords are not enough to join", async ({ browser }) => {
+  const page = await (await browser.newContext(nobody)).newPage();
+  await calm(page);
+  await page.route(/\/api\/setup$/, async (r) => {
+    const setup = await (await r.fetch()).json();
+    await r.fulfill({ json: { ...setup, signupPassword: false } });
+  });
+  await be(page, somebody());
+  await page.goto("/login");
+  await expect(page.getByLabel("Email")).toBeVisible(); // who has a password still logs in with it
+  await page.getByRole("link", { name: "Create account" }).click();
+  await expect(page.getByRole("button", { name: "Continue with GitHub" })).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await page.getByRole("button", { name: "Continue with GitHub" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("My business");
+  await page.context().close();
+});
+
 test("says what to do when it does not work out", async ({ browser }) => {
   const page = await (await browser.newContext(nobody)).newPage();
   await be(page, null);

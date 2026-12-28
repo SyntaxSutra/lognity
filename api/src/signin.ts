@@ -12,6 +12,7 @@ import { z } from "zod";
 import { joinBusiness, openAccount } from "./accounts.js";
 import { findUser, type User } from "./auth.js";
 import { Refused } from "./businesses.js";
+import type { Strangers } from "./config.js";
 import { inTransaction, type Client, type Pool } from "./db.js";
 import { letIn } from "./second.js";
 import { randomToken, sha256 } from "./secrets.js";
@@ -135,6 +136,7 @@ export function signInRoutes(
     secure: boolean;
     master: string;
     signup: boolean;
+    strangers: Strangers | null;
   },
 ): void {
   const me = (res: Response) => res.locals.user as User;
@@ -245,12 +247,11 @@ export function signInRoutes(
     if (!who.verified || !z.email().max(200).safeParse(who.email).success) throw new Problem("no_email");
     if (!(await c.query("SELECT 1 FROM users LIMIT 1")).rowCount) throw new Problem("first_account"); // the owner needs a password and maybe a code
     if (!trip.invite_hash && !o.signup) throw new Problem("invite_needed");
-    const id = await openAccount(c, {
-      email: who.email,
-      hash: null,
-      invite: trip.invite_hash,
-      business: "My business",
-    });
+    const id = await openAccount(
+      c,
+      { email: who.email, hash: null, invite: trip.invite_hash, business: "My business" },
+      o.strangers,
+    );
     if (id === null) throw new Problem("email_taken");
     await keep(id);
     return { id, email: who.email };
@@ -292,7 +293,7 @@ export function signInRoutes(
       let problem = "failed";
       if (err instanceof Problem) problem = err.message;
       else if (err instanceof Refused)
-        problem = err.code === "already_member" ? "already_member" : "bad_invite";
+        problem = ["already_member", "full_today"].includes(err.code) ? err.code : "bad_invite";
       else console.error(`signing in with ${p.name} failed: ${(err as Error).message}`); // holds no code and no token
       res.redirect(303, `${connecting ? "/app/settings" : "/login"}?problem=${problem}&with=${p.id}`);
     }

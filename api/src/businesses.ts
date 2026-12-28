@@ -77,6 +77,33 @@ export const dashboardKey = (businessId: number, userId: number, key: string) =>
 export const isOwn = (job: any, business: { id: number; home: boolean }): boolean =>
   job.payload.platform_id === undefined ? business.home : job.payload.platform_id === business.id;
 
+// Counts a new job of a business that a stranger opened. False: there is nothing to count.
+// A key that is known always passes. Whoever asks again must hear what became of the job.
+async function takeSlot(pool: Pool, businessId: number, key: string): Promise<boolean> {
+  const limit = "SELECT daily_jobs AS most FROM businesses WHERE id = $1";
+  if (!(await pool.query(limit, [businessId])).rows[0]?.most) return false;
+  return inTransaction(pool, async (c) => {
+    const { most } = (await c.query(`${limit} FOR UPDATE`, [businessId])).rows[0]; // one at a time
+    const known = await c.query(
+      "SELECT 1 FROM job_slots WHERE key = $1 UNION ALL SELECT 1 FROM jobs WHERE key = $1",
+      [key],
+    );
+    if (known.rowCount) return false;
+    const { rowCount } = await c.query(
+      `INSERT INTO job_slots (key, business_id) SELECT $1, $2
+       WHERE (SELECT count(*) FROM job_slots WHERE business_id = $2 AND at > now() - interval '1 day') < $3`,
+      [key, businessId, most],
+    );
+    if (!rowCount)
+      throw new Refused(
+        422,
+        "daily_jobs",
+        `this business has sent its ${most} jobs for one day, so this one was not accepted`,
+      );
+    return true;
+  });
+}
+
 // Checks the business's limits, then hands the job to the engine.
 export async function submitJob(
   pool: Pool,
@@ -87,7 +114,10 @@ export async function submitJob(
   { orderTotal, userId }: { orderTotal?: number; userId?: number } = {},
 ): Promise<Answer> {
   const { type = "refund", order_id, currency, amount_cents } = job;
-  const limited = movesMoney(type); // the limits are about money
+  const slot = await takeSlot(pool, businessId, key);
+  const giveBack = async () =>
+    void (slot && (await pool.query("DELETE FROM job_slots WHERE key = $1", [key])));
+  const limited = movesMoney(type); // the limits below are about money
   const fresh =
     limited &&
     (await inTransaction(pool, async (c) => {
@@ -137,6 +167,9 @@ export async function submitJob(
         [key, businessId, order_id, currency, amount_cents, type],
       );
       return true;
+    }).catch(async (err) => {
+      await giveBack();
+      throw err;
     }));
   // If no clear answer comes, the reservation stays: the job may have been accepted.
   const answer = await engine.submit(key, {
@@ -145,6 +178,7 @@ export async function submitJob(
     platform_id: businessId,
   });
   const refused = (answer.status >= 400 && answer.status < 500) || answer.status === 507;
+  if (refused) await giveBack();
   if (refused && fresh) await pool.query("DELETE FROM reservations WHERE key = $1", [key]);
   if (answer.status < 400 && limited && !fresh)
     await pool.query(

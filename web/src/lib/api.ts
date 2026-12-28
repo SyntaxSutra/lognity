@@ -20,6 +20,7 @@ export interface Me {
   connected: string[]; // google, github
   signIn: { id: string; name: string }[]; // what the server offers
   signup: boolean;
+  signupPassword: boolean; // or only with the platforms in signIn
   secondStep: boolean; // a code after the password
   canEmail: boolean; // the server can send links by itself
 }

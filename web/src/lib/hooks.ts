@@ -16,6 +16,7 @@ export const MeContext = createContext<Me>({
   connected: [],
   signIn: [],
   signup: false,
+  signupPassword: false,
   secondStep: false,
   canEmail: false,
 });

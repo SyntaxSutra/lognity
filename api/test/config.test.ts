@@ -73,7 +73,26 @@ it("lets strangers sign up only where that is safe or asked for", () => {
   expect(signup(server)).toBe(false);
   expect(signup({ ...server, LOGNITY_DEMO: "1" })).toBe(false);
   expect(signup({ ...server, LOGNITY_SIGNUP: "1" })).toBe(true);
-  expect(() => signup({ ...server, LOGNITY_DEMO: "1", LOGNITY_SIGNUP: "1" })).toThrow("strangers");
+  for (const LOGNITY_SIGNUP of ["1", "verified"])
+    expect(() => signup({ ...server, LOGNITY_DEMO: "1", LOGNITY_SIGNUP })).toThrow("strangers");
+});
+
+it("opens a server to checked emails only, and always with limits", () => {
+  const read = (env: object) => readConfig({ ...server, ...env });
+  const github = { GITHUB_CLIENT_ID: "id", GITHUB_CLIENT_SECRET: "secret" };
+  expect(read({ LOGNITY_SIGNUP: "verified", ...github })).toMatchObject({
+    signup: true,
+    signupPassword: false,
+    strangers: { jobsPerDay: 200, accountsPerDay: 50 },
+  });
+  expect(() => read({ LOGNITY_SIGNUP: "verified" })).toThrow("GITHUB_CLIENT_ID");
+  expect(() => read({ LOGNITY_SIGNUP: "yes" })).toThrow("0, 1 or verified");
+  expect(read({ LOGNITY_SIGNUP: "1" })).toMatchObject({
+    signupPassword: true,
+    strangers: { jobsPerDay: 200 },
+  });
+  expect(read(github)).toMatchObject({ signup: false, signupPassword: false, strangers: null });
+  expect(readConfig({ LOGNITY_DEMO: "1" }).strangers).toBe(null); // your own computer
 });
 
 it("offers Google and GitHub only with an ID and a secret", () => {

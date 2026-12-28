@@ -102,7 +102,8 @@ const Server = () => (
 
 // How people can get in. It is set where the server is started, so this only tells.
 function Doors() {
-  const { signup, signIn, canEmail } = useMe();
+  const { signup, signupPassword, signIn, canEmail } = useMe();
+  const names = signIn.map((p) => p.name);
   return (
     <Card>
       <CardTitle title="How people get in" note="Set where Lognity is started. See docs/sign-in.md." />
@@ -110,13 +111,17 @@ function Doors() {
         <div className="flex justify-between gap-6 py-3">
           <dt className="font-medium">Create account</dt>
           <dd className="text-right text-soft">
-            {signup ? "Anybody can, with a business of their own" : "Only with an invitation"}
+            {!signup
+              ? "Only with an invitation"
+              : signupPassword
+                ? "Anybody can, with a business of their own"
+                : `Anybody with ${names.join(" or ")}, with a business of their own`}
           </dd>
         </div>
         <div className="flex justify-between gap-6 py-3">
           <dt className="font-medium">Log in with</dt>
           <dd className="text-right text-soft">
-            {["Password", ...signIn.map((p) => p.name)].join(", ")}
+            {["Password", ...names].join(", ")}
             {!signIn.length && ". Google and GitHub are not set up"}
           </dd>
         </div>
