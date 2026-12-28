@@ -109,7 +109,7 @@ function Lane({ name, text, line, count, over, good, dead }: { name: string; tex
   const Icon: LucideIcon = good ? CircleCheck : CircleX;
   return (
     <div className={`p-4 transition-colors duration-500 sm:px-6 sm:py-5 ${over ? (good ? "bg-[#14593f]" : "bg-[#7d1f19]") : dead ? "bg-[#3a1512]" : "bg-pine-deep"}`}>
-      <h3 className="font-sans! text-sm font-semibold text-birch/85">{name}</h3>
+      <h2 className="font-sans! text-sm font-semibold text-birch/85">{name}</h2>
       {over ? (
         <p className="display anim-pop mt-1 flex origin-left items-center gap-2 text-xl leading-tight font-semibold text-white sm:text-3xl"><Icon className="size-5 shrink-0 max-sm:hidden sm:size-7" aria-hidden /><span>1 request, <span className="whitespace-nowrap">{plural(count)}</span></span></p>
       ) : (

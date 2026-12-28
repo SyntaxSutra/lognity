@@ -13,7 +13,8 @@ import { HealthButton } from "./Health";
 import { JobDrawer } from "./JobDrawer";
 import { Slide } from "./Slide";
 import { showTour, Tour } from "./Tour";
-import { Button, Field, inputClass, Modal } from "./ui";
+import { Modal } from "./Dialog";
+import { Button, Field, inputClass } from "./ui";
 
 const TABS = [
   ["/app", "Home", House, "home"],

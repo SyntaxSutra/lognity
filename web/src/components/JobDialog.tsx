@@ -5,7 +5,8 @@ import { newKey, sendJob, type Behaviour, type JobType } from "../lib/api";
 import { parseAmount } from "../lib/format";
 import { useGet, useMe, useOpenJob } from "../lib/hooks";
 import { KINDS, TYPES } from "../lib/plain";
-import { Button, ErrorText, Field, inputClass, Modal } from "./ui";
+import { Modal } from "./Dialog";
+import { Button, ErrorText, Field, inputClass } from "./ui";
 
 const SIMULATIONS = [
   ["", "Nothing, work normally"],

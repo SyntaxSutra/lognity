@@ -5,7 +5,8 @@ import { useGet, useOpenJob } from "../lib/hooks";
 import { KINDS, problem, sender, story } from "../lib/plain";
 import { CancelButton, RetryButton } from "./JobActions";
 import { Timeline } from "./Timeline";
-import { Drawer, ErrorText, RowsSkeleton, StateBadge, TestBadge } from "./ui";
+import { Drawer } from "./Dialog";
+import { ErrorText, RowsSkeleton, StateBadge, TestBadge } from "./ui";
 
 export function JobDrawer() {
   const [id, open] = useOpenJob();

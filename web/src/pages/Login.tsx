@@ -5,7 +5,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { Logo } from "../components/Brand";
 import { Log3D, type LogHandle } from "../components/Log3D";
 import { Slide } from "../components/Slide";
-import { CodeInput } from "../components/SecondStep";
+import { CodeInput } from "../components/CodeInput";
 import { signInProblem, SignInWith, type SignIn } from "../components/SignInWith";
 import { Button, ErrorText, Field, inputClass } from "../components/ui";
 import { api, openBusiness, type Me } from "../lib/api";

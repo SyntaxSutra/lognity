@@ -2,7 +2,8 @@ import { ArrowLeft, ExternalLink, KeyRound, Plus, RotateCw, Send, Trash2 } from 
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { Code, CodeTabs, CopyButton } from "../components/Code";
-import { Button, Card, CardTitle, Confirm, Empty, ErrorText, Field, inputClass, Modal, Mono, PageTitle, RowsSkeleton, Td, Th } from "../components/ui";
+import { Confirm, Modal } from "../components/Dialog";
+import { Button, Card, CardTitle, Empty, ErrorText, Field, inputClass, Mono, PageTitle, RowsSkeleton, Td, Th } from "../components/ui";
 import { api, type Behaviour } from "../lib/api";
 import { dateTime, money, parseAmount } from "../lib/format";
 import { useAction, useCan, useGet, useMe } from "../lib/hooks";

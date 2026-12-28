@@ -7,6 +7,7 @@ import { box, light, PAPER, part, type Part } from "./three-parts";
 // What the picture shows, one after the other. The texts beside it use the same numbers.
 export const BEAT = { ready: 0, asked: 1, written: 2, paid: 3, killed: 4, back: 5, again: 6, done: 7 } as const;
 export interface Crash3d {
+  ready: Promise<void>;
   show(beat: number): void;
   dispose(): void;
 }
@@ -244,6 +245,7 @@ export function openCrash(host: HTMLElement, onLost: () => void, onPick: () => v
   }
 
   return {
+    ready: stage.ready,
     show(beat) {
       if (beat < shown || beat === 0) clear();
       for (let b = beat < shown ? 1 : shown + 1; b <= beat; b++) ACTS[b]?.();

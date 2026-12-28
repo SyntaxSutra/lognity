@@ -8,6 +8,7 @@ export interface Stage {
   inside: () => boolean;
   still: boolean; // the person asked for less motion
   redraw: () => void;
+  ready: Promise<void>; // until then nothing is drawn
   dispose: () => void;
 }
 
@@ -42,6 +43,7 @@ export function openStage(
   const pointer = new Vector2();
   let over = false;
   let visible = false;
+  let prepared = false;
   let handle = 0;
   let last = 0;
   let clock = 0;
@@ -70,7 +72,7 @@ export function openStage(
     plan();
   };
   const plan = () => {
-    if (!handle && visible && !document.hidden) handle = requestAnimationFrame(draw);
+    if (!handle && prepared && visible && !document.hidden) handle = requestAnimationFrame(draw);
   };
   const wake = () => {
     last = 0;
@@ -90,6 +92,13 @@ export function openStage(
     if (visible) wake();
   });
   seen.observe(host);
+
+  // The graphics card gets its programs ready beside the page. Drawing at once would make
+  // the page wait for them. The caller fills the scene first, so this starts a moment later.
+  const ready = Promise.resolve().then(() => renderer.compileAsync(scene, camera)).then(() => {
+    prepared = true;
+    wake();
+  });
 
   const stop = new AbortController();
   const listen = { signal: stop.signal };
@@ -111,6 +120,7 @@ export function openStage(
     scene, pointer, still,
     inside: () => over,
     redraw: plan,
+    ready,
     dispose() {
       stop.abort();
       size.disconnect();

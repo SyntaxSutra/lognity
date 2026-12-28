@@ -56,7 +56,7 @@ export function Landing() {
         <div aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_52%,#1d6149,transparent_75%)]" />
         <SiteHeader dark />
         <section className={`${wrap} relative pt-4 pb-14 sm:pt-6 lg:pb-20`}>
-          <div className="stagger grid items-end gap-x-12 gap-y-4 lg:grid-cols-[1.35fr_1fr]">
+          <div className="grid items-end gap-x-12 gap-y-4 lg:grid-cols-[1.35fr_1fr]">
             <h1 className="text-[clamp(2.4rem,min(6.4vw,10svh),5rem)] leading-[0.98] font-semibold tracking-[-0.035em]">Kill the server. <span className="whitespace-nowrap">It still pays once.</span></h1>
             <p className="max-w-[36rem] text-lg leading-relaxed text-birch/85 lg:pb-1.5">Lognity runs refunds and payments for your app. If a server dies while the money is moving, it finds out what happened before it does anything else.</p>
           </div>
@@ -68,13 +68,13 @@ export function Landing() {
         </section>
       </div>
 
-      <section className={`${wrap} py-20 lg:py-28`}>
+      <section className={`later ${wrap} py-20 lg:py-28`}>
         <h2 className="mb-10 max-w-[22ch] text-4xl leading-[1.02] font-bold tracking-[-0.035em] text-balance sm:text-5xl">Switch the protection off, and money goes out twice</h2>
         <Protection />
         <p className="mt-12 border-t border-line pt-6 text-lg text-soft">The longest run with the protection on: <b className="font-semibold text-ink">10,000 kills, 22,845 jobs, 0 done twice and 0 lost.</b> The test comes with the code.</p>
       </section>
 
-      <section className={`reveal ${wrap} grid gap-10 py-20 lg:grid-cols-[1.1fr_1fr] lg:py-28`}>
+      <section className={`later reveal ${wrap} grid gap-10 py-20 lg:grid-cols-[1.1fr_1fr] lg:py-28`}>
         <h2 className="text-4xl leading-[1.02] font-bold tracking-[-0.035em] text-balance sm:text-5xl">The expensive bug is the one where nobody knows</h2>
         <div className="space-y-4 text-lg leading-relaxed text-soft">
           <p>Your server asks the bank to refund ₹499. The bank does it. Then the connection drops, or a deploy restarts the server, before the answer arrives.</p>
@@ -82,13 +82,13 @@ export function Landing() {
         </div>
       </section>
 
-      <section id="how" className={`${wrap} scroll-mt-6 pb-20 lg:pb-28`}>
+      <section id="how" className={`later ${wrap} scroll-mt-6 pb-20 lg:pb-28`}>
         <h2 className="text-4xl leading-[1.02] font-bold tracking-[-0.035em] sm:text-5xl">Follow one refund</h2>
         <p className="mt-4 mb-10 max-w-[52ch] text-lg leading-relaxed text-soft">Asha sends back a ₹499 lamp. Choose what goes wrong, and watch what happens to the money.</p>
         <Walk />
       </section>
 
-      <section className={`reveal ${wrap} py-20 lg:py-28`}>
+      <section className={`later reveal ${wrap} py-20 lg:py-28`}>
         <h2 className="max-w-[16ch] text-4xl leading-[1.02] font-bold tracking-[-0.035em] sm:text-5xl">Two ways to add it</h2>
         <div className="mt-12 grid gap-14 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
           <div className="min-w-0">
@@ -105,7 +105,7 @@ export function Landing() {
         <Link to="/developers" className="mt-12 inline-flex items-center gap-1.5 border-b-2 border-accent pb-0.5 text-lg font-semibold hover:border-ink">Read the five minute guide <ArrowUpRight className="size-5" aria-hidden /></Link>
       </section>
 
-      <section className="bg-raised">
+      <section className="later bg-raised">
         <div className={`${wrap} grid gap-12 py-20 lg:grid-cols-[1fr_1.6fr] lg:py-28`}>
           <h2 className="text-4xl leading-[1.02] font-bold tracking-[-0.035em] sm:text-5xl">What it looks after for you</h2>
           <dl className="divide-y divide-line border-y border-line">
@@ -118,7 +118,7 @@ export function Landing() {
         </div>
       </section>
 
-      <section className={`reveal ${wrap} py-20 lg:py-28`}>
+      <section className={`later reveal ${wrap} py-20 lg:py-28`}>
         <h2 className="text-4xl font-bold tracking-[-0.035em] sm:text-5xl">Fair questions</h2>
         <div className="mt-10 max-w-3xl divide-y divide-line border-y border-line">
           <Question q="Does it move real money?">Not out of the box. It comes with a simulated payment company, so you can break things safely. To pay for real, you connect your payment company through a small adapter with two calls: pay, and "did you pay this?".</Question>

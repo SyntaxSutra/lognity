@@ -1,6 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import type { Log3d } from "../lib/log3d";
 import { SAMPLE } from "../lib/rings";
+import { whenCalm } from "../lib/use-picture";
 import { Rings } from "./Rings";
 
 export type LogHandle = Pick<Log3d, "mood" | "ripple" | "refuse">;
@@ -22,18 +23,20 @@ export function Log3D({ ref, className = "", flat = "" }: { ref?: Ref<LogHandle>
       log.current?.dispose();
       log.current = null;
     };
-    import("../lib/log3d")
-      .then(({ openLog }) => {
+    const cancel = whenCalm(host.current!, () => void import("../lib/log3d")
+      .then(async ({ openLog }) => {
         if (gone) return;
         log.current = openLog(host.current!, SAMPLE, () => {
           close();
           setState("flat");
         });
-        setState("ready");
+        await log.current.ready;
+        if (!gone && log.current) setState("ready");
       })
-      .catch(() => !gone && setState("flat"));
+      .catch(() => !gone && setState("flat")));
     return () => {
       gone = true;
+      cancel();
       close();
     };
   }, []);

@@ -4,7 +4,7 @@ import { Color, CylinderGeometry, ExtrudeGeometry, Group, OrthographicCamera, Pl
 import { box, light, makeCoin, PAPER, PINE, part, RED, type Part } from "./three-parts";
 import { openStage } from "./three-stage";
 
-export interface Track3d { strike(at: number): void; dispose(): void }
+export interface Track3d { ready: Promise<void>; strike(at: number): void; dispose(): void }
 
 const WIDTH = 6; // each of the six stages gets 1, like the columns of text below
 const place = (at: number) => at - 2.5;
@@ -137,6 +137,7 @@ export function openTrack(host: HTMLElement, onLost: () => void, onPick: (at: nu
   }
 
   return {
+    ready: stage.ready,
     strike(next) {
       at = next;
       began = now;

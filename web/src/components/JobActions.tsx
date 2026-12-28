@@ -2,7 +2,8 @@ import { Ban, RotateCw } from "lucide-react";
 import { api, type Job } from "../lib/api";
 import { useAction, useCan } from "../lib/hooks";
 import { KINDS } from "../lib/plain";
-import { Button, Confirm } from "./ui";
+import { Confirm } from "./Dialog";
+import { Button } from "./ui";
 
 export function RetryButton({ job }: { job: Job }) {
   const allowed = useCan("operator");

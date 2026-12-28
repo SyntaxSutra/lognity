@@ -2,7 +2,8 @@ import { Check, Download, Inbox, KeyRound, Play, Send, Settings2, Trash2 } from 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { CodeTabs, CopyButton } from "../components/Code";
-import { Button, Card, Confirm, Empty, ErrorText, inputClass, Mono, PageTitle, RowsSkeleton } from "../components/ui";
+import { Confirm } from "../components/Dialog";
+import { Button, Card, Empty, ErrorText, inputClass, Mono, PageTitle, RowsSkeleton } from "../components/ui";
 import { api, newKey } from "../lib/api";
 import { clock } from "../lib/format";
 import { useAction, useCan, useGet, useMe, useOpenJob } from "../lib/hooks";

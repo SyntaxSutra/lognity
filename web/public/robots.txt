@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /api/
+Disallow: /v1/
+Disallow: /r/
+Disallow: /join
+Disallow: /reset

@@ -6,6 +6,7 @@ import { openStage } from "./three-stage";
 
 export type Mood = "calm" | "down" | "back" | "good";
 export interface Log3d {
+  ready: Promise<void>;
   mood(mood: Mood): void;
   ripple(strength?: number): void;
   refuse(): void; // shakes its head, in red
@@ -184,6 +185,7 @@ export function openLog(host: HTMLElement, slots: Slot[], onLost: () => void): L
   }
 
   return {
+    ready: stage.ready,
     ripple: (strength = 0.5) => wave(strength),
     refuse() {
       if (!still) shake = 1;

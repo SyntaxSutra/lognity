@@ -4,13 +4,9 @@ import { encode } from "uqr";
 import { api } from "../lib/api";
 import { useAction, useMe } from "../lib/hooks";
 import { CopyButton } from "./Code";
-import { Button, Card, CardTitle, ErrorText, Field, inputClass, Modal, Mono } from "./ui";
-
-export const CodeInput = ({ value, onChange, className = "" }: { value: string; onChange: (value: string) => void; className?: string }) => (
-  <Field label="Code" hint="Six digits from your app, or one of your recovery codes.">
-    <input required autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} maxLength={24} className={`${inputClass} font-mono tracking-[0.12em] ${className}`} value={value} onChange={(e) => onChange(e.target.value)} />
-  </Field>
-);
+import { CodeInput } from "./CodeInput";
+import { Modal } from "./Dialog";
+import { Button, Card, CardTitle, ErrorText, Field, inputClass, Mono } from "./ui";
 
 // Black on white in both themes, because some cameras cannot read the reverse.
 function Picture({ text }: { text: string }) {

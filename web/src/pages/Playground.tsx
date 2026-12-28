@@ -2,7 +2,8 @@ import { Copy, CopyPlus, Pencil, RotateCcw, Send, Sparkles } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Route, type RouteHandle } from "../components/Route";
-import { Button, Card, CardTitle, Counter, Empty, Field, inputClass, Mono, PageTitle } from "../components/ui";
+import { Counter } from "../components/Counter";
+import { Button, Card, CardTitle, Empty, Field, inputClass, Mono, PageTitle } from "../components/ui";
 import { businessHeader, ApiError, newKey, type Payment } from "../lib/api";
 import { money, parseAmount, shortKey } from "../lib/format";
 import { useCan, useGet } from "../lib/hooks";

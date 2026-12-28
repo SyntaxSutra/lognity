@@ -6,6 +6,7 @@ import { openStage } from "./three-stage";
 
 export interface RouteState { at: 0 | 1 | 2 | null; bad: boolean; done: boolean }
 export interface Route3d {
+  ready: Promise<void>;
   show(state: RouteState): void;
   burst(count: number, pays: boolean): void; // many requests at once, of which one may go through
   dispose(): void;
@@ -147,6 +148,7 @@ export function openRoute(host: HTMLElement, onLost: () => void): Route3d {
   }
 
   return {
+    ready: stage.ready,
     show(next) {
       if (next.at === state.at && next.bad === state.bad && next.done === state.done) return;
       from.x = next.at === null ? -2 : coin.position.x;
