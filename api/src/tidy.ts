@@ -15,6 +15,8 @@ export async function tidy(pool: Pool): Promise<number> {
         [LINK_DAYS],
       )
     ).rowCount ?? 0;
+  // Two days, though the limit counts one. After that the key is known from the job itself.
+  gone += (await pool.query("DELETE FROM job_slots WHERE at < now() - interval '2 days'")).rowCount ?? 0;
   return gone;
 }
 export function tidyOften(pool: Pool, everyMs = 6 * 3_600_000): () => void {

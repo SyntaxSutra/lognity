@@ -39,7 +39,7 @@ export async function leaveFor(id: string, kind: "start" | "connect", body: obje
   window.location.assign(url);
 }
 
-export function SignInWith({ list, invite }: { list: SignIn[]; invite?: string }) {
+export function SignInWith({ list, invite, alone }: { list: SignIn[]; invite?: string; alone?: boolean }) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   if (!list.length) return null;
@@ -53,9 +53,11 @@ export function SignInWith({ list, invite }: { list: SignIn[]; invite?: string }
   };
   return (
     <div className="mt-6">
-      <p className="flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
-        or
-      </p>
+      {!alone && (
+        <p className="flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+          or
+        </p>
+      )}
       <div className="mt-4 space-y-2.5">
         {list.map((p) => (
           <Button
@@ -88,9 +90,11 @@ export function signInProblem(params: URLSearchParams): string {
     case "email_taken":
       return `This email already has an account here. Log in with your password first. Then connect ${who} in Settings.`;
     case "no_email":
-      return `${who} did not confirm your email address. Confirm it there, or use a password here.`;
+      return `${who} did not confirm your email address. Confirm it there, then try again.`;
     case "invite_needed":
       return `No account here belongs to this ${who} account, and new ones need an invitation. Ask an admin for a link.`;
+    case "full_today":
+      return "Many people joined today, so no account was made. Please try again tomorrow.";
     case "first_account":
       return "The first account owns this server, so it needs a password. You can connect the other one later.";
     case "bad_invite":

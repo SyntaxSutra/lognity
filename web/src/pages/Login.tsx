@@ -276,6 +276,7 @@ const post = (path: string, body: object) => api(path, { method: "POST", body })
 interface Setup {
   needsFirstAccount: boolean;
   signup: boolean;
+  signupPassword: boolean;
   email: boolean;
   signIn: SignIn[];
 }
@@ -326,17 +327,19 @@ export function Login({ isNew = false }: { isNew?: boolean }) {
       <Frame title="Create account">
         <Switch isNew />
         <p className="mt-5 text-soft">
-          You get a business of your own. Nobody else on this server can see it.
+          You get a business of your own. Other businesses on this server cannot see it.
         </p>
-        <AccountForm
-          key="new"
-          askEmail
-          askBusiness
-          newPassword
-          action="Create account"
-          send={(v) => post("/auth/register", v)}
-        />
-        <SignInWith list={data.signIn} />
+        {data.signupPassword && (
+          <AccountForm
+            key="new"
+            askEmail
+            askBusiness
+            newPassword
+            action="Create account"
+            send={(v) => post("/auth/register", v)}
+          />
+        )}
+        <SignInWith list={data.signIn} alone={!data.signupPassword} />
         <Rules />
       </Frame>
     );

@@ -38,6 +38,14 @@ function mailSettings(raw: string, from: string): MailSettings {
   };
 }
 
+// What people whom nobody invited may do on a server. It keeps a small one from filling up.
+export interface Strangers {
+  accountsPerDay: number; // all of them together
+  jobsPerDay: number; // each business
+  changesPerMinute: number; // each address
+}
+const STRANGERS: Strangers = { accountsPerDay: 50, jobsPerDay: 200, changesPerMinute: 240 };
+
 // Refuses to start when the settings are not safe for where the site is reached.
 export function readConfig(env: Env) {
   const port = int(env, "PORT", 8080);
@@ -78,10 +86,12 @@ export function readConfig(env: Env) {
     );
 
   // On your own computer everybody who can reach the site is you. On a server, say so.
-  const signup = env.LOGNITY_SIGNUP ? env.LOGNITY_SIGNUP === "1" : demoMode && here;
+  const wish = env.LOGNITY_SIGNUP || (demoMode && here ? "1" : "0");
+  if (!["0", "1", "verified"].includes(wish)) throw new Error("LOGNITY_SIGNUP must be 0, 1 or verified");
+  const signup = wish !== "0";
   if (signup && demoMode && !here)
     throw new Error(
-      "LOGNITY_SIGNUP=1 with LOGNITY_DEMO=1 lets strangers stop the engine. Set one of them to 0",
+      "an open LOGNITY_SIGNUP with LOGNITY_DEMO=1 lets strangers stop the engine. Set one of them to 0",
     );
   const pair = (name: string) => {
     const [id, secret] = [env[`${name}_CLIENT_ID`]?.trim(), env[`${name}_CLIENT_SECRET`]?.trim()];
@@ -89,6 +99,12 @@ export function readConfig(env: Env) {
       throw new Error(`set both ${name}_CLIENT_ID and ${name}_CLIENT_SECRET, or none of them`);
     return id && secret ? { id, secret } : null;
   };
+  const google = pair("GOOGLE");
+  const github = pair("GITHUB");
+  if (wish === "verified" && !google && !github)
+    throw new Error(
+      "LOGNITY_SIGNUP=verified needs GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET, or the two for Google",
+    );
   const testSignIn = env.LOGNITY_TEST_SIGN_IN_URL ?? "";
   if (testSignIn && !(here && demoMode))
     throw new Error("LOGNITY_TEST_SIGN_IN_URL is only for tests on your own computer");
@@ -101,7 +117,9 @@ export function readConfig(env: Env) {
     port,
     mail: mailUrl ? mailSettings(mailUrl, mailFrom) : null,
     signup,
-    signIn: providers({ google: pair("GOOGLE"), github: pair("GITHUB") }, testSignIn),
+    signupPassword: wish === "1", // or only with Google and GitHub, which have checked the email
+    strangers: signup && !here ? STRANGERS : null,
+    signIn: providers({ google, github }, testSignIn),
     demoMode,
     samples: demoMode && env.LOGNITY_SAMPLES !== "0", // example refunds on the first start
     publicUrl, // where people reach the site; used in invitations and refund links

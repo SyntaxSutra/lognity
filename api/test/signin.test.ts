@@ -28,6 +28,7 @@ const PASSWORD = "correct horse";
 const open = (options = {}) =>
   makeApp({
     signup: true,
+    signupPassword: true,
     signIn: providers(
       { google: { id: "g-id", secret: "google-secret" }, github: { id: "h-id", secret: "github-secret" } },
       base,
@@ -55,6 +56,7 @@ it("lets a stranger make an account that sees only a business of its own", async
   expect((await agent.get("/api/setup")).body).toMatchObject({
     needsFirstAccount: false,
     signup: true,
+    signupPassword: true,
     signIn: [
       { id: "google", name: "Google" },
       { id: "github", name: "GitHub" },

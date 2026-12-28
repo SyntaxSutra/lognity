@@ -7,11 +7,23 @@
 | Your own computer, demo mode | Anybody who opens the page. They get a business of their own and see nothing of yours. |
 | A server | Only people with an invitation from an admin |
 
-`LOGNITY_SIGNUP=1` opens a server for everybody, `0` closes it. Lognity refuses to start with
-an open sign-up **and** demo mode on a public address, because everybody in demo mode can stop
-the engine. The first account always owns the server.
+| `LOGNITY_SIGNUP` | Who can create an account |
+|---|---|
+| `0` | Only people with an invitation |
+| `verified` | Anybody with GitHub or Google, which have checked the email. **Best for an open server** |
+| `1` | Anybody, also with a password. Lognity does not check that such an email is real |
 
-Lognity does not check that a password account's email is real, also when emails are set up.
+Lognity refuses to start with an open sign-up **and** demo mode on a public address, because
+everybody in demo mode can stop the engine. The first account always owns the server.
+
+**On an open server, people whom nobody invited have limits**, so they cannot fill it up:
+
+- 50 new accounts a day, all together. An invitation still works after that.
+- Each gets one business, which may send 200 jobs a day. Your own businesses have no such limit.
+- 240 changes a minute from one address.
+
+To give one business more, change `daily_jobs` in the table `businesses`. Setting
+`LOGNITY_SIGNUP` back to `0` stops new accounts and keeps the ones that are there.
 
 ## A second step at login
 

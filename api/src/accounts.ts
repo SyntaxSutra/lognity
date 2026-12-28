@@ -13,6 +13,7 @@ import {
   type Business,
   type User,
 } from "./auth.js";
+import type { Strangers } from "./config.js";
 import { inTransaction, type Client, type Pool } from "./db.js";
 import { Refused } from "./businesses.js";
 import { plainName, type Mailer } from "./mail.js";
@@ -79,6 +80,7 @@ export async function joinBusiness(c: Client, inviteHash: Buffer, userId: number
 export async function openAccount(
   c: Client,
   a: { email: string; hash: string | null; invite: Buffer | null; business: string },
+  strangers: Strangers | null,
 ): Promise<number | null> {
   const { rows } = await c.query(
     "INSERT INTO users (email, password_hash) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING RETURNING id::float8 AS id",
@@ -88,9 +90,20 @@ export async function openAccount(
   const { id } = rows[0];
   if (a.invite) await joinBusiness(c, a.invite, id);
   else {
+    if (strangers) {
+      await c.query("SELECT pg_advisory_xact_lock(710004)"); // or many at once would all see room
+      const { rows: today } = await c.query(
+        "SELECT count(*)::int AS n FROM audit_log WHERE action = 'user.signup' AND at > now() - interval '1 day'",
+      );
+      if (today[0].n >= strangers.accountsPerDay)
+        throw new Refused(429, "full_today", "Many people joined today. Please try again tomorrow.");
+    }
     const {
       rows: [b],
-    } = await c.query("INSERT INTO businesses (name) VALUES ($1) RETURNING id", [a.business]);
+    } = await c.query("INSERT INTO businesses (name, daily_jobs) VALUES ($1, $2) RETURNING id", [
+      a.business,
+      strangers?.jobsPerDay ?? null,
+    ]);
     await c.query("INSERT INTO members (user_id, business_id, role) VALUES ($1, $2, 'admin')", [id, b.id]);
     await c.query(
       "INSERT INTO audit_log (user_id, email, business_id, action, target) VALUES ($1, $2, $3, 'user.signup', $4)",
@@ -112,6 +125,8 @@ export function accountRoutes(
     publicUrl: string;
     setupCode: string;
     signup: boolean;
+    signupPassword: boolean;
+    strangers: Strangers | null;
     signIn: { id: string; name: string }[];
     mail: Mailer | null;
   },
@@ -126,6 +141,7 @@ export function accountRoutes(
     res.json({
       needsFirstAccount: !rows[0].done,
       signup: o.signup,
+      signupPassword: o.signupPassword,
       signIn: o.signIn.map(({ id, name }) => ({ id, name })),
       email: !!o.mail,
     });
@@ -159,12 +175,18 @@ export function accountRoutes(
       if (!first) {
         if (!input.invite && !o.signup)
           throw new Refused(403, "invite_needed", "New accounts need an invitation from an admin.");
-        const user = await openAccount(c, {
-          email: input.email,
-          hash,
-          invite: input.invite ? sha256(input.invite) : null,
-          business: input.business ?? "My business",
-        });
+        if (!input.invite && !o.signupPassword)
+          throw new Refused(403, "use_sign_in", "Create your account with one of the buttons instead.");
+        const user = await openAccount(
+          c,
+          {
+            email: input.email,
+            hash,
+            invite: input.invite ? sha256(input.invite) : null,
+            business: input.business ?? "My business",
+          },
+          o.strangers,
+        );
         if (user === null)
           throw new Refused(
             409,

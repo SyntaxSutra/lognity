@@ -20,6 +20,7 @@ import { connectRoutes } from "./connect.js";
 import { rebuildCopy, type Copier } from "./copier.js";
 import type { Pool } from "./db.js";
 import { failureAlert, guideRoutes } from "./guide.js";
+import type { Strangers } from "./config.js";
 import {
   EngineUnavailable,
   type Answer,
@@ -59,6 +60,8 @@ export interface AppOptions {
   localWebhooks?: boolean;
   setupCode?: string;
   signup?: boolean; // anybody can make an account, with a business of their own
+  signupPassword?: boolean; // also with a password, whose email nobody has checked
+  strangers?: Strangers | null; // limits for them
   signIn?: Provider[];
   keyLimit?: number;
   trustProxy?: number;
@@ -219,6 +222,17 @@ export function createApp(services: Services, options: AppOptions) {
     }),
   ];
 
+  if (options.strangers)
+    app.use(
+      "/api",
+      rateLimit({
+        windowMs: 60_000,
+        limit: options.strangers.changesPerMinute,
+        skip: (req) => req.method === "GET" || req.method === "HEAD",
+        message: { error: "too many changes in one minute, wait a little" },
+      }),
+    );
+
   app.get("/api/healthz", (_req, res) => void res.json({ ok: true }));
 
   accountRoutes(app, pool, {
@@ -230,6 +244,8 @@ export function createApp(services: Services, options: AppOptions) {
     publicUrl: options.publicUrl,
     setupCode: options.setupCode ?? "",
     signup: options.signup ?? false,
+    signupPassword: options.signupPassword ?? false,
+    strangers: options.strangers ?? null,
     signIn: options.signIn ?? [],
     mail: services.mail ?? null,
   });
@@ -250,6 +266,7 @@ export function createApp(services: Services, options: AppOptions) {
     secure: options.cookieSecure,
     master: options.master,
     signup: options.signup ?? false,
+    strangers: options.strangers ?? null,
   });
   connectRoutes(app, pool, {
     admin,
@@ -297,6 +314,7 @@ export function createApp(services: Services, options: AppOptions) {
       connected: login.connected,
       signIn: (options.signIn ?? []).map(({ id, name }) => ({ id, name })),
       signup: !!options.signup,
+      signupPassword: !!options.signupPassword,
     });
   });
 
