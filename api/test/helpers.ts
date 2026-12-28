@@ -22,6 +22,8 @@ export class FakeEngine {
   keys = new Map<string, { id: string; body: string }>();
   down = false;
   ledger: object[] = []; // of the payment company
+  ledgerSays: object = {}; // such as a list that was cut off
+  whileLedgerIsRead: () => Promise<void> = async () => {};
   careless: { payment_id: string; key: string }[] = []; // paid for the code without Lognity
   touched: string[] = []; // retries, cancels and admin calls that reached the engine
   server: Server = createServer((req, res) => {
@@ -41,7 +43,8 @@ export class FakeEngine {
       const payments = q.startsWith("careless")
         ? this.careless.filter((p) => p.key.startsWith(q))
         : this.ledger;
-      return send(200, { payments, total: payments.length, repeated_calls: 99 });
+      const answer = { payments, total: payments.length, repeated_calls: 99, ...this.ledgerSays };
+      return void this.whileLedgerIsRead().then(() => send(200, answer));
     }
     if (url.pathname === "/payments") {
       const payment = {
@@ -114,6 +117,8 @@ export class FakeEngine {
       keys: new Map(),
       down: false,
       ledger: [],
+      ledgerSays: {},
+      whileLedgerIsRead: async () => {},
       careless: [],
       touched: [],
     });

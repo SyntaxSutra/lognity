@@ -1,7 +1,7 @@
 import { CircleAlert, CircleCheck, Clock, Landmark, SearchX, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { Card, Empty, ErrorText, inputClass, Mono, PageTitle, RowsSkeleton, Td, Th } from "../components/ui";
-import type { Payment } from "../lib/api";
+import type { Ledger } from "../lib/api";
 import { dateTime, money, shortKey, whole } from "../lib/format";
 import { useGet, useOpenJob } from "../lib/hooks";
 import { KINDS } from "../lib/plain";
@@ -13,12 +13,48 @@ const MATCH = {
   different: { icon: CircleAlert, text: "Different payment", className: "text-bad-ink" },
 };
 
+// Our log says done, and the payment service does not know it. Never tell people to send it
+// again: that could pay twice.
+function Missing({ missing, open }: { missing: Ledger["missing"]; open: (id: string) => void }) {
+  const { total, jobs } = missing;
+  const one = total === 1;
+  return (
+    <section aria-labelledby="missing" className="mb-6 border-l-2 border-warn pl-4">
+      <h2 id="missing" className="flex items-center gap-2 font-sans! font-semibold text-warn-ink">
+        <CircleAlert className="size-4 shrink-0" aria-hidden />
+        {one ? "1 finished job is" : `${whole(total)} finished jobs are`} not in these records
+      </h2>
+      <p className="mt-1 text-soft">
+        Our log says {one ? "it was" : "they were"} done, but the payment service does not list{" "}
+        {one ? "it" : "them"}. Do not send {one ? "it" : "them"} again before you have asked the payment
+        service. The simulator forgets its payments if its storage is replaced.
+      </p>
+      <ul className="mt-2 space-y-1 text-sm">
+        {jobs.map((j) => (
+          <li key={j.id}>
+            <button
+              type="button"
+              onClick={() => open(j.id)}
+              className="font-medium text-accent-ink underline"
+            >
+              {j.order_id}
+            </button>{" "}
+            <span className="text-soft">
+              {KINDS[j.type].name}
+              {j.amount_cents !== null && `, ${money(j.amount_cents, j.currency)}`}, {dateTime(j.created_at)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {total > jobs.length && <p className="mt-1 text-sm text-muted">These are the newest {jobs.length}.</p>}
+    </section>
+  );
+}
+
 export function Payments() {
   const [q, setQ] = useState("");
   const [, openJob] = useOpenJob();
-  const { data, error } = useGet<{ payments: Payment[]; total: number; repeated_calls: number }>(
-    `/ledger?q=${encodeURIComponent(q)}`,
-  );
+  const { data, error } = useGet<Ledger>(`/ledger?q=${encodeURIComponent(q)}`);
   return (
     <>
       <PageTitle
@@ -34,6 +70,7 @@ export function Payments() {
           onChange={(e) => setQ(e.target.value)}
         />
       </PageTitle>
+      {data && data.missing.total > 0 && <Missing missing={data.missing} open={openJob} />}
       {data && data.repeated_calls > 0 && (
         <p className="mb-4 flex items-start gap-2 text-sm text-soft">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-ok-ink" aria-hidden />

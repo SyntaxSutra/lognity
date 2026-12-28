@@ -26,6 +26,7 @@ import {
   type Behaviour,
   type EngineClient,
   type ProviderClient,
+  type Ledger,
 } from "./engine.js";
 import { Lab, SCENARIOS } from "./lab.js";
 import { linkRoutes } from "./links.js";
@@ -103,6 +104,7 @@ const simulating = (b: Behaviour | null) => {
     : { available, latency_ms, fail_percent, delay_percent, drop_percent };
 };
 const LEDGER_SCAN = 5000; // newest payments of the whole server that a search looks through
+const CLOCKS_DIFFER_MS = 60_000; // ours and the payment company's
 
 const EventQuery = z.object({
   type: z
@@ -482,14 +484,34 @@ export function createApp(services: Services, options: AppOptions) {
     res.json({ events: rows });
   });
 
+  // Finished jobs that the payment company does not know. A list can be cut off at the old
+  // end, so then only jobs that are surely newer than its oldest line count.
+  const missingFrom = async (ledger: Ledger, business: number, upTo: string) => {
+    const whole = ledger.complete ?? ledger.total <= ledger.payments.length;
+    const oldest = ledger.payments.reduce((least, p) => Math.min(least, p.at), Infinity);
+    if (!whole && oldest === Infinity) return { total: 0, jobs: [] };
+    const { rows } = await pool.query(
+      `SELECT id, order_id, type, amount_cents::float8 AS amount_cents, currency, created_at,
+              count(*) OVER ()::int AS total
+       FROM jobs
+       WHERE business_id = $1 AND state = 'DONE' AND last_seq <= $2 AND key <> ALL ($3) AND created_at > $4
+       ORDER BY last_seq DESC LIMIT 5`,
+      [business, upTo, ledger.payments.map((p) => p.key), new Date(whole ? 0 : oldest + CLOCKS_DIFFER_MS)],
+    );
+    return { total: rows[0]?.total ?? 0, jobs: rows.map(({ total: _, ...job }) => job) };
+  };
+
   app.get("/api/ledger", member, async (req: Request, res: Response) => {
     // The payment company has one ledger for the whole server. Keep only the lines
     // whose key belongs to this business, and count again. Not the job number: after a
     // restore the engine gives numbers out again, maybe to another business.
-    const ledger = await provider.ledger(
-      z.string().max(200).default("").parse(req.query.q).trim(),
-      LEDGER_SCAN,
+    const q = z.string().max(200).default("").parse(req.query.q).trim();
+    // Before the ledger is read. A job that finishes in between is not missing, only new.
+    const { rows: mark } = await pool.query(
+      "SELECT coalesce(max(last_seq), 0) AS seq FROM jobs WHERE business_id = $1",
+      [mine(res).id],
     );
+    const ledger = await provider.ledger(q, LEDGER_SCAN);
     // Compare two independent records: the provider's ledger and the engine's log.
     const { rows } = await pool.query(
       "SELECT id, key, state, payment_id FROM jobs WHERE business_id = $2 AND key = ANY ($1)",
@@ -499,6 +521,7 @@ export function createApp(services: Services, options: AppOptions) {
     const own = ledger.payments.filter((p) => jobs.has(p.key));
     res.json({
       total: own.length,
+      missing: q ? { total: 0, jobs: [] } : await missingFrom(ledger, mine(res).id, mark[0].seq),
       repeated_calls: own.reduce((n, p) => n + Math.max(0, (p.calls ?? 1) - 1), 0),
       payments: own.slice(0, 100).map((p) => {
         const job = jobs.get(p.key);

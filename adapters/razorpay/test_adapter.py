@@ -140,6 +140,10 @@ class AdapterTest(unittest.TestCase):
         _, answer = self.ask("GET", "/ledger?q=return-1&limit=100")
         self.assertEqual([p["job_id"] for p in answer["payments"]], ["job-1"])
         self.assertEqual(self.ask("GET", "/ledger?q=nothing")[1]["total"], 0)
+        self.assertTrue(answer["complete"])
+        for i in range(100):
+            self.fake.refund(P, {"amount": 1}, f"more-{i}")
+        self.assertFalse(self.ask("GET", "/ledger")[1]["complete"])  # older ones may be hidden
         self.assertTrue(self.ask("GET", "/behaviour")[1]["available"])
 
     def test_only_test_keys_and_only_razorpay(self):

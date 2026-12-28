@@ -41,4 +41,5 @@ in one place, the normal requests.
 
 The Payment records page shows the *provider's* ledger and compares each payment with the
 engine's log. If the engine had a bug and paid twice, this page would show it. The
-engine's own records might not.
+engine's own records might not. It also warns about the other direction: a job that the log
+calls done and the provider does not list.

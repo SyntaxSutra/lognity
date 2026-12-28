@@ -365,3 +365,62 @@ it("does not count demos as work done, and can hide them", async () => {
   expect(await orders("tests=hide")).toEqual(["ORD-1 false"]);
   expect(await orders("")).toEqual(["LAB-1 true", "ORD-1 false", "PLAY-1 true", "S-1 true"]);
 });
+
+it("says when a finished job is not in the payment company's records, and gives no false alarm", async () => {
+  const s = await shop();
+  const paidAt = 1_700_000_000_000;
+  const done = async (key: string, at: number) => {
+    const { id } = (await s.send(key, refund).expect(201)).body;
+    const made = fake.events.at(-1)!;
+    made.data.at = at;
+    fake.add("DONE", id, { at: at + 5, payment_id: `pay-${key}` });
+    return { id, line: { job_id: id, key: made.data.key, payment_id: `pay-${key}`, calls: 1, at: at + 5 } };
+  };
+  const missing = async (query = "", business = 1) =>
+    (await s.admin.get(`/api/ledger${query}`).set("Lognity-Business", String(business)).expect(200)).body
+      .missing;
+  const nothing = { total: 0, jobs: [] };
+
+  const a = await done("first-0001", paidAt);
+  const b = await done("second-0001", paidAt + 3_600_000);
+  await s.send("waiting-0001", refund).expect(201); // not done, so nobody expects a payment
+  await copyAll();
+  fake.ledger = [b.line, a.line];
+  expect(await missing()).toEqual(nothing);
+
+  fake.ledger = [b.line];
+  expect(await missing()).toMatchObject({
+    total: 1,
+    jobs: [{ id: a.id, order_id: "ORD-1", type: "refund" }],
+  });
+  expect(await missing("?q=pay-second")).toEqual(nothing); // a search hides lines on purpose
+  const other = (await s.admin.post("/api/businesses").send({ name: "Other" }).expect(201)).body.id;
+  await s.admin // newer than the missing one, so only the business can be what hides it
+    .post("/api/jobs")
+    .set("Lognity-Business", String(other))
+    .set("Idempotency-Key", "other-0001")
+    .send(refund)
+    .expect(201);
+  await copyAll();
+  expect(await missing("", other)).toEqual(nothing);
+
+  // The list was cut off, so the older job may well be behind its end. A newer one may not.
+  for (const cut of [{ total: 9 }, { complete: false }]) {
+    fake.ledgerSays = cut;
+    fake.ledger = [b.line];
+    expect(await missing()).toEqual(nothing);
+    fake.ledger = [a.line];
+    expect(await missing()).toMatchObject({ total: 1, jobs: [{ id: b.id }] });
+    fake.ledger = [];
+    expect(await missing()).toEqual(nothing);
+  }
+
+  // A job that is paid while the list is on its way.
+  fake.ledgerSays = {};
+  fake.ledger = [b.line, a.line];
+  fake.whileLedgerIsRead = async () => {
+    await done("during-0001", paidAt + 7_200_000);
+    await copyAll();
+  };
+  expect(await missing()).toEqual(nothing);
+});
