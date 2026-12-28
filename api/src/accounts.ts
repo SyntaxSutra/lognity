@@ -5,6 +5,8 @@ import { audit } from "./audit.js";
 import { endOtherSessions, endSession, findUser, hashPassword, rememberDevice, ROLES, startSession, type Business, type User } from "./auth.js";
 import { inTransaction, type Client, type Pool } from "./db.js";
 import { Refused } from "./businesses.js";
+import { plainName, type Mailer } from "./mail.js";
+import { endSecond, letIn } from "./second.js";
 import { randomToken, sha256 } from "./secrets.js";
 
 // Long enough is not enough: these are what a guesser tries first.
@@ -54,7 +56,7 @@ export async function openAccount(c: Client, a: { email: string; hash: string | 
 }
 
 export function accountRoutes(app: Express, pool: Pool, o: {
-  person: RequestHandler; admin: RequestHandler[]; attempts: RequestHandler[]; secure: boolean; master: string; publicUrl: string; setupCode: string; signup: boolean; signIn: { id: string; name: string }[];
+  person: RequestHandler; admin: RequestHandler[]; attempts: RequestHandler[]; secure: boolean; master: string; publicUrl: string; setupCode: string; signup: boolean; signIn: { id: string; name: string }[]; mail: Mailer | null;
 }): void {
   const { attempts } = o;
   const me = (res: Response) => res.locals.user as User;
@@ -63,11 +65,11 @@ export function accountRoutes(app: Express, pool: Pool, o: {
   // The login page asks this, to know whether to offer the first account.
   app.get("/api/setup", async (_req, res) => {
     const { rows } = await pool.query("SELECT EXISTS (SELECT 1 FROM users) AS done");
-    res.json({ needsFirstAccount: !rows[0].done, signup: o.signup, signIn: o.signIn.map(({ id, name }) => ({ id, name })) });
+    res.json({ needsFirstAccount: !rows[0].done, signup: o.signup, signIn: o.signIn.map(({ id, name }) => ({ id, name })), email: !!o.mail });
   });
   app.get("/api/invites/:token", attempts, async (req: Request, res: Response) => {
     const { rows } = await pool.query(
-      `SELECT i.role, u.email, b.name AS business FROM invites i LEFT JOIN users u ON u.id = i.user_id
+      `SELECT i.role, u.email, b.name AS business, (i.ends_second AND coalesce(u.second_on, false)) AS ends_second FROM invites i LEFT JOIN users u ON u.id = i.user_id
        LEFT JOIN businesses b ON b.id = i.business_id
        WHERE i.token_hash = $1 AND i.expires_at > now()`,
       [sha256(String(req.params.token))],
@@ -111,9 +113,7 @@ export function accountRoutes(app: Express, pool: Pool, o: {
     const input = z.object({ email, password: z.string().max(200) }).parse(req.body);
     const user = await findUser(pool, input.email, input.password);
     if (!user) return void res.status(401).json({ error: "wrong email or password" });
-    await startSession(pool, res, user.id, o.secure);
-    rememberDevice(res, o.master, user.email, o.secure);
-    res.json({ email: user.email });
+    res.json((await letIn(pool, res, user.id, o)) ? { email: user.email } : { second: true });
   });
   app.post("/api/auth/logout", async (req, res) => {
     await endSession(pool, req, res);
@@ -125,7 +125,9 @@ export function accountRoutes(app: Express, pool: Pool, o: {
     if (!(await findUser(pool, me(res).email, input.current))) throw new Refused(403, "wrong_password", "the current password is wrong");
     await pool.query("UPDATE users SET password_hash = $2 WHERE id = $1", [me(res).id, await hashPassword(input.next)]);
     await endOtherSessions(pool, req, me(res).id);
+    await pool.query("DELETE FROM login_steps WHERE user_id = $1", [me(res).id]);
     await audit(pool, res, "user.password");
+    o.mail?.tell(me(res).email, "Your password was changed");
     res.json({ ok: true });
   });
   app.post("/api/auth/reset", attempts, async (req: Request, res: Response) => {
@@ -133,7 +135,7 @@ export function accountRoutes(app: Express, pool: Pool, o: {
     const hash = await hashPassword(input.password);
     const id = await inTransaction(pool, async (c) => {
       const { rows } = await c.query(
-        "DELETE FROM invites WHERE token_hash = $1 AND user_id IS NOT NULL AND expires_at > now() RETURNING user_id",
+        "DELETE FROM invites WHERE token_hash = $1 AND user_id IS NOT NULL AND expires_at > now() RETURNING user_id, ends_second",
         [sha256(input.token)],
       );
       if (!rows[0]) throw badInvite();
@@ -141,10 +143,33 @@ export function accountRoutes(app: Express, pool: Pool, o: {
       await c.query("DELETE FROM sessions WHERE user_id = $1", [rows[0].user_id]);
       // Whoever got in before must be out now, also if they connected their own Google account.
       await c.query("DELETE FROM identities WHERE user_id = $1", [rows[0].user_id]);
+      await c.query("DELETE FROM login_steps WHERE user_id = $1", [rows[0].user_id]);
+      if (rows[0].ends_second) await endSecond(c, Number(rows[0].user_id));
       return Number(rows[0].user_id);
     });
-    await startSession(pool, res, id, o.secure);
-    res.json({ ok: true });
+    const { rows: [user] } = await pool.query("SELECT email FROM users WHERE id = $1", [id]);
+    o.mail?.tell(user.email, "Your password was changed");
+    res.json((await letIn(pool, res, id, o)) ? { ok: true } : { second: true });
+  });
+  // The answer is the same, and as fast, whether the account exists or not.
+  app.post("/api/auth/forgot", attempts, async (req: Request, res: Response) => {
+    const { mail } = o;
+    if (!mail) throw new Refused(404, "not_set_up", "This server sends no emails. Ask an admin for a password link.");
+    const input = z.strictObject({ email }).parse(req.body);
+    res.status(202).json({ ok: true });
+    try {
+      const { rows: [user] } = await pool.query("SELECT id FROM users WHERE email = $1", [input.email]);
+      if (!user) return;
+      const secret = randomToken();
+      // Only the newest one works. A link that an admin made stays, or strangers could cancel it.
+      await pool.query("DELETE FROM invites WHERE user_id = $1 AND NOT ends_second", [user.id]);
+      await pool.query("INSERT INTO invites (token_hash, user_id, expires_at, ends_second) VALUES ($1, $2, now() + interval '1 hour', false)", [sha256(secret), user.id]);
+      await mail.post(input.email, "Set a new password for Lognity", [
+        "Somebody asked for a new password for this account. The link works once, for one hour:", link("reset", secret).url,
+        "If it was not you, ignore this email. Your password stays as it is."]);
+    } catch (err) {
+      console.error("a password email was not prepared:", (err as Error).message); // the answer is out already
+    }
   });
 
   const other = (req: Request, res: Response) => {
@@ -162,13 +187,20 @@ export function accountRoutes(app: Express, pool: Pool, o: {
     res.json({ users: rows });
   });
   app.post("/api/admin/invites", o.admin, async (req: Request, res: Response) => {
-    const { role } = z.strictObject({ role: z.enum(ROLES) }).parse(req.body);
+    const input = z.strictObject({ role: z.enum(ROLES), email: email.optional() }).parse(req.body);
+    const { role } = input;
+    if (input.email && !o.mail) throw new Refused(400, "not_set_up", "This server sends no emails. Make the link and send it yourself.");
     const secret = randomToken();
     await pool.query("DELETE FROM invites WHERE expires_at < now()");
     await pool.query("INSERT INTO invites (token_hash, role, business_id, expires_at) VALUES ($1, $2, $3, now() + interval '3 days')", [
       sha256(secret), role, mine(res)]);
-    await audit(pool, res, "user.invite", undefined, { role });
-    res.status(201).json(link("join", secret));
+    await audit(pool, res, "user.invite", input.email, { role });
+    const { url } = link("join", secret);
+    // If it cannot be sent, the person who invites still has the link.
+    const sent = !!input.email && (await o.mail!.post(input.email, "You are invited to Lognity", [
+      `${me(res).email} invites you to work for ${plainName((res.locals.business as Business).name)} in Lognity. The link works once, for three days:`, url,
+      "If you do not know this person, ignore this email."]));
+    res.status(201).json({ url, sent });
   });
 
   // Whoever has a password link can become that user everywhere. So an admin may

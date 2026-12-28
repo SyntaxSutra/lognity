@@ -1,0 +1,26 @@
+# Asks the live site whether it is well. When it is not, this run fails and GitHub sends an
+# email to the owner. Every two hours, because a private repository has limited free minutes.
+# For an alert within a minute, use an uptime service as docs/deploy.md says.
+name: Is it up
+on:
+  schedule: [{ cron: "17 */2 * * *" }]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: The dashboard and all its parts
+        run: |
+          answer=$(curl -sS --max-time 20 --retry 4 --retry-delay 30 --retry-all-errors --fail https://lognity.eastasia.cloudapp.azure.com/api/health)
+          echo "$answer"
+          echo "$answer" | jq -e '.ok == true'
+      - name: The website
+        if: always()
+        run: curl -sS --max-time 20 --retry 4 --retry-delay 30 --retry-all-errors --fail -o /dev/null https://lognity.vercel.app/
+      - name: The certificate is good for another week
+        if: always()
+        run: |
+          host=lognity.eastasia.cloudapp.azure.com
+          echo | openssl s_client -connect "$host:443" -servername "$host" 2>/dev/null | openssl x509 -noout -enddate -checkend 604800

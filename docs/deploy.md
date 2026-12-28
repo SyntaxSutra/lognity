@@ -70,6 +70,8 @@ Every night at 3:15, and keep 14. Add this line with `crontab -e`:
 A backup on the same disk does not survive the disk. Copy the folder to another computer,
 encrypted, for example with `restic` or `age`: it holds orders, emails and password hashes.
 
+On Windows, `local\copy-backups.ps1 -From <your SSH name>` copies the new ones and checks them.
+
 **Try a restore before you need one.** Do it on another machine with the same `.env`: repeat
 step 3, copy a backup there, and restore it.
 
@@ -109,12 +111,14 @@ restore the backup from before the update.
 | The owner forgot the password | On the server: `docker compose exec api node dist/server.js owner-link`. It shows a link for a new one, which works once and for one hour. Everybody else asks an admin. |
 | *password authentication failed* | `.env` is not the one that the database was made with. Put the old one back. |
 
-Watch from outside: let a service such as Uptime Kuma ask for `/api/health` every minute.
+Watch from outside: let an uptime service ask for `/api/health` every minute. Until you have one,
+`.github/workflows/uptime.yml` asks every two hours, and GitHub emails you when it fails. Change
+the addresses in it to yours.
 
 ## What this setup does not do
 
-One server and one disk: if it is down, new jobs wait until it is back. There is no email, no
-second factor at the login, and nobody outside has checked the security. Real money needs an
+One server and one disk: if it is down, new jobs wait until it is back. Emails
+are sent only if you [set them up](sign-in.md#emails), and nobody outside has checked the security. Real money needs an
 adapter for your payment company, and such a check first.
 
 ## The website on Vercel

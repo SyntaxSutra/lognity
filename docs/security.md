@@ -59,6 +59,15 @@ server can also read its database, so the command gives them nothing new.
 - **Sessions** are random 7-day tokens in a cookie that scripts cannot read and other
   sites cannot use. The database stores only a hash of each token, and logging out
   deletes it at once. JWTs would stay valid until they expire.
+- **A second step at login** is there for everybody who turns it on. The password, Google and
+  GitHub all stop before it, and so does a password link that was asked for by email. Each code
+  works once. The app's key is derived from `LOGNITY_SECRET`, so a stolen database cannot make
+  codes, and recovery codes are stored as hashes. Ten wrong codes in 15 minutes, from all
+  addresses together, stop codes for the account until the time is over. Somebody who has your
+  password can use that to keep you out, but gets no further.
+- **Emails** say the same to a stranger whether an account exists or not. They hold no text that
+  a stranger can choose, except a business name made of plain letters. At most 5 an hour to one
+  person and 200 a day. The password never goes over a line without TLS.
 - **API keys, invitations and refund links** are random 256-bit values. Only hashes are
   stored, so a stolen database does not contain them.
 - **Webhook secrets** are derived from `LOGNITY_SECRET` and are not in the database.
@@ -150,7 +159,7 @@ part of it: trivy lists serious holes in both that only their makers can fix, so
 
 ## Not included
 
-Email (invitations and links are copied by hand), two-factor login, copying backups to another place,
-failover, and encryption of the log on disk. The log holds order numbers, amounts and
+Checking that an email address is real, copying backups to another place by itself, failover, and
+encryption of the log by Lognity. Azure encrypts its disks. A backup copied elsewhere is not encrypted. The log holds order numbers, amounts and
 reasons, but no card or bank details. Somebody who knows an email address can block
 logins to that account for 15 minutes by guessing wrongly 20 times.

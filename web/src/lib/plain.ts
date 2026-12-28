@@ -177,9 +177,12 @@ export function auditText({ action, target, detail }: AuditEntry): string {
     case "webhook.new_secret": return `Changed the signing secret of ${it}`;
     case "user.signup": return `Created an account and the business ${it}`;
     case "user.password": return "Changed their own password";
+    case "user.second_on": return "Turned on the second step at login";
+    case "user.second_off": return "Turned off the second step at login";
+    case "user.second_codes": return "Made new recovery codes";
     case "user.connect": return `Connected their ${it} account`;
     case "user.disconnect": return `Disconnected their ${it} account`;
-    case "user.invite": return `Made an invitation for ${d.role === "viewer" ? "a viewer" : `an ${d.role ?? "person"}`}`;
+    case "user.invite": return `Made an invitation for ${it ? `${it}, as ` : ""}${d.role === "viewer" ? "a viewer" : `an ${d.role ?? "person"}`}`;
     case "user.reset": return `Made a new password link for ${it}`;
     case "user.role": return `Made ${it} ${d.role === "viewer" ? "a viewer" : `an ${d.role}`}`;
     case "user.remove": return `Removed ${it} from the business`;

@@ -1,3 +1,4 @@
+import type { MailSettings } from "./mail.js";
 import { providers } from "./signin.js";
 
 export type Env = Record<string, string | undefined>;
@@ -13,6 +14,17 @@ function int(env: Env, name: string, fallback: number): number {
 const MAKE_ONE = "Make one with: openssl rand -hex 32";
 // Not a proof of strength, but it stops "change-me", the examples and 32 times the letter a.
 const looksRandom = (secret: string) => secret.length >= 32 && new Set(secret).size >= 10;
+
+// smtps://name:password@host:465, or smtp:// for port 587, which must switch to TLS.
+function mailSettings(raw: string, from: string): MailSettings {
+  // The address holds a password, so no message repeats it.
+  const url = URL.canParse(raw) ? new URL(raw) : null;
+  if (!url || !["smtp:", "smtps:"].includes(url.protocol) || !url.hostname) throw new Error("SMTP_URL must look like smtps://name:password@mail.example.com:465. Write special characters in the password as %40 for @, and so on");
+  const secure = url.protocol === "smtps:";
+  const plain = /^(localhost|127\.0\.0\.1|host\.docker\.internal)$/.test(url.hostname);
+  if (/[\r\n]/.test(from) || !/@/.test(from)) throw new Error("MAIL_FROM must be an address, such as Lognity <hello@example.com>");
+  return { host: url.hostname, port: Number(url.port) || (secure ? 465 : 587), secure, user: decodeURIComponent(url.username), password: decodeURIComponent(url.password), from, plain };
+}
 
 // Refuses to start when the settings are not safe for where the site is reached.
 export function readConfig(env: Env) {
@@ -56,8 +68,13 @@ export function readConfig(env: Env) {
   const testSignIn = env.LOGNITY_TEST_SIGN_IN_URL ?? "";
   if (testSignIn && !(here && demoMode)) throw new Error("LOGNITY_TEST_SIGN_IN_URL is only for tests on your own computer");
 
+  const mailUrl = env.SMTP_URL ?? "";
+  const mailFrom = env.MAIL_FROM ?? "";
+  if (!mailUrl !== !mailFrom) throw new Error("set both SMTP_URL and MAIL_FROM, or none of them");
+
   return {
     port,
+    mail: mailUrl ? mailSettings(mailUrl, mailFrom) : null,
     signup,
     signIn: providers({ google: pair("GOOGLE"), github: pair("GITHUB") }, testSignIn),
     demoMode,

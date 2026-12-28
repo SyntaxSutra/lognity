@@ -25,10 +25,10 @@ const name = (r: Route) => `${r.method} ${r.path}`;
 const OPEN = [ // no login: says nothing about a business, or needs a secret link
   "get /api/try", // the public demo: it knows no business and has an engine of its own
   "get /api/healthz", "get /api/health", "get /api/setup", "get /v1/openapi.json", "get /api/invites/:token", "post /api/auth/register",
-  "post /api/auth/login", "post /api/auth/logout", "post /api/auth/reset", "get /api/links/:token", "post /api/links/:token/claim", "get /r/:token",
+  "post /api/auth/login", "post /api/auth/second", "post /api/auth/forgot", "post /api/auth/logout", "post /api/auth/reset", "get /api/links/:token", "post /api/links/:token/claim", "get /r/:token",
   "post /api/auth/with/:provider/start", "get /api/auth/with/:provider/callback",
 ];
-const PERSON = ["get /api/me", "get /api/stream", "post /api/auth/password", "post /api/auth/accept", "post /api/auth/with/:provider/connect", "delete /api/auth/with/:provider"];
+const PERSON = ["get /api/me", "get /api/stream", "post /api/auth/password", "post /api/auth/accept", "post /api/auth/second/start", "post /api/auth/second/confirm", "post /api/auth/second/codes", "post /api/auth/second/off", "post /api/auth/with/:provider/connect", "delete /api/auth/with/:provider"];
 const OWNER = [
   "get /api/system", "put /api/provider", "post /api/admin/pause", "post /api/admin/resume", "put /api/admin/settings",
   "post /api/admin/rebuild", "post /api/demo/kill", "post /api/businesses",

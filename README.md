@@ -185,11 +185,11 @@ cd web && npm ci && npm run dev               # http://localhost:5173
 
 - One engine and one disk. There is no failover.
 - Real power cuts were not tested, only imitated.
-- Logs and finished refunds are never deleted.
+- Finished jobs are never deleted, because that record stops a second payment. Memory and disk grow with them.
 - The provider is a simulation. There is an adapter for Razorpay's test mode, which has not
   been run against the real Razorpay yet. No real money moves.
 - Logging in with Google and GitHub was tested with a stand-in, not with the real ones.
-- No email is sent, so the email of a password account is not checked.
+- Emails are optional and were tested with a stand-in, not with a real mail service. The email of a password account is not checked.
 - Nobody outside the project has reviewed the security.
 - Demo mode is on by default and lets every operator crash the engine. Read
   [deploy.md](docs/deploy.md) before putting this on the internet.

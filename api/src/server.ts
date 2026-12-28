@@ -4,10 +4,12 @@ import { Copier } from "./copier.js";
 import { createPool, databaseReady, migrate } from "./db.js";
 import { EngineClient, ProviderClient } from "./engine.js";
 import { LiveUpdates } from "./live.js";
+import { Mailer, smtp } from "./mail.js";
 import { Monitor } from "./monitor.js";
 import { ownerLink } from "./owner-link.js";
 import { loadSamplesWhenReady } from "./samples.js";
 import { masterSecret } from "./secrets.js";
+import { tidyOften } from "./tidy.js";
 import { WebhookSender } from "./webhooks.js";
 
 const config = readConfig(process.env);
@@ -44,9 +46,10 @@ let stopping = false;
 if (config.samples) void loadSamplesWhenReady(pool, engine, () => stopping);
 
 const tryIt = config.tryIt ? { engine: new EngineClient(config.tryIt.engineUrl), provider: new ProviderClient(config.tryIt.providerUrl) } : undefined;
-const app = createApp({ pool, engine, provider, copier, monitor, live, tryIt }, { ...config, master });
+const app = createApp({ pool, engine, provider, copier, monitor, live, tryIt, mail: config.mail && new Mailer(smtp(config.mail), config.publicUrl) }, { ...config, master });
 const webhooks = new WebhookSender(pool, master, config.localWebhooks, live.notify);
 webhooks.start();
+const stopTidying = tidyOften(pool);
 const server = app.listen(config.port, () =>
   console.log(`API on http://localhost:${config.port} demo=${config.demoMode}`),
 );
@@ -56,6 +59,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const)
     stopping = true;
     server.close();
     server.closeAllConnections();
+    stopTidying();
     monitor.stop();
     await Promise.all([copier.stop(), webhooks.stop()]);
     await pool.end();
