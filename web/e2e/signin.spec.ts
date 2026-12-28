@@ -7,7 +7,11 @@ const FAKE = process.env.FAKE_SIGN_IN ?? "http://127.0.0.1:7199";
 test.describe.configure({ mode: "serial" }); // the stand-in plays one person at a time
 const nobody = { storageState: { cookies: [], origins: [] } };
 const be = (page: Page, person: object | null) => page.request.put(`${FAKE}/person`, { data: person });
-const somebody = () => ({ id: String(Math.floor(Math.random() * 1e12)), email: `${unique("p")}@example.com`.toLowerCase(), verified: true });
+const somebody = () => ({
+  id: String(Math.floor(Math.random() * 1e12)),
+  email: `${unique("p")}@example.com`.toLowerCase(),
+  verified: true,
+});
 const calm = (page: Page) => page.addInitScript(() => localStorage.setItem("tour-done", "1"));
 
 test.beforeEach(async ({ request }) => {

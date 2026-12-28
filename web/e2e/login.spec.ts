@@ -4,7 +4,10 @@ import { expect, openDemo, OWNER, PASSWORD, test } from "./helpers";
 test.use({ storageState: { cookies: [], origins: [] } });
 const picture = "main [data-3d]";
 
-test("refuses a wrong password, logs in with the right one, and logs out for good", async ({ page, context }) => {
+test("refuses a wrong password, logs in with the right one, and logs out for good", async ({
+  page,
+  context,
+}) => {
   await page.goto("/login");
   await expect(page.locator(picture)).toHaveAttribute("data-3d", /ready|flat/);
   const password = page.getByLabel(/^Password/);

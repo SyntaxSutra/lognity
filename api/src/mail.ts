@@ -2,17 +2,34 @@
 // people copy the links by hand.
 import nodemailer from "nodemailer";
 
-export interface Mail { to: string; subject: string; text: string }
+export interface Mail {
+  to: string;
+  subject: string;
+  text: string;
+}
 export type Send = (mail: Mail) => Promise<void>;
-export interface MailSettings { host: string; port: number; secure: boolean; user: string; password: string; from: string; plain: boolean }
+export interface MailSettings {
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  password: string;
+  from: string;
+  plain: boolean;
+}
 
 export function smtp(s: MailSettings): Send {
   const transport = nodemailer.createTransport({
-    host: s.host, port: s.port, secure: s.secure,
+    host: s.host,
+    port: s.port,
+    secure: s.secure,
     requireTLS: !s.plain, // never the password over an open line, except to this computer
     ...(s.user && { auth: { user: s.user, pass: s.password } }),
-    connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000,
-    disableFileAccess: true, disableUrlAccess: true,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
+    disableFileAccess: true,
+    disableUrlAccess: true,
   });
   return async (mail) => void (await transport.sendMail({ from: s.from, ...mail }));
 }
@@ -25,7 +42,10 @@ export class Mailer {
   private day = 0;
   private people = new Map<string, number>();
   private today = 0;
-  constructor(private readonly send: Send, private readonly publicUrl: string) {}
+  constructor(
+    private readonly send: Send,
+    private readonly publicUrl: string,
+  ) {}
 
   // True if the mail service took it. Never throws, and never writes an address or a link to the log.
   async post(to: string, subject: string, lines: string[]): Promise<boolean> {
@@ -46,7 +66,10 @@ export class Mailer {
   }
   // A short note that something about the account changed. Nobody waits for it.
   tell(to: string, what: string): void {
-    void this.post(to, what, [`${what}.`, "If this was you, there is nothing to do. If not, set a new password now and tell an admin."]);
+    void this.post(to, what, [
+      `${what}.`,
+      "If this was you, there is nothing to do. If not, set a new password now and tell an admin.",
+    ]);
   }
 }
 

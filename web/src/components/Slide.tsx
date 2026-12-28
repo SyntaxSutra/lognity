@@ -26,8 +26,21 @@ export function Slide({ className }: { className: string }) {
     sizes.observe(row);
     for (const child of row.children) if (child !== bar.current) sizes.observe(child);
     const changes = new MutationObserver(move);
-    changes.observe(row, { subtree: true, attributes: true, attributeFilter: ["aria-current", "aria-pressed"] });
-    return () => { sizes.disconnect(); changes.disconnect(); };
+    changes.observe(row, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["aria-current", "aria-pressed"],
+    });
+    return () => {
+      sizes.disconnect();
+      changes.disconnect();
+    };
   }, []);
-  return <span ref={bar} aria-hidden className={`pointer-events-none absolute left-0 transition-[transform,width] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${className}`} />;
+  return (
+    <span
+      ref={bar}
+      aria-hidden
+      className={`pointer-events-none absolute left-0 transition-[transform,width] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${className}`}
+    />
+  );
 }

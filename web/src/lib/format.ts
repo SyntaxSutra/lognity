@@ -3,10 +3,11 @@ import { cause, KINDS } from "./plain";
 
 // An order or a message can be without an amount.
 export const money = (cents: number | null, currency: string | null) =>
-  cents === null || !currency ? "–" : new Intl.NumberFormat("en-IN", { style: "currency", currency }).format(cents / 100);
+  cents === null || !currency
+    ? "–"
+    : new Intl.NumberFormat("en-IN", { style: "currency", currency }).format(cents / 100);
 
-export const clock = (at: string | number) =>
-  new Date(at).toLocaleTimeString("en-GB", { hour12: false });
+export const clock = (at: string | number) => new Date(at).toLocaleTimeString("en-GB", { hour12: false });
 
 export function duration(ms: number): string {
   if (ms < 1000) return `${Math.max(0, Math.round(ms))} ms`;
@@ -33,9 +34,16 @@ export const bytes = (n: number) => {
 export const whole = (n: number) => new Intl.NumberFormat("en-IN").format(Math.round(n));
 
 export const dateTime = (at: string | number) =>
-  new Date(at).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  new Date(at).toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
 
-export const day = (at: string | number) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+export const day = (at: string | number) =>
+  new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 // The part of the key the person chose, without the prefix for business and user.
 export const shortKey = (key: string) => key.replace(/^(?:[up]\d+|b\d+u\d+):/, "");
@@ -48,27 +56,50 @@ export function startOfDay(date: string, plusDays = 0): string | null {
 }
 
 // What an event means, for someone who has never seen this project.
-export function explain({ type, data: d }: Pick<JobEvent, "type" | "data">, kind: JobType = "refund"): { title: string; detail?: string } {
+export function explain(
+  { type, data: d }: Pick<JobEvent, "type" | "data">,
+  kind: JobType = "refund",
+): { title: string; detail?: string } {
   const k = KINDS[kind];
   switch (type) {
     case "CREATED":
       return { title: `${k.name} accepted`, detail: "Lognity saved it before it answered." };
     case "RUNNING":
-      return { title: d.attempt > 1 ? `Asked the ${k.service} again (try ${d.attempt})` : `Asked the ${k.service} to ${k.act}` };
+      return {
+        title:
+          d.attempt > 1
+            ? `Asked the ${k.service} again (try ${d.attempt})`
+            : `Asked the ${k.service} to ${k.act}`,
+      };
     case "UNKNOWN":
-      return { title: "No clear answer", detail: `${cause(d.error, kind)}. ${k.maybe}, so Lognity asks before it tries again.` };
+      return {
+        title: "No clear answer",
+        detail: `${cause(d.error, kind)}. ${k.maybe}, so Lognity asks before it tries again.`,
+      };
     case "RECONCILING":
       return { title: `Asked if ${k.ifDone}` };
     case "RETRY_WAIT":
-      return { title: "It did not work yet", detail: `${cause(d.error, kind)}. Lognity tries again at ${clock(d.next_run_ms)}.` };
+      return {
+        title: "It did not work yet",
+        detail: `${cause(d.error, kind)}. Lognity tries again at ${clock(d.next_run_ms)}.`,
+      };
     case "RECOVERED":
-      return { title: "The server stopped and came back", detail: `Lognity does not know if ${k.ifDone}, so it asks first.` };
+      return {
+        title: "The server stopped and came back",
+        detail: `Lognity does not know if ${k.ifDone}, so it asks first.`,
+      };
     case "DONE":
-      return { title: k.done, detail: d.by_lookup ? `It turned out that ${k.ifDone}, so nothing was done twice.` : undefined };
+      return {
+        title: k.done,
+        detail: d.by_lookup ? `It turned out that ${k.ifDone}, so nothing was done twice.` : undefined,
+      };
     case "DEAD":
       return { title: "Lognity stopped trying", detail: `${cause(d.error, kind)}.` };
     case "REQUEUED":
-      return { title: "Somebody pressed Retry", detail: `By ${d.by}. It is still the same ${k.name.toLowerCase()}.` };
+      return {
+        title: "Somebody pressed Retry",
+        detail: `By ${d.by}. It is still the same ${k.name.toLowerCase()}.`,
+      };
     case "CANCELLED":
       return { title: "Cancelled", detail: `By ${d.by}, before anything happened.` };
     case "PAUSED":

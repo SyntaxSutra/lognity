@@ -25,7 +25,10 @@ export async function copyOnce(pool: Pool, engine: EngineClient, limit = 1000): 
     }
 
     // Messages for webhooks go out once per event, also after a rebuild.
-    const cursor = await c.query("SELECT seq::float8 AS seq, base::float8 AS base FROM webhook_cursor WHERE log_id = $1", [page.log_id]);
+    const cursor = await c.query(
+      "SELECT seq::float8 AS seq, base::float8 AS base FROM webhook_cursor WHERE log_id = $1",
+      [page.log_id],
+    );
     const reported = cursor.rows[0]?.seq ?? 0;
 
     let copied = 0;
@@ -62,8 +65,21 @@ async function applyToJobs(c: Client, e: EngineEvent): Promise<void> {
        VALUES ($1, $2, $3, 'PENDING', $4, $5, $6, $7, $8,
                to_timestamp($9::float8 / 1000), to_timestamp($9::float8 / 1000), $10,
                coalesce($11, (SELECT id FROM businesses WHERE home)), $12, coalesce($13, 'refund'))`,
-      [e.job_id, d.key, p.user_id, p.order_id, p.amount_cents, p.currency, p.reason, p.simulate, d.at, e.seq,
-        p.platform_id, p.payment_reference, p.type],
+      [
+        e.job_id,
+        d.key,
+        p.user_id,
+        p.order_id,
+        p.amount_cents,
+        p.currency,
+        p.reason,
+        p.simulate,
+        d.at,
+        e.seq,
+        p.platform_id,
+        p.payment_reference,
+        p.type,
+      ],
     );
     // submitJob() has counted this job already, except when the database was
     // restored from a backup that is a little older than the log.
@@ -79,7 +95,10 @@ async function applyToJobs(c: Client, e: EngineEvent): Promise<void> {
   }
   // A cancelled job no longer counts towards the limits of the business.
   if (e.type === "CANCELLED")
-    await c.query("UPDATE reservations SET released = true WHERE key = (SELECT key FROM jobs WHERE id = $1)", [e.job_id]);
+    await c.query(
+      "UPDATE reservations SET released = true WHERE key = (SELECT key FROM jobs WHERE id = $1)",
+      [e.job_id],
+    );
   // Fields that an event does not mention keep their old value. The rules match
   // JobStore::apply() in the engine.
   await c.query(
@@ -97,7 +116,19 @@ async function applyToJobs(c: Client, e: EngineEvent): Promise<void> {
        updated_at  = to_timestamp($10::float8 / 1000),
        last_seq    = $11
      WHERE id = $1`,
-    [e.job_id, e.type, d.attempt, d.failures, d.lookup, d.maybe_paid, d.payment_id, d.error, d.next_run_ms, d.at, e.seq],
+    [
+      e.job_id,
+      e.type,
+      d.attempt,
+      d.failures,
+      d.lookup,
+      d.maybe_paid,
+      d.payment_id,
+      d.error,
+      d.next_run_ms,
+      d.at,
+      e.seq,
+    ],
   );
 }
 

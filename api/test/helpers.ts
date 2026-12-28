@@ -29,15 +29,25 @@ export class FakeEngine {
     const url = new URL(req.url!, "http://x");
     const send = (status: number, body: object) =>
       void res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
-    if (url.pathname === "/healthz") return send(200, { boot_id: this.bootId, log_id: this.logId, recovery: { replayed_records: 2, truncated_bytes: 0, interrupted_jobs: 1, took_ms: 0.1 } });
+    if (url.pathname === "/healthz")
+      return send(200, {
+        boot_id: this.bootId,
+        log_id: this.logId,
+        recovery: { replayed_records: 2, truncated_bytes: 0, interrupted_jobs: 1, took_ms: 0.1 },
+      });
     if (url.pathname === "/stats") return send(200, { settings: { paused: false }, segments: [], jobs: {} });
     if (url.pathname === "/ledger") {
       const q = url.searchParams.get("q")!;
-      const payments = q.startsWith("careless") ? this.careless.filter((p) => p.key.startsWith(q)) : this.ledger;
+      const payments = q.startsWith("careless")
+        ? this.careless.filter((p) => p.key.startsWith(q))
+        : this.ledger;
       return send(200, { payments, total: payments.length, repeated_calls: 99 });
     }
     if (url.pathname === "/payments") {
-      const payment = { payment_id: `pay-${this.careless.length + 1}`, key: req.headers["idempotency-key"] as string };
+      const payment = {
+        payment_id: `pay-${this.careless.length + 1}`,
+        key: req.headers["idempotency-key"] as string,
+      };
       this.careless.push(payment);
       return send(201, payment);
     }
@@ -81,14 +91,32 @@ export class FakeEngine {
     const { key, payload, at } = all[0].data;
     const state = all.at(-1)!.type === "CREATED" ? "PENDING" : all.at(-1)!.type;
     const payment_id = all.findLast((e) => e.data.payment_id)?.data.payment_id ?? null;
-    return { id, key, payload, state, payment_id, attempts: 0, created_ms: at, updated_ms: all.at(-1)!.data.at };
+    return {
+      id,
+      key,
+      payload,
+      state,
+      payment_id,
+      attempts: 0,
+      created_ms: at,
+      updated_ms: all.at(-1)!.data.at,
+    };
   }
   add(type: string, job_id: string, data: object = {}) {
     const seq = this.events.length + 1;
     this.events.push({ seq, type, job_id, data: { at: 1_700_000_000_000 + seq, ...data } });
   }
   reset() {
-    Object.assign(this, { logId: "log-a", bootId: "boot-1", events: [], keys: new Map(), down: false, ledger: [], careless: [], touched: [] });
+    Object.assign(this, {
+      logId: "log-a",
+      bootId: "boot-1",
+      events: [],
+      keys: new Map(),
+      down: false,
+      ledger: [],
+      careless: [],
+      touched: [],
+    });
   }
 }
 
@@ -110,7 +138,9 @@ export async function tearDown() {
 }
 export async function reset() {
   fake.reset();
-  await pool.query("TRUNCATE users, recovery_codes, login_steps, identities, sign_ins, sessions, audit_log, events, jobs, copy_state, invites, members, businesses, api_keys, webhook_endpoints, webhook_deliveries, webhook_cursor, refund_links, reservations RESTART IDENTITY");
+  await pool.query(
+    "TRUNCATE users, recovery_codes, login_steps, identities, sign_ins, sessions, audit_log, events, jobs, copy_state, invites, members, businesses, api_keys, webhook_endpoints, webhook_deliveries, webhook_cursor, refund_links, reservations RESTART IDENTITY",
+  );
   await pool.query("INSERT INTO businesses (name, home) VALUES ('My business', true)");
 }
 
@@ -118,23 +148,38 @@ export function makeApp(options = {}, services = {}) {
   const copier = new Copier(pool, engine);
   const live = new LiveUpdates();
   const monitor = new Monitor(engine, provider, live.notify);
-  const app = createApp({ pool, engine, provider, copier, monitor, live, ...services }, {
-    demoMode: true,
-    cookieSecure: false,
-    publicUrl: "http://lognity.test",
-    master: "m".repeat(32),
-    localWebhooks: true,
-    loginLimit: 1000,
-    ...options,
-  });
+  const app = createApp(
+    { pool, engine, provider, copier, monitor, live, ...services },
+    {
+      demoMode: true,
+      cookieSecure: false,
+      publicUrl: "http://lognity.test",
+      master: "m".repeat(32),
+      localWebhooks: true,
+      loginLimit: 1000,
+      ...options,
+    },
+  );
   return { app, copier };
 }
 // The first account owns the server. Everybody after it joins one business.
-export async function login(app: ReturnType<typeof createApp>, email = "a@example.com", role = "operator", business = 1) {
+export async function login(
+  app: ReturnType<typeof createApp>,
+  email = "a@example.com",
+  role = "operator",
+  business = 1,
+) {
   const agent = request.agent(app);
   if ((await pool.query("SELECT 1 FROM users")).rowCount) {
-    const { rows } = await pool.query("INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id", [email, await hashPassword("correct horse")]);
-    await pool.query("INSERT INTO members (user_id, business_id, role) VALUES ($1, $2, $3)", [rows[0].id, business, role]);
+    const { rows } = await pool.query(
+      "INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id",
+      [email, await hashPassword("correct horse")],
+    );
+    await pool.query("INSERT INTO members (user_id, business_id, role) VALUES ($1, $2, $3)", [
+      rows[0].id,
+      business,
+      role,
+    ]);
     await agent.post("/api/auth/login").send({ email, password: "correct horse" }).expect(200);
     return agent;
   }

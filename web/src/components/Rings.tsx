@@ -12,11 +12,22 @@ const point = (radius: number, angle: number, ring: number): [number, number] =>
   return [C + r * Math.cos(angle), C + r * Math.sin(angle)];
 };
 function outline(radius: number, ring: number): string {
-  const p = Array.from({ length: POINTS }, (_, i) => point(radius, (i / POINTS) * 2 * Math.PI, ring).map((n) => n.toFixed(1)).join(" "));
+  const p = Array.from({ length: POINTS }, (_, i) =>
+    point(radius, (i / POINTS) * 2 * Math.PI, ring)
+      .map((n) => n.toFixed(1))
+      .join(" "),
+  );
   return `M${p.join("L")}Z`;
 }
 
-export function Rings({ slots, label, className = "", tone = "ink", describe, animate = false }: {
+export function Rings({
+  slots,
+  label,
+  className = "",
+  tone = "ink",
+  describe,
+  animate = false,
+}: {
   slots: Slot[];
   label: string;
   className?: string;
@@ -30,22 +41,57 @@ export function Rings({ slots, label, className = "", tone = "ink", describe, an
   const strongest = Math.max(1, ...slots.map((s) => s.paid));
   return (
     <figure className={className}>
-      <svg viewBox={`0 0 ${SIZE} ${SIZE}`} {...(label === "" ? { "aria-hidden": true } : { role: "img", "aria-label": label })} className="w-full overflow-visible" onPointerLeave={() => setOver(null)}>
+      <svg
+        viewBox={`0 0 ${SIZE} ${SIZE}`}
+        {...(label === "" ? { "aria-hidden": true } : { role: "img", "aria-label": label })}
+        className="w-full overflow-visible"
+        onPointerLeave={() => setOver(null)}
+      >
         {[...rings].reverse().map((r) => (
-          <path key={r.ring} d={outline(r.radius, r.ring)} onPointerEnter={() => setOver(r.ring)}
-            className={animate ? "anim-grow" : undefined} style={animate ? { animationDelay: `${r.ring * 22}ms` } : undefined}
-            fill={over === r.ring ? "var(--color-raised)" : tone === "birch" ? "var(--color-pine)" : "var(--color-card)"}
-            stroke={line} strokeOpacity={0.28 + 0.72 * Math.sqrt(r.paid / strongest)} strokeWidth={r.paid ? 1.8 : 0.8} />
+          <path
+            key={r.ring}
+            d={outline(r.radius, r.ring)}
+            onPointerEnter={() => setOver(r.ring)}
+            className={animate ? "anim-grow" : undefined}
+            style={animate ? { animationDelay: `${r.ring * 22}ms` } : undefined}
+            fill={
+              over === r.ring
+                ? "var(--color-raised)"
+                : tone === "birch"
+                  ? "var(--color-pine)"
+                  : "var(--color-card)"
+            }
+            stroke={line}
+            strokeOpacity={0.28 + 0.72 * Math.sqrt(r.paid / strongest)}
+            strokeWidth={r.paid ? 1.8 : 0.8}
+          />
         ))}
         <path d={outline(8, 0)} fill={line} pointerEvents="none" />
         {rings.flatMap((r) =>
           Array.from({ length: Math.min(6, r.trouble) }, (_, k) => {
             const [x, y] = point(r.radius - r.width / 2, r.ring * 2.4 + k * 0.9, r.ring);
-            return <circle key={`${r.ring}-${k}`} cx={x} cy={y} r={Math.max(2.6, Math.min(5, r.width * 0.35))} fill={tone === "birch" ? "var(--color-birch)" : "var(--color-bad)"} stroke={tone === "birch" ? "var(--color-pine)" : "var(--color-card)"} strokeWidth="1" pointerEvents="none" />;
+            return (
+              <circle
+                key={`${r.ring}-${k}`}
+                cx={x}
+                cy={y}
+                r={Math.max(2.6, Math.min(5, r.width * 0.35))}
+                fill={tone === "birch" ? "var(--color-birch)" : "var(--color-bad)"}
+                stroke={tone === "birch" ? "var(--color-pine)" : "var(--color-card)"}
+                strokeWidth="1"
+                pointerEvents="none"
+              />
+            );
           }),
         )}
         {/* The bark: a rough double edge. */}
-        <path d={outline(186, slots.length + 2)} fill="none" stroke={line} strokeWidth="6" strokeDasharray="17 2 9 3 26 2" />
+        <path
+          d={outline(186, slots.length + 2)}
+          fill="none"
+          stroke={line}
+          strokeWidth="6"
+          strokeDasharray="17 2 9 3 26 2"
+        />
       </svg>
       {describe && (
         <figcaption className="mt-3 min-h-5 text-center text-sm text-soft tabular-nums" aria-live="off">

@@ -8,7 +8,9 @@ test("sends a refund and tells its story", async ({ page }) => {
   const drawer = page.getByRole("dialog");
   await expect(drawer.getByText("Refund paid")).toBeVisible();
   const steps = await drawer.locator("ol").first().locator("li").allInnerTexts();
-  expect(steps.join("\n")).toMatch(/\d+ \w+ \d{4}[^]*Refund accepted[^]*Asked the payment company[^]*No clear answer[^]*Asked if the money was already sent[^]*Refund paid[^]*nothing was done twice/);
+  expect(steps.join("\n")).toMatch(
+    /\d+ \w+ \d{4}[^]*Refund accepted[^]*Asked the payment company[^]*No clear answer[^]*Asked if the money was already sent[^]*Refund paid[^]*nothing was done twice/,
+  );
   await expect(drawer.getByText("Idempotency key")).toBeHidden(); // technical words only when asked
   await drawer.getByText("Technical details").click();
   await expect(drawer.getByText("Idempotency key")).toBeVisible();
@@ -17,7 +19,11 @@ test("sends a refund and tells its story", async ({ page }) => {
 });
 
 test("sends every kind of job, and talks about each in its own words", async ({ page }) => {
-  for (const [kind, title, words] of [["Payment", "Payment made", "payment company"], ["Order", "Order placed", "order service"], ["Message", "Message sent", "message service"]] as const) {
+  for (const [kind, title, words] of [
+    ["Payment", "Payment made", "payment company"],
+    ["Order", "Order placed", "order service"],
+    ["Message", "Message sent", "message service"],
+  ] as const) {
     const order = unique(kind.toUpperCase());
     await page.goto("/app/jobs");
     await page.getByRole("button", { name: "New job" }).click();
@@ -77,7 +83,9 @@ test("finds a refund by order, payment, status and dates", async ({ page }) => {
   await expect(row(page, mine)).toBeVisible();
 });
 
-test("the search keeps every letter that is typed quickly, and Show all jobs empties it", async ({ page }) => {
+test("the search keeps every letter that is typed quickly, and Show all jobs empties it", async ({
+  page,
+}) => {
   await page.goto("/app/jobs");
   await search(page).pressSequentially("no-such-order-12345", { delay: 20 });
   await expect(page.getByText("No jobs match")).toBeVisible();
@@ -92,7 +100,9 @@ test("the search keeps every letter that is typed quickly, and Show all jobs emp
 test("a job that was closed stays closed when a filter changes in the same moment", async ({ page }) => {
   await send(page, unique("QUICK"));
   await page.evaluate(() => {
-    document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+    );
     const kind = document.querySelector<HTMLSelectElement>("select[aria-label=Kind]")!;
     kind.value = "refund";
     kind.dispatchEvent(new Event("change", { bubbles: true }));

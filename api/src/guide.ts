@@ -11,7 +11,10 @@ const ALERT_FROM = 3;
 
 const answers = (work: Promise<unknown>): Promise<boolean> =>
   Promise.race([
-    work.then(() => true, () => false),
+    work.then(
+      () => true,
+      () => false,
+    ),
     new Promise<boolean>((r) => setTimeout(r, 2000, false).unref()),
   ]);
 
@@ -26,7 +29,13 @@ export async function failureAlert(pool: Pool, business: number) {
   return failed >= ALERT_FROM ? { failed, error: cause[0], type: cause[1], minutes: ALERT_MINUTES } : null;
 }
 
-export function guideRoutes(app: Express, pool: Pool, engine: EngineClient, provider: ProviderClient, auth: RequestHandler[]): void {
+export function guideRoutes(
+  app: Express,
+  pool: Pool,
+  engine: EngineClient,
+  provider: ProviderClient,
+  auth: RequestHandler[],
+): void {
   // Open to everybody, because nobody can log in while the database is down.
   // It says only which part answers.
   app.get("/api/health", async (_req: Request, res: Response) => {

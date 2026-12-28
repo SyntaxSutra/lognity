@@ -16,12 +16,17 @@ test("the front page walks through a refund, step by step or by itself", async (
   await walk.getByRole("button", { name: "One step on" }).click();
   await expect(walk.getByText("Paid once")).toBeVisible();
 
-  await walk.getByRole("button", { name: /^The answer gets lost/ }).last().click(); // the way on
+  await walk
+    .getByRole("button", { name: /^The answer gets lost/ })
+    .last()
+    .click(); // the way on
   await expect(walk.getByRole("button", { name: "Again" })).toBeVisible({ timeout: 20_000 }); // played to its end
   await expect(step).toContainText("Nothing is sent again");
 });
 
-test("the walk-through starts when it is seen, and waits for people who asked for less motion", async ({ page }) => {
+test("the walk-through starts when it is seen, and waits for people who asked for less motion", async ({
+  page,
+}) => {
   await page.goto("/");
   await page.locator("#how ol").scrollIntoViewIfNeeded();
   await expect(page.locator("#how [aria-current=step]")).toContainText("writes it down");

@@ -8,19 +8,26 @@ export interface Stage {
   inside: () => boolean;
   still: boolean; // the person asked for less motion
   redraw: () => void;
+  ready: Promise<void>; // until then nothing is drawn
   dispose: () => void;
 }
 
 // Without a graphics card the processor draws every pixel, and the whole page crawls.
 function drawnByProcessor(gl: WebGL2RenderingContext) {
   const info = gl.getExtension("WEBGL_debug_renderer_info");
-  return /swiftshader|llvmpipe|softpipe|basic render/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+  return /swiftshader|llvmpipe|softpipe|basic render/i.test(
+    String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)),
+  );
 }
 
 export function openStage(
   host: HTMLElement,
   camera: Camera,
-  options: { resize: (width: number, height: number) => void; frame: (seconds: number, step: number) => void; onLost: () => void },
+  options: {
+    resize: (width: number, height: number) => void;
+    frame: (seconds: number, step: number) => void;
+    onLost: () => void;
+  },
 ): Stage {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const canvas = document.createElement("canvas");
@@ -42,6 +49,7 @@ export function openStage(
   const pointer = new Vector2();
   let over = false;
   let visible = false;
+  let prepared = false;
   let handle = 0;
   let last = 0;
   let clock = 0;
@@ -70,7 +78,7 @@ export function openStage(
     plan();
   };
   const plan = () => {
-    if (!handle && visible && !document.hidden) handle = requestAnimationFrame(draw);
+    if (!handle && prepared && visible && !document.hidden) handle = requestAnimationFrame(draw);
   };
   const wake = () => {
     last = 0;
@@ -91,26 +99,46 @@ export function openStage(
   });
   seen.observe(host);
 
+  // The graphics card gets its programs ready beside the page. Drawing at once would make
+  // the page wait for them. The caller fills the scene first, so this starts a moment later.
+  const ready = Promise.resolve()
+    .then(() => renderer.compileAsync(scene, camera))
+    .then(() => {
+      prepared = true;
+      wake();
+    });
+
   const stop = new AbortController();
   const listen = { signal: stop.signal };
-  host.addEventListener("pointermove", (e) => {
-    const box = host.getBoundingClientRect();
-    pointer.set(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2);
-    over = true;
-    plan();
-  }, listen);
-  host.addEventListener("pointerleave", () => {
-    over = false;
-    pointer.set(0, 0);
-    plan();
-  }, listen);
+  host.addEventListener(
+    "pointermove",
+    (e) => {
+      const box = host.getBoundingClientRect();
+      pointer.set(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2);
+      over = true;
+      plan();
+    },
+    listen,
+  );
+  host.addEventListener(
+    "pointerleave",
+    () => {
+      over = false;
+      pointer.set(0, 0);
+      plan();
+    },
+    listen,
+  );
   document.addEventListener("visibilitychange", wake, listen);
   canvas.addEventListener("webglcontextlost", options.onLost, listen);
 
   return {
-    scene, pointer, still,
+    scene,
+    pointer,
+    still,
     inside: () => over,
     redraw: plan,
+    ready,
     dispose() {
       stop.abort();
       size.disconnect();
@@ -118,7 +146,10 @@ export function openStage(
       cancelAnimationFrame(handle);
       visible = false;
       scene.traverse((o) => {
-        const { geometry, material } = o as { geometry?: { dispose(): void }; material?: { dispose(): void } };
+        const { geometry, material } = o as {
+          geometry?: { dispose(): void };
+          material?: { dispose(): void };
+        };
         geometry?.dispose();
         material?.dispose();
       });

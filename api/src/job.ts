@@ -10,10 +10,15 @@ export const movesMoney = (type: string) => type === "refund" || type === "payme
 export const CURRENCIES = ["INR", "USD", "EUR", "GBP", "AED", "SGD", "AUD", "CAD"] as const;
 export const SIMULATIONS = ["fail_twice", "always_fail", "lose_reply", "slow"] as const;
 
-export const orderId = z.string().regex(/^[A-Za-z0-9_.#-]{1,64}$/, "use up to 64 letters, digits and - _ . #");
+export const orderId = z
+  .string()
+  .regex(/^[A-Za-z0-9_.#-]{1,64}$/, "use up to 64 letters, digits and - _ . #");
 export const cents = z.int().min(1).max(10_000_000);
 export const currency = z.enum(CURRENCIES);
-export const paymentReference = z.string().regex(/^[A-Za-z0-9_-]{1,100}$/, "use the payment's ID at your payment company").optional();
+export const paymentReference = z
+  .string()
+  .regex(/^[A-Za-z0-9_-]{1,100}$/, "use the payment's ID at your payment company")
+  .optional();
 export const note = z.string().trim().max(200).default("");
 export const orderTotal = z.int().min(1).max(1_000_000_000).optional();
 export const simulate = z.enum(SIMULATIONS).optional();
@@ -37,24 +42,30 @@ export const withNewNames = <T extends z.ZodType>(schema: T) =>
     return out;
   }, schema);
 
-export const JobInput = withNewNames(z
-  .strictObject({
-    type: z.enum(TYPES),
-    order_id: orderId,
-    amount_cents: cents.optional(),
-    currency: currency.optional(),
-    note,
-    payment_reference: paymentReference,
-    order_total_cents: orderTotal,
-    simulate,
-  })
-  .superRefine((j, ctx) => {
-    const missing = (field: string, message: string) => ctx.addIssue({ code: "custom", path: [field], message });
-    if (movesMoney(j.type) && j.amount_cents === undefined) missing("amount_cents", `a ${j.type} needs an amount`);
-    else if (j.amount_cents !== undefined && !j.currency) missing("currency", "an amount needs a currency");
-    else if (j.amount_cents === undefined && j.currency) missing("amount_cents", "a currency needs an amount");
-    if (!movesMoney(j.type) && j.order_total_cents !== undefined) missing("order_total_cents", "works only for a refund or a payment");
-  }));
+export const JobInput = withNewNames(
+  z
+    .strictObject({
+      type: z.enum(TYPES),
+      order_id: orderId,
+      amount_cents: cents.optional(),
+      currency: currency.optional(),
+      note,
+      payment_reference: paymentReference,
+      order_total_cents: orderTotal,
+      simulate,
+    })
+    .superRefine((j, ctx) => {
+      const missing = (field: string, message: string) =>
+        ctx.addIssue({ code: "custom", path: [field], message });
+      if (movesMoney(j.type) && j.amount_cents === undefined)
+        missing("amount_cents", `a ${j.type} needs an amount`);
+      else if (j.amount_cents !== undefined && !j.currency) missing("currency", "an amount needs a currency");
+      else if (j.amount_cents === undefined && j.currency)
+        missing("amount_cents", "a currency needs an amount");
+      if (!movesMoney(j.type) && j.order_total_cents !== undefined)
+        missing("order_total_cents", "works only for a refund or a payment");
+    }),
+);
 
 // What the engine writes into its log.
 export interface Payload {
@@ -68,7 +79,12 @@ export interface Payload {
 }
 // The engine compares requests with the same key letter by letter. A refund is
 // written without a type, as it always was, so /jobs and /refunds are one thing.
-export const toPayload = ({ type, note, order_total_cents: _, ...rest }: z.infer<typeof JobInput>): Payload => ({
+export const toPayload = ({
+  type,
+  note,
+  order_total_cents: _,
+  ...rest
+}: z.infer<typeof JobInput>): Payload => ({
   ...rest,
   reason: note,
   ...(type !== "refund" && { type }),
@@ -132,7 +148,10 @@ export const timelineStep = (e: Pick<EngineEvent, "type" | "data">) => {
   return {
     at: iso(e.data.at),
     event,
-    text: e.type === "DONE" && e.data.by_lookup ? "Done. It had already happened, so nothing was done twice" : text,
+    text:
+      e.type === "DONE" && e.data.by_lookup
+        ? "Done. It had already happened, so nothing was done twice"
+        : text,
     ...(e.data.error && { error: e.data.error as string }),
     ...(e.data.next_run_ms && { next_try_at: iso(e.data.next_run_ms) }),
   };

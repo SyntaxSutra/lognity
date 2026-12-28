@@ -3,7 +3,8 @@ const NEXT: Record<string, string> = {
   bad_key: "Copy a key from Connect in the dashboard. A revoked key never works again.",
   read_only_key: "Use a key that may send, or make one on Connect.",
   bad_request: "Fix the field that the error names, then send it again with the same key.",
-  key_reused: "Use a new Idempotency-Key for a new job. To try the same job again, send exactly the same data.",
+  key_reused:
+    "Use a new Idempotency-Key for a new job. To try the same job again, send exactly the same data.",
   over_order_total: "Check whether this order was already paid or refunded: GET /v1/jobs?order_id=...",
   daily_limit: "Wait, or ask an admin to raise the daily limit under Connect.",
   not_found: "Check the ID, and that the key belongs to the right business.",
@@ -16,4 +17,8 @@ const NEXT: Record<string, string> = {
   too_large: "Send at most 16 KB.",
 };
 
-export const failure = (code: string, error: string) => ({ code, error, ...(NEXT[code] && { next: NEXT[code] }) });
+export const failure = (code: string, error: string) => ({
+  code,
+  error,
+  ...(NEXT[code] && { next: NEXT[code] }),
+});

@@ -17,7 +17,17 @@ test("scripts in names and orders are shown, never run", async ({ page, browser,
   await page.getByLabel("Order", { exact: true }).fill(order);
   await page.getByRole("button", { name: "Send refund" }).click();
   await expect(page.getByRole("dialog", { name: order })).toContainText(note);
-  for (const path of ["/app", "/app/jobs", "/app/connect", "/app/business", "/app/settings", "/app/settings/people", "/app/settings/audit", "/app/events", "/app/payments"]) {
+  for (const path of [
+    "/app",
+    "/app/jobs",
+    "/app/connect",
+    "/app/business",
+    "/app/settings",
+    "/app/settings/people",
+    "/app/settings/audit",
+    "/app/events",
+    "/app/payments",
+  ]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expect(page.locator(".animate-pulse")).toHaveCount(0);
@@ -33,7 +43,8 @@ test("scripts in names and orders are shown, never run", async ({ page, browser,
     const id = localStorage.getItem("business") ?? sessionStorage.getItem("business");
     const { businesses } = await (await fetch("/api/me")).json();
     const res = await fetch("/api/business/links", {
-      method: "POST", headers: { "content-type": "application/json", "Lognity-Business": id ?? String(businesses.at(-1).id) },
+      method: "POST",
+      headers: { "content-type": "application/json", "Lognity-Business": id ?? String(businesses.at(-1).id) },
       body: JSON.stringify({ order_id: "X-1", amount_cents: 100, currency: "INR" }),
     });
     return (await res.json()).url as string;

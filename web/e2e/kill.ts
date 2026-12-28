@@ -10,17 +10,22 @@ for (const [button, words] of [
     await openDemo(page);
     await page.getByRole("button", { name: button }).click();
     await expect(page.getByText(words)).toBeVisible({ timeout: 40_000 });
-    await expect(page.getByRole("status").filter({ hasText: "What happened?" })).toBeVisible({ timeout: 40_000 });
+    await expect(page.getByRole("status").filter({ hasText: "What happened?" })).toBeVisible({
+      timeout: 40_000,
+    });
     await expect(page.getByText("The demo stopped")).toHaveCount(0);
     await page.getByRole("button", { name: "Open this refund" }).click();
     await expect(page.getByRole("dialog").getByText("Refund paid")).toHaveCount(1); // once, not twice
   });
 
-test("the red button on Home kills the real engine: twice without Lognity, once with it", async ({ page }) => {
+test("the red button on Home kills the real engine: twice without Lognity, once with it", async ({
+  page,
+}) => {
   // Every start of the engine has its own number. The page is told about it all the time.
   let engine: string | undefined;
   page.on("response", async (r) => {
-    if (r.url().endsWith("/api/status") && r.ok()) engine = (await r.json().catch(() => null))?.engine.health?.boot_id ?? engine;
+    if (r.url().endsWith("/api/status") && r.ok())
+      engine = (await r.json().catch(() => null))?.engine.health?.boot_id ?? engine;
   });
   await page.goto("/app");
   const show = page.locator("[data-crash]");

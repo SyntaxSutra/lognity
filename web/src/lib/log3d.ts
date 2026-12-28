@@ -1,11 +1,27 @@
 // The log as a real one: a slice of a tree that you can turn. Each ring is a
 // mesh of its own, so a wave can run through them and a crash can darken them.
-import { Color, DirectionalLight, ExtrudeGeometry, Group, HemisphereLight, Mesh, MeshStandardMaterial, Path, PerspectiveCamera, Plane, Raycaster, Shape, SphereGeometry, Vector3 } from "three";
+import {
+  Color,
+  DirectionalLight,
+  ExtrudeGeometry,
+  Group,
+  HemisphereLight,
+  Mesh,
+  MeshStandardMaterial,
+  Path,
+  PerspectiveCamera,
+  Plane,
+  Raycaster,
+  Shape,
+  SphereGeometry,
+  Vector3,
+} from "three";
 import { growRings, wobble, type Slot } from "./rings";
 import { openStage } from "./three-stage";
 
 export type Mood = "calm" | "down" | "back" | "good";
 export interface Log3d {
+  ready: Promise<void>;
   mood(mood: Mood): void;
   ripple(strength?: number): void;
   refuse(): void; // shakes its head, in red
@@ -29,7 +45,14 @@ function band(inner: number, outer: number, ring: number): ExtrudeGeometry {
   };
   const shape = trace(new Shape(), outer) as Shape;
   if (inner > 0) shape.holes.push(trace(new Path(), inner));
-  return new ExtrudeGeometry(shape, { depth: DEPTH, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.012, bevelSegments: 1, steps: 1 });
+  return new ExtrudeGeometry(shape, {
+    depth: DEPTH,
+    bevelEnabled: true,
+    bevelSize: 0.008,
+    bevelThickness: 0.012,
+    bevelSegments: 1,
+    steps: 1,
+  });
 }
 
 export function openLog(host: HTMLElement, slots: Slot[], onLost: () => void): Log3d {
@@ -64,7 +87,13 @@ export function openLog(host: HTMLElement, slots: Slot[], onLost: () => void): L
   const grown = growRings(slots);
   const rings = [
     { inner: 0, outer: 14, paid: strongest, trouble: 0, bark: false },
-    ...grown.map((r) => ({ inner: r.radius - r.width + 0.9, outer: r.radius - 0.5, paid: r.paid, trouble: r.trouble, bark: false })),
+    ...grown.map((r) => ({
+      inner: r.radius - r.width + 0.9,
+      outer: r.radius - 0.5,
+      paid: r.paid,
+      trouble: r.trouble,
+      bark: false,
+    })),
     { inner: 181, outer: 192, paid: 0, trouble: 0, bark: true },
   ].map((r, i) => {
     const color = r.bark ? new Color("#1d4f3d") : DARK.clone().lerp(LIGHT, Math.pow(r.paid / strongest, 0.8));
@@ -73,7 +102,10 @@ export function openLog(host: HTMLElement, slots: Slot[], onLost: () => void): L
     mesh.castShadow = mesh.receiveShadow = true;
     disc.add(mesh);
     for (let k = 0; k < Math.min(4, r.trouble); k++) {
-      const drop = new Mesh(new SphereGeometry(0.036, 16, 12), new MeshStandardMaterial({ color: "#f6f4ee", roughness: 0.15 }));
+      const drop = new Mesh(
+        new SphereGeometry(0.036, 16, 12),
+        new MeshStandardMaterial({ color: "#f6f4ee", roughness: 0.15 }),
+      );
       const a = i * 2.4 + k * 0.9;
       const at = ((r.inner + r.outer) / 2) * (1 + wobble(a, i)) * SCALE;
       drop.position.set(at * Math.cos(a), at * Math.sin(a), DEPTH + 0.015);
@@ -82,7 +114,18 @@ export function openLog(host: HTMLElement, slots: Slot[], onLost: () => void): L
     }
     // A gentle dome with uneven steps, so the light has something to catch.
     const rest = 0.1 * (1 - (r.outer / 192) ** 2) + 0.03 * Math.sin(i * 2.7) - (r.bark ? 0.05 : 0);
-    return { ...r, mesh, material, color, rest, lift: 0, dark: 0, darkTo: 0, darkAt: 0, middle: ((r.inner + r.outer) / 2) * SCALE };
+    return {
+      ...r,
+      mesh,
+      material,
+      color,
+      rest,
+      lift: 0,
+      dark: 0,
+      darkTo: 0,
+      darkAt: 0,
+      middle: ((r.inner + r.outer) / 2) * SCALE,
+    };
   });
 
   const tinted = new Color();
@@ -98,24 +141,36 @@ export function openLog(host: HTMLElement, slots: Slot[], onLost: () => void): L
 
   const stop = new AbortController();
   const listen = { signal: stop.signal };
-  host.addEventListener("pointerdown", (e) => {
-    drag = e.clientX;
-    host.setPointerCapture(e.pointerId);
-    host.style.cursor = "grabbing";
-    wave(0.7);
-  }, listen);
-  host.addEventListener("pointermove", (e) => {
-    if (drag === null) return;
-    const by = (e.clientX - drag) * 0.009;
-    drag = e.clientX;
-    turn += by;
-    speed = by * 30;
-  }, listen);
+  host.addEventListener(
+    "pointerdown",
+    (e) => {
+      drag = e.clientX;
+      host.setPointerCapture(e.pointerId);
+      host.style.cursor = "grabbing";
+      wave(0.7);
+    },
+    listen,
+  );
+  host.addEventListener(
+    "pointermove",
+    (e) => {
+      if (drag === null) return;
+      const by = (e.clientX - drag) * 0.009;
+      drag = e.clientX;
+      turn += by;
+      speed = by * 30;
+    },
+    listen,
+  );
   for (const name of ["pointerup", "pointercancel"] as const)
-    host.addEventListener(name, () => {
-      drag = null;
-      host.style.cursor = "grab";
-    }, listen);
+    host.addEventListener(
+      name,
+      () => {
+        drag = null;
+        host.style.cursor = "grab";
+      },
+      listen,
+    );
   host.style.cursor = "grab";
   host.style.touchAction = "pan-y"; // a finger can still scroll the page
 
@@ -134,7 +189,10 @@ export function openLog(host: HTMLElement, slots: Slot[], onLost: () => void): L
     if (!stage.inside()) return -1;
     ray.setFromCamera(pointer, camera);
     disc.updateWorldMatrix(true, false);
-    face.setFromNormalAndCoplanarPoint(new Vector3(0, 0, 1).transformDirection(disc.matrixWorld), new Vector3(0, 0, DEPTH).applyMatrix4(disc.matrixWorld));
+    face.setFromNormalAndCoplanarPoint(
+      new Vector3(0, 0, 1).transformDirection(disc.matrixWorld),
+      new Vector3(0, 0, DEPTH).applyMatrix4(disc.matrixWorld),
+    );
     if (!ray.ray.intersectPlane(face, hit)) return -1;
     disc.worldToLocal(hit);
     const angle = Math.atan2(hit.y, hit.x);
@@ -144,7 +202,8 @@ export function openLog(host: HTMLElement, slots: Slot[], onLost: () => void): L
 
   function frame(seconds: number, step: number) {
     now = seconds;
-    const ease = (from: number, to: number, rate: number) => (still ? to : from + (to - from) * (1 - Math.exp(-rate * step)));
+    const ease = (from: number, to: number, rate: number) =>
+      still ? to : from + (to - from) * (1 - Math.exp(-rate * step));
     if (drag === null) {
       turn += (speed + 0.07) * step;
       speed *= Math.exp(-2.2 * step);
@@ -176,7 +235,10 @@ export function openLog(host: HTMLElement, slots: Slot[], onLost: () => void): L
       r.lift = ease(r.lift, lift, 14);
       r.mesh.position.z = r.lift - (1 - born) * 1.6;
       r.mesh.scale.setScalar(0.6 + 0.4 * born);
-      r.material.color.copy(r.color).lerp(ASH, r.dark * 0.88).lerp(tint ?? tinted, tint ? Math.min(0.85, glow) : 0);
+      r.material.color
+        .copy(r.color)
+        .lerp(ASH, r.dark * 0.88)
+        .lerp(tint ?? tinted, tint ? Math.min(0.85, glow) : 0);
       r.material.emissive.copy(tint ?? (chosen === i ? GREEN : ASH));
       r.material.emissiveIntensity = glow * 0.5;
     });
@@ -184,6 +246,7 @@ export function openLog(host: HTMLElement, slots: Slot[], onLost: () => void): L
   }
 
   return {
+    ready: stage.ready,
     ripple: (strength = 0.5) => wave(strength),
     refuse() {
       if (!still) shake = 1;

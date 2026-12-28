@@ -22,11 +22,17 @@ if (command) {
     if (command !== "owner-link") throw new Error(`there is no command "${command}". There is: owner-link`);
     const link = await ownerLink(pool, config.publicUrl);
     if (!link) throw new Error("there is no account yet. Open the site to make the first one");
-    console.log(`A new password for ${link.email}. The link works once, for one hour. Show it to nobody.\n\n  ${link.url}\n`);
+    console.log(
+      `A new password for ${link.email}. The link works once, for one hour. Show it to nobody.\n\n  ${link.url}\n`,
+    );
     process.exit(0);
   } catch (err) {
     const { code, message } = err as { code?: string; message: string };
-    console.error(code === "ECONNREFUSED" ? "The database does not answer. Start Lognity first." : `That did not work: ${message}`);
+    console.error(
+      code === "ECONNREFUSED"
+        ? "The database does not answer. Start Lognity first."
+        : `That did not work: ${message}`,
+    );
     process.exit(1);
   }
 }
@@ -45,8 +51,25 @@ monitor.start();
 let stopping = false;
 if (config.samples) void loadSamplesWhenReady(pool, engine, () => stopping);
 
-const tryIt = config.tryIt ? { engine: new EngineClient(config.tryIt.engineUrl), provider: new ProviderClient(config.tryIt.providerUrl) } : undefined;
-const app = createApp({ pool, engine, provider, copier, monitor, live, tryIt, mail: config.mail && new Mailer(smtp(config.mail), config.publicUrl) }, { ...config, master });
+const tryIt = config.tryIt
+  ? {
+      engine: new EngineClient(config.tryIt.engineUrl),
+      provider: new ProviderClient(config.tryIt.providerUrl),
+    }
+  : undefined;
+const app = createApp(
+  {
+    pool,
+    engine,
+    provider,
+    copier,
+    monitor,
+    live,
+    tryIt,
+    mail: config.mail && new Mailer(smtp(config.mail), config.publicUrl),
+  },
+  { ...config, master },
+);
 const webhooks = new WebhookSender(pool, master, config.localWebhooks, live.notify);
 webhooks.start();
 const stopTidying = tidyOften(pool);

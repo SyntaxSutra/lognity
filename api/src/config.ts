@@ -19,11 +19,23 @@ const looksRandom = (secret: string) => secret.length >= 32 && new Set(secret).s
 function mailSettings(raw: string, from: string): MailSettings {
   // The address holds a password, so no message repeats it.
   const url = URL.canParse(raw) ? new URL(raw) : null;
-  if (!url || !["smtp:", "smtps:"].includes(url.protocol) || !url.hostname) throw new Error("SMTP_URL must look like smtps://name:password@mail.example.com:465. Write special characters in the password as %40 for @, and so on");
+  if (!url || !["smtp:", "smtps:"].includes(url.protocol) || !url.hostname)
+    throw new Error(
+      "SMTP_URL must look like smtps://name:password@mail.example.com:465. Write special characters in the password as %40 for @, and so on",
+    );
   const secure = url.protocol === "smtps:";
   const plain = /^(localhost|127\.0\.0\.1|host\.docker\.internal)$/.test(url.hostname);
-  if (/[\r\n]/.test(from) || !/@/.test(from)) throw new Error("MAIL_FROM must be an address, such as Lognity <hello@example.com>");
-  return { host: url.hostname, port: Number(url.port) || (secure ? 465 : 587), secure, user: decodeURIComponent(url.username), password: decodeURIComponent(url.password), from, plain };
+  if (/[\r\n]/.test(from) || !/@/.test(from))
+    throw new Error("MAIL_FROM must be an address, such as Lognity <hello@example.com>");
+  return {
+    host: url.hostname,
+    port: Number(url.port) || (secure ? 465 : 587),
+    secure,
+    user: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+    from,
+    plain,
+  };
 }
 
 // Refuses to start when the settings are not safe for where the site is reached.
@@ -46,27 +58,40 @@ export function readConfig(env: Env) {
     throw new Error(`LOGNITY_SETUP_CODE must be random and have at least 32 characters. ${MAKE_ONE}`);
   const here = /^(localhost|127\.0\.0\.1|\[::1\]|.+\.localhost)$/.test(new URL(publicUrl).hostname);
   if (!here && localWebhooks)
-    throw new Error("LOGNITY_LOCAL_WEBHOOKS=1 lets webhooks reach your private network. It is only for trying things out, so set it to 0");
+    throw new Error(
+      "LOGNITY_LOCAL_WEBHOOKS=1 lets webhooks reach your private network. It is only for trying things out, so set it to 0",
+    );
 
   // Anybody may kill the engine behind the public demo. It must not be the one with the real jobs.
   const engineUrl = env.ENGINE_URL ?? "http://127.0.0.1:7001";
   const providerUrl = env.PROVIDER_URL ?? "http://127.0.0.1:7002";
   const [tryEngine, tryProvider] = [env.TRY_ENGINE_URL ?? "", env.TRY_PROVIDER_URL ?? ""];
-  if (!tryEngine !== !tryProvider) throw new Error("set both TRY_ENGINE_URL and TRY_PROVIDER_URL, or none of them");
-  if (tryEngine && (new URL(tryEngine).host === new URL(engineUrl).host || new URL(tryProvider).host === new URL(providerUrl).host))
-    throw new Error("TRY_ENGINE_URL and TRY_PROVIDER_URL need an engine and a simulator of their own, because strangers can stop them");
+  if (!tryEngine !== !tryProvider)
+    throw new Error("set both TRY_ENGINE_URL and TRY_PROVIDER_URL, or none of them");
+  if (
+    tryEngine &&
+    (new URL(tryEngine).host === new URL(engineUrl).host ||
+      new URL(tryProvider).host === new URL(providerUrl).host)
+  )
+    throw new Error(
+      "TRY_ENGINE_URL and TRY_PROVIDER_URL need an engine and a simulator of their own, because strangers can stop them",
+    );
 
   // On your own computer everybody who can reach the site is you. On a server, say so.
   const signup = env.LOGNITY_SIGNUP ? env.LOGNITY_SIGNUP === "1" : demoMode && here;
   if (signup && demoMode && !here)
-    throw new Error("LOGNITY_SIGNUP=1 with LOGNITY_DEMO=1 lets strangers stop the engine. Set one of them to 0");
+    throw new Error(
+      "LOGNITY_SIGNUP=1 with LOGNITY_DEMO=1 lets strangers stop the engine. Set one of them to 0",
+    );
   const pair = (name: string) => {
     const [id, secret] = [env[`${name}_CLIENT_ID`]?.trim(), env[`${name}_CLIENT_SECRET`]?.trim()];
-    if (!id !== !secret) throw new Error(`set both ${name}_CLIENT_ID and ${name}_CLIENT_SECRET, or none of them`);
+    if (!id !== !secret)
+      throw new Error(`set both ${name}_CLIENT_ID and ${name}_CLIENT_SECRET, or none of them`);
     return id && secret ? { id, secret } : null;
   };
   const testSignIn = env.LOGNITY_TEST_SIGN_IN_URL ?? "";
-  if (testSignIn && !(here && demoMode)) throw new Error("LOGNITY_TEST_SIGN_IN_URL is only for tests on your own computer");
+  if (testSignIn && !(here && demoMode))
+    throw new Error("LOGNITY_TEST_SIGN_IN_URL is only for tests on your own computer");
 
   const mailUrl = env.SMTP_URL ?? "";
   const mailFrom = env.MAIL_FROM ?? "";

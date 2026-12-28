@@ -3,12 +3,42 @@ import type { Page } from "@playwright/test";
 import { expect, send, test, unique } from "./helpers";
 
 test.describe.configure({ mode: "parallel" });
-const PAGES = ["/", "/developers", "/privacy", "/terms", "/forgot", "/login", "/signup", "/join", "/app", "/app/jobs", "/app/connect", "/app/business", "/app/settings", "/app/settings/people", "/app/settings/server", "/app/settings/audit", "/app/advanced", "/app/provider", "/app/events", "/app/payments", "/app/system", "/app/lab", "/app/playground"];
+const PAGES = [
+  "/",
+  "/developers",
+  "/privacy",
+  "/terms",
+  "/forgot",
+  "/login",
+  "/signup",
+  "/join",
+  "/app",
+  "/app/jobs",
+  "/app/connect",
+  "/app/business",
+  "/app/settings",
+  "/app/settings/people",
+  "/app/settings/server",
+  "/app/settings/audit",
+  "/app/advanced",
+  "/app/provider",
+  "/app/events",
+  "/app/payments",
+  "/app/system",
+  "/app/lab",
+  "/app/playground",
+];
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 async function faults(page: Page, where: string, skip: string[] = []) {
   const { violations } = await new AxeBuilder({ page }).withTags(TAGS).disableRules(skip).analyze();
-  return violations.map((v) => `${where} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.html.slice(0, 160)).join(" | ")}`);
+  return violations.map(
+    (v) =>
+      `${where} ${v.id}: ${v.nodes
+        .slice(0, 3)
+        .map((n) => n.html.slice(0, 160))
+        .join(" | ")}`,
+  );
 }
 
 for (const theme of ["light", "dark"] as const) {
@@ -34,7 +64,11 @@ for (const theme of ["light", "dark"] as const) {
     expect.soft(await faults(page, "job")).toEqual([]);
     await page.keyboard.press("Escape");
     for (const name of [/^New job/, /^Business:/, /^Notifications/, "Your account and more", "health"]) {
-      await (name === "health" ? page.getByRole("banner").getByText("All running") : page.getByRole("button", { name })).click();
+      await (
+        name === "health"
+          ? page.getByRole("banner").getByText("All running")
+          : page.getByRole("button", { name })
+      ).click();
       await expect(page.locator("[role=dialog], [role=menu]").last()).toBeVisible();
       // The page behind an open menu is hidden, and the menu keeps the focus: see the keyboard test.
       expect.soft(await faults(page, String(name), ["aria-hidden-focus"])).toEqual([]);
@@ -50,7 +84,9 @@ test("nothing sticks out on a small phone", async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expect(page.locator(".animate-pulse")).toHaveCount(0);
-    const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const wide = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
     expect.soft(wide, path).toBeLessThanOrEqual(0);
   }
 });
@@ -96,7 +132,10 @@ test("follows the computer's dark mode, until somebody chooses", async ({ page, 
 test("walks from page to page without a reload", async ({ page }) => {
   await page.goto("/app");
   for (const name of ["Jobs", "Connect", "Home", "Jobs", "Home"]) {
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: new RegExp(`^${name}`) }).click();
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: new RegExp(`^${name}`) })
+      .click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(name === "Home" ? /./ : name);
   }
 });
@@ -104,15 +143,26 @@ test("walks from page to page without a reload", async ({ page }) => {
 test("the Tab key reaches everything on every page, and shows where it is", async ({ page }) => {
   test.setTimeout(180_000);
   // No live updates: other tests add jobs, and the lists would move under the Tab key.
-  await page.route("**/api/stream", (r) => r.fulfill({ contentType: "text/event-stream", body: ": quiet\n\n" }));
+  await page.route("**/api/stream", (r) =>
+    r.fulfill({ contentType: "text/event-stream", body: ": quiet\n\n" }),
+  );
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const path of PAGES) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expect(page.locator(".animate-pulse")).toHaveCount(0);
     const wanted = await page.evaluate(() => {
-      const all = [...document.querySelectorAll<HTMLElement>("a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex='0']")];
-      return all.filter((e) => e.tabIndex >= 0 && e.checkVisibility({ visibilityProperty: true }) && !(e instanceof HTMLInputElement && e.type === "radio" && !e.checked)).length;
+      const all = [
+        ...document.querySelectorAll<HTMLElement>(
+          "a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex='0']",
+        ),
+      ];
+      return all.filter(
+        (e) =>
+          e.tabIndex >= 0 &&
+          e.checkVisibility({ visibilityProperty: true }) &&
+          !(e instanceof HTMLInputElement && e.type === "radio" && !e.checked),
+      ).length;
     });
     const seen = new Set<string>();
     const unclear: string[] = [];
@@ -127,7 +177,8 @@ test("the Tab key reaches everything on every page, and shows where it is", asyn
         const [x, y] = [box.left + Math.min(box.width / 2, 40), box.top + Math.min(box.height / 2, 12)];
         const top = document.elementFromPoint(x, y);
         return {
-          id: e.dataset.walk, html: e.outerHTML.slice(0, 120),
+          id: e.dataset.walk,
+          html: e.outerHTML.slice(0, 120),
           ring: look.outlineStyle !== "none" && parseFloat(look.outlineWidth) >= 2,
           shown: !!top && (e.contains(top) || top.contains(e)),
         };
@@ -153,7 +204,13 @@ test("the bar at the top never covers what the keyboard reaches", async ({ page 
     await day.evaluate((e, y) => scrollBy(0, e.getBoundingClientRect().top - y), under);
     await page.keyboard.press("Tab");
     await expect(day).toBeFocused();
-    expect(await day.evaluate((e) => { const b = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(b.left + b.width / 2, b.top + 6)); }), `${under} px from the top`).toBe(true);
+    expect(
+      await day.evaluate((e) => {
+        const b = e.getBoundingClientRect();
+        return e.contains(document.elementFromPoint(b.left + b.width / 2, b.top + 6));
+      }),
+      `${under} px from the top`,
+    ).toBe(true);
   }
 });
 

@@ -1,5 +1,5 @@
 export type JobState =
-  | "PENDING" | "RUNNING" | "UNKNOWN" | "RECONCILING" | "RETRY_WAIT" | "DONE" | "DEAD" | "CANCELLED";
+  "PENDING" | "RUNNING" | "UNKNOWN" | "RECONCILING" | "RETRY_WAIT" | "DONE" | "DEAD" | "CANCELLED";
 export type JobType = "refund" | "payment" | "order" | "message";
 export type Role = "viewer" | "operator" | "admin";
 
@@ -142,7 +142,12 @@ export interface LabRun {
   finished: boolean;
   passed: boolean | null;
   jobId: string | null;
-  steps: { at: number; code: "sent" | "saved" | "no_answer" | "crash" | "recovered" | "again" | "trouble" | "checked" | "result"; who: "client" | "engine" | "provider" | "crash" | "recovery" | "result"; text: string }[];
+  steps: {
+    at: number;
+    code: "sent" | "saved" | "no_answer" | "crash" | "recovered" | "again" | "trouble" | "checked" | "result";
+    who: "client" | "engine" | "provider" | "crash" | "recovery" | "result";
+    text: string;
+  }[];
   ledger: Payment[];
   careless: Payment[]; // for the same refund without Lognity
 }
@@ -191,7 +196,10 @@ export function openBusiness(id: number, path = "/app"): void {
   window.location.assign(path);
 }
 
-export async function api<T>(path: string, init: { method?: string; body?: unknown; key?: string } = {}): Promise<T> {
+export async function api<T>(
+  path: string,
+  init: { method?: string; body?: unknown; key?: string } = {},
+): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
@@ -204,7 +212,10 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     });
   } catch {
-    throw new ApiError(0, "Lognity did not answer. Check your connection and that it is running, then try again.");
+    throw new ApiError(
+      0,
+      "Lognity did not answer. Check your connection and that it is running, then try again.",
+    );
   }
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => ({}));

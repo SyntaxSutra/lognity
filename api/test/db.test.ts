@@ -3,7 +3,13 @@ import { databaseReady } from "../src/db.js";
 
 const db = (...codes: string[]) => {
   let asked = 0;
-  return { asked: () => asked, query: (async () => { const code = codes[asked++]; if (code) throw Object.assign(new Error(code), { code }); }) as any };
+  return {
+    asked: () => asked,
+    query: (async () => {
+      const code = codes[asked++];
+      if (code) throw Object.assign(new Error(code), { code });
+    }) as any,
+  };
 };
 
 it("waits for a database that is still starting or repairing itself", async () => {

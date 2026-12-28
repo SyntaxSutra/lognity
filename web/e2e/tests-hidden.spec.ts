@@ -5,7 +5,9 @@ test("the demo comes first, until there is real work", async ({ page }) => {
   await page.goto("/app");
   await expect(page.getByRole("button", { name: "Send a test refund" })).toBeVisible();
   await page.getByRole("button", { name: "Double click" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "What happened?" })).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByRole("status").filter({ hasText: "What happened?" })).toBeVisible({
+    timeout: 40_000,
+  });
   await expect(page.getByText("These are tests and sample data")).toBeVisible();
 
   const order = unique("REAL");
@@ -30,7 +32,13 @@ test("says when the simulator makes trouble, and what went wrong with a job", as
   // Shown, not done: the real switch would slow down the tests that run beside this one.
   await page.route("**/api/status", async (r) => {
     const answer = await r.fetch();
-    await r.fulfill({ response: answer, json: { ...(await answer.json()), simulating: { available: true, latency_ms: 0, fail_percent: 0, delay_percent: 50, drop_percent: 0 } } });
+    await r.fulfill({
+      response: answer,
+      json: {
+        ...(await answer.json()),
+        simulating: { available: true, latency_ms: 0, fail_percent: 0, delay_percent: 50, drop_percent: 0 },
+      },
+    });
   });
   await page.goto("/app");
   await expect(page.getByText("50% of its answers come too late.")).toBeVisible();

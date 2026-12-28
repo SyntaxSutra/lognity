@@ -10,7 +10,11 @@ afterEach(() => vi.unstubAllGlobals());
 
 it("repeats an unanswered refund with the same key", async () => {
   const keys: string[] = [];
-  const answers = [() => Promise.reject(new Error("offline")), () => reply(503, {}), () => reply(200, { id: "job-1" })];
+  const answers = [
+    () => Promise.reject(new Error("offline")),
+    () => reply(503, {}),
+    () => reply(200, { id: "job-1" }),
+  ];
   vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
     keys.push((init.headers as Record<string, string>)["idempotency-key"]!);
     return answers.shift()!();
@@ -35,29 +39,45 @@ it("parses amounts exactly", () => {
 
 it("formats durations", () => {
   expect([duration(12), duration(2500), duration(125_000), duration(3_720_000)]).toEqual([
-    "12 ms", "2.5 s", "2 min", "1 h 2 min",
+    "12 ms",
+    "2.5 s",
+    "2 min",
+    "1 h 2 min",
   ]);
 });
 
 it("formats sizes", () => {
-  expect([bytes(0), bytes(1023), bytes(1536), bytes(200 * 1024 ** 3)]).toEqual(["0 B", "1023 B", "1.5 KB", "200 GB"]);
+  expect([bytes(0), bytes(1023), bytes(1536), bytes(200 * 1024 ** 3)]).toEqual([
+    "0 B",
+    "1023 B",
+    "1.5 KB",
+    "200 GB",
+  ]);
 });
 
 it("says so when a payment was found instead of sent again", () => {
-  const done = (by_lookup: boolean) => explain({ type: "DONE", data: { payment_id: "pay-1", by_lookup } }).detail;
+  const done = (by_lookup: boolean) =>
+    explain({ type: "DONE", data: { payment_id: "pay-1", by_lookup } }).detail;
   expect(done(true)).toContain("nothing was done twice");
   expect(done(false)).toBeUndefined();
 });
 
 it("turns a chosen day into its first and last moment, in local time", () => {
-  const from = new Date(startOfDay("2026-12-25")!), to = new Date(startOfDay("2026-12-25", 1)!);
+  const from = new Date(startOfDay("2026-12-25")!),
+    to = new Date(startOfDay("2026-12-25", 1)!);
   expect([from.getDate(), from.getHours(), to.getDate(), to.getHours()]).toEqual([25, 0, 26, 0]);
   expect(new Date(startOfDay("2026-12-31", 1)!).getFullYear()).toBe(2027);
   for (const bad of ["", "yesterday", "2026-12"]) expect(startOfDay(bad)).toBeNull();
 });
 
 it("reads who sent a refund from its key", () => {
-  expect(["u0:sample-ORD-1", "u1:abc", "b2u7:abc", "p2:return-9", "p2:link-4"].map(sender)).toEqual(["Sample", "Dashboard", "Dashboard", "Your app", "Refund link"]);
+  expect(["u0:sample-ORD-1", "u1:abc", "b2u7:abc", "p2:return-9", "p2:link-4"].map(sender)).toEqual([
+    "Sample",
+    "Dashboard",
+    "Dashboard",
+    "Your app",
+    "Refund link",
+  ]);
   expect(["u1:abc", "b2u7:abc", "p2:return-9"].map(shortKey)).toEqual(["abc", "abc", "return-9"]);
 });
 

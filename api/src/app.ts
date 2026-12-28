@@ -5,13 +5,28 @@ import helmet from "helmet";
 import { z } from "zod";
 import { accountRoutes } from "./accounts.js";
 import { audit } from "./audit.js";
-import { BUSINESS_HEADER, knowsDevice, requireBusiness, requireOwner, requireRole, requireUser, type Business, type User } from "./auth.js";
+import {
+  BUSINESS_HEADER,
+  knowsDevice,
+  requireBusiness,
+  requireOwner,
+  requireRole,
+  requireUser,
+  type Business,
+  type User,
+} from "./auth.js";
 import { dashboardKey, isOwn, Refused, submitJob } from "./businesses.js";
 import { connectRoutes } from "./connect.js";
 import { rebuildCopy, type Copier } from "./copier.js";
 import type { Pool } from "./db.js";
 import { failureAlert, guideRoutes } from "./guide.js";
-import { EngineUnavailable, type Answer, type Behaviour, type EngineClient, type ProviderClient } from "./engine.js";
+import {
+  EngineUnavailable,
+  type Answer,
+  type Behaviour,
+  type EngineClient,
+  type ProviderClient,
+} from "./engine.js";
 import { Lab, SCENARIOS } from "./lab.js";
 import { linkRoutes } from "./links.js";
 import type { LiveUpdates } from "./live.js";
@@ -53,7 +68,14 @@ export interface AppOptions {
 }
 
 const STATES = [
-  "PENDING", "RUNNING", "UNKNOWN", "RECONCILING", "RETRY_WAIT", "DONE", "DEAD", "CANCELLED",
+  "PENDING",
+  "RUNNING",
+  "UNKNOWN",
+  "RECONCILING",
+  "RETRY_WAIT",
+  "DONE",
+  "DEAD",
+  "CANCELLED",
 ] as const;
 
 const JobQuery = z.object({
@@ -76,12 +98,17 @@ const PAGE_SIZE = 25;
 const simulating = (b: Behaviour | null) => {
   if (!b || (b.kind ?? "simulator") !== "simulator") return null;
   const { available, latency_ms, fail_percent, delay_percent, drop_percent } = b;
-  return available && !latency_ms && !fail_percent && !delay_percent && !drop_percent ? null : { available, latency_ms, fail_percent, delay_percent, drop_percent };
+  return available && !latency_ms && !fail_percent && !delay_percent && !drop_percent
+    ? null
+    : { available, latency_ms, fail_percent, delay_percent, drop_percent };
 };
 const LEDGER_SCAN = 5000; // newest payments of the whole server that a search looks through
 
 const EventQuery = z.object({
-  type: z.string().regex(/^[A-Z_]{0,20}$/).default(""),
+  type: z
+    .string()
+    .regex(/^[A-Z_]{0,20}$/)
+    .default(""),
   job: z.string().max(40).default(""),
   before: z.coerce.number().int().min(0).default(0),
 });
@@ -104,7 +131,12 @@ const BehaviourInput = z.strictObject({
 const OverviewQuery = z.object({
   // The moments when the reader's days begin, and one for the end. The browser knows its own
   // time zone best: PostgreSQL does not know every name that browsers use for one.
-  days: z.string().max(400).transform((s) => s.split(",")).pipe(z.array(z.iso.datetime()).min(2).max(9)).optional(),
+  days: z
+    .string()
+    .max(400)
+    .transform((s) => s.split(","))
+    .pipe(z.array(z.iso.datetime()).min(2).max(9))
+    .optional(),
 });
 
 const JOB_COLUMNS = `id, type, key, state, order_id, amount_cents::float8 AS amount_cents, currency, reason,
@@ -153,7 +185,10 @@ export function createApp(services: Services, options: AppOptions) {
     next();
   });
   // No CORS headers are sent, so browsers keep other sites out by default.
-  app.use(["/api", "/v1"], rateLimit({ windowMs: 60_000, limit: 3000, message: failure("rate_limited", "too many requests") }));
+  app.use(
+    ["/api", "/v1"],
+    rateLimit({ windowMs: 60_000, limit: 3000, message: failure("rate_limited", "too many requests") }),
+  );
 
   // Three kinds of routes: for a person, for one business, and for the whole server.
   const person = requireUser(pool);
@@ -184,14 +219,50 @@ export function createApp(services: Services, options: AppOptions) {
 
   app.get("/api/healthz", (_req, res) => void res.json({ ok: true }));
 
-  accountRoutes(app, pool, { person, admin, attempts, secure: options.cookieSecure, master: options.master, publicUrl: options.publicUrl, setupCode: options.setupCode ?? "", signup: options.signup ?? false, signIn: options.signIn ?? [], mail: services.mail ?? null });
+  accountRoutes(app, pool, {
+    person,
+    admin,
+    attempts,
+    secure: options.cookieSecure,
+    master: options.master,
+    publicUrl: options.publicUrl,
+    setupCode: options.setupCode ?? "",
+    signup: options.signup ?? false,
+    signIn: options.signIn ?? [],
+    mail: services.mail ?? null,
+  });
   // Counted apart, so that a login with a code does not use up two of the tries that a whole
   // office or college behind one address shares. Codes have a limit per account of their own.
-  secondRoutes(app, pool, { person, attempts: [rateLimit({ ...guesses, limit: options.loginLimit ?? 30 })], secure: options.cookieSecure, master: options.master, mail: services.mail ?? null });
-  signInRoutes(app, pool, { person, attempts, list: options.signIn ?? [], publicUrl: options.publicUrl, secure: options.cookieSecure, master: options.master, signup: options.signup ?? false });
-  connectRoutes(app, pool, { admin, owner, master: options.master, localWebhooks: options.localWebhooks ?? false, publicUrl: options.publicUrl });
+  secondRoutes(app, pool, {
+    person,
+    attempts: [rateLimit({ ...guesses, limit: options.loginLimit ?? 30 })],
+    secure: options.cookieSecure,
+    master: options.master,
+    mail: services.mail ?? null,
+  });
+  signInRoutes(app, pool, {
+    person,
+    attempts,
+    list: options.signIn ?? [],
+    publicUrl: options.publicUrl,
+    secure: options.cookieSecure,
+    master: options.master,
+    signup: options.signup ?? false,
+  });
+  connectRoutes(app, pool, {
+    admin,
+    owner,
+    master: options.master,
+    localWebhooks: options.localWebhooks ?? false,
+    publicUrl: options.publicUrl,
+  });
   guideRoutes(app, pool, engine, provider, member);
-  linkRoutes(app, pool, engine, rateLimit({ windowMs: 60_000, limit: 120, message: { error: "too many requests" } }));
+  linkRoutes(
+    app,
+    pool,
+    engine,
+    rateLimit({ windowMs: 60_000, limit: 120, message: { error: "too many requests" } }),
+  );
   app.use("/v1", publicApi(pool, engine, options));
 
   // Works without a business, so the page can find out which ones there are.
@@ -199,12 +270,32 @@ export function createApp(services: Services, options: AppOptions) {
     const { id, email, owner } = me(res);
     const { rows: businesses } = await pool.query(
       `SELECT b.id::float8 AS id, b.name, m.role FROM members m JOIN businesses b ON b.id = m.business_id
-       WHERE m.user_id = $1 ORDER BY b.id`, [id]);
-    const { rows: [login] } = await pool.query(
-      "SELECT password_hash IS NOT NULL AS password, second_on, ARRAY(SELECT provider FROM identities WHERE user_id = $1 ORDER BY 1) AS connected FROM users WHERE id = $1", [id]);
-    const business = businesses.find((b) => String(b.id) === req.get(BUSINESS_HEADER)) ?? businesses[0] ?? null;
-    res.json({ email, owner, business, businesses, demoMode: options.demoMode, publicUrl: options.publicUrl, localWebhooks: !!options.localWebhooks,
-      hasPassword: login.password, secondStep: login.second_on, canEmail: !!services.mail, connected: login.connected, signIn: (options.signIn ?? []).map(({ id, name }) => ({ id, name })), signup: !!options.signup });
+       WHERE m.user_id = $1 ORDER BY b.id`,
+      [id],
+    );
+    const {
+      rows: [login],
+    } = await pool.query(
+      "SELECT password_hash IS NOT NULL AS password, second_on, ARRAY(SELECT provider FROM identities WHERE user_id = $1 ORDER BY 1) AS connected FROM users WHERE id = $1",
+      [id],
+    );
+    const business =
+      businesses.find((b) => String(b.id) === req.get(BUSINESS_HEADER)) ?? businesses[0] ?? null;
+    res.json({
+      email,
+      owner,
+      business,
+      businesses,
+      demoMode: options.demoMode,
+      publicUrl: options.publicUrl,
+      localWebhooks: !!options.localWebhooks,
+      hasPassword: login.password,
+      secondStep: login.second_on,
+      canEmail: !!services.mail,
+      connected: login.connected,
+      signIn: (options.signIn ?? []).map(({ id, name }) => ({ id, name })),
+      signup: !!options.signup,
+    });
   });
 
   app.post("/api/jobs", operator, async (req: Request, res: Response) => {
@@ -219,9 +310,15 @@ export function createApp(services: Services, options: AppOptions) {
     if (job.simulate && !options.demoMode)
       return void res.status(400).json({ error: "simulate works only in demo mode" });
     // Business and user are part of the key, so nobody can collide with somebody else.
-    const result = await submitJob(pool, engine, business, dashboardKey(business, user.id, key.data), toPayload(job), { orderTotal: job.order_total_cents, userId: user.id });
-    if (result.status >= 400)
-      return void res.status(result.status).json({ error: result.body.error });
+    const result = await submitJob(
+      pool,
+      engine,
+      business,
+      dashboardKey(business, user.id, key.data),
+      toPayload(job),
+      { orderTotal: job.order_total_cents, userId: user.id },
+    );
+    if (result.status >= 400) return void res.status(result.status).json({ error: result.body.error });
     const { id, key: fullKey, state } = result.body;
     res.status(result.status).json({ id, key: fullKey, state });
   });
@@ -232,9 +329,14 @@ export function createApp(services: Services, options: AppOptions) {
     const { days: starts } = OverviewQuery.parse(req.query);
     const business = mine(res).id;
     // Demos do not count as work done. Before the first real job there is nothing else to show.
-    const real = !!(await pool.query("SELECT 1 FROM jobs WHERE business_id = $1 AND NOT test LIMIT 1", [business])).rowCount;
+    const real = !!(
+      await pool.query("SELECT 1 FROM jobs WHERE business_id = $1 AND NOT test LIMIT 1", [business])
+    ).rowCount;
     const [counts, latency, recent, days, tests] = await Promise.all([
-      pool.query("SELECT state, count(*)::int AS n FROM jobs WHERE business_id = $1 AND NOT (test AND $2) GROUP BY state", [business, real]),
+      pool.query(
+        "SELECT state, count(*)::int AS n FROM jobs WHERE business_id = $1 AND NOT (test AND $2) GROUP BY state",
+        [business, real],
+      ),
       pool.query(
         `SELECT count(*)::int AS n,
                 percentile_cont(ARRAY[0.5, 0.95, 0.99]) WITHIN GROUP
@@ -243,7 +345,10 @@ export function createApp(services: Services, options: AppOptions) {
          FROM jobs WHERE business_id = $1 AND state = 'DONE' AND updated_at > now() - interval '1 day'`,
         [business],
       ),
-      pool.query(`SELECT ${JOB_COLUMNS} FROM jobs WHERE business_id = $1 AND NOT (test AND $2) ORDER BY created_at DESC, last_seq DESC LIMIT 6`, [business, real]),
+      pool.query(
+        `SELECT ${JOB_COLUMNS} FROM jobs WHERE business_id = $1 AND NOT (test AND $2) ORDER BY created_at DESC, last_seq DESC LIMIT 6`,
+        [business, real],
+      ),
       pool.query(
         `SELECT count(j.id)::int AS n FROM generate_series(1, cardinality($2::timestamptz[]) - 1) i
          LEFT JOIN jobs j ON j.business_id = $1 AND NOT (j.test AND $3) AND j.created_at >= ($2::timestamptz[])[i] AND j.created_at < ($2::timestamptz[])[i + 1]
@@ -268,7 +373,10 @@ export function createApp(services: Services, options: AppOptions) {
     const business = mine(res).id;
     const { health, ...engineStatus } = copier.status;
     const [dead, interrupted, notices, alert] = await Promise.all([
-      pool.query("SELECT count(*)::int AS n FROM jobs WHERE business_id = $1 AND state = 'DEAD' AND NOT (test AND EXISTS (SELECT 1 FROM jobs WHERE business_id = $1 AND NOT test))", [business]),
+      pool.query(
+        "SELECT count(*)::int AS n FROM jobs WHERE business_id = $1 AND state = 'DEAD' AND NOT (test AND EXISTS (SELECT 1 FROM jobs WHERE business_id = $1 AND NOT test))",
+        [business],
+      ),
       // How many of this business's jobs the last restart interrupted.
       pool.query(
         `SELECT count(*)::int AS n FROM events e JOIN jobs j ON j.id = e.job_id
@@ -312,15 +420,37 @@ export function createApp(services: Services, options: AppOptions) {
          AND ($7::timestamptz IS NULL OR created_at >= $7) AND ($8::timestamptz IS NULL OR created_at < $8)
          AND ($9::text IS NULL OR type = $9) AND NOT (test AND $10)
        ORDER BY ${f.sort} ${f.dir} NULLS LAST, last_seq DESC LIMIT $5 OFFSET $6`,
-      [f.state ?? null, f.q.trim(), f.days, mine(res).id, PAGE_SIZE, (f.page - 1) * PAGE_SIZE, f.from ?? null, f.to ?? null, f.type ?? null, f.tests === "hide"],
+      [
+        f.state ?? null,
+        f.q.trim(),
+        f.days,
+        mine(res).id,
+        PAGE_SIZE,
+        (f.page - 1) * PAGE_SIZE,
+        f.from ?? null,
+        f.to ?? null,
+        f.type ?? null,
+        f.tests === "hide",
+      ],
     );
-    res.json({ jobs: rows.map(({ total: _, ...job }) => job), total: rows[0]?.total ?? 0, pageSize: PAGE_SIZE });
+    res.json({
+      jobs: rows.map(({ total: _, ...job }) => job),
+      total: rows[0]?.total ?? 0,
+      pageSize: PAGE_SIZE,
+    });
   });
 
   const noSuchJob = (res: Response) =>
-    new Refused(404, "not_found", `There is no such job in ${mine(res).name}. If you work for more than one business, choose the other one in the menu at the top.`);
+    new Refused(
+      404,
+      "not_found",
+      `There is no such job in ${mine(res).name}. If you work for more than one business, choose the other one in the menu at the top.`,
+    );
   app.get("/api/jobs/:id", member, async (req: Request, res: Response) => {
-    const job = await pool.query(`SELECT ${JOB_COLUMNS} FROM jobs WHERE id = $1 AND business_id = $2`, [req.params.id, mine(res).id]);
+    const job = await pool.query(`SELECT ${JOB_COLUMNS} FROM jobs WHERE id = $1 AND business_id = $2`, [
+      req.params.id,
+      mine(res).id,
+    ]);
     if (!job.rows[0]) throw noSuchJob(res);
     const events = await pool.query(
       "SELECT seq::float8 AS seq, type, job_id, data, at FROM events WHERE job_id = $1 ORDER BY seq",
@@ -356,11 +486,15 @@ export function createApp(services: Services, options: AppOptions) {
     // The payment company has one ledger for the whole server. Keep only the lines
     // whose key belongs to this business, and count again. Not the job number: after a
     // restore the engine gives numbers out again, maybe to another business.
-    const ledger = await provider.ledger(z.string().max(200).default("").parse(req.query.q).trim(), LEDGER_SCAN);
+    const ledger = await provider.ledger(
+      z.string().max(200).default("").parse(req.query.q).trim(),
+      LEDGER_SCAN,
+    );
     // Compare two independent records: the provider's ledger and the engine's log.
-    const { rows } = await pool.query("SELECT id, key, state, payment_id FROM jobs WHERE business_id = $2 AND key = ANY ($1)", [
-      ledger.payments.map((p) => p.key), mine(res).id,
-    ]);
+    const { rows } = await pool.query(
+      "SELECT id, key, state, payment_id FROM jobs WHERE business_id = $2 AND key = ANY ($1)",
+      [ledger.payments.map((p) => p.key), mine(res).id],
+    );
     const jobs = new Map(rows.map((r) => [r.key, r]));
     const own = ledger.payments.filter((p) => jobs.has(p.key));
     res.json({
@@ -369,7 +503,14 @@ export function createApp(services: Services, options: AppOptions) {
       payments: own.slice(0, 100).map((p) => {
         const job = jobs.get(p.key);
         // A real company can accept a refund and fail to deliver it days later.
-        const match = p.status === "failed" ? "failed" : job?.payment_id === p.payment_id ? "matched" : job?.payment_id ? "different" : "pending";
+        const match =
+          p.status === "failed"
+            ? "failed"
+            : job?.payment_id === p.payment_id
+              ? "matched"
+              : job?.payment_id
+                ? "different"
+                : "pending";
         return { ...p, job_id: job.id, match };
       }),
     });
@@ -425,7 +566,12 @@ export function createApp(services: Services, options: AppOptions) {
     res.json({ entries: rows });
   });
 
-  app.get("/api/lab", member, (_req: Request, res: Response) => void res.json({ run: lab.last?.business === mine(res).id ? lab.last : null }));
+  app.get(
+    "/api/lab",
+    member,
+    (_req: Request, res: Response) =>
+      void res.json({ run: lab.last?.business === mine(res).id ? lab.last : null }),
+  );
 
   if (options.demoMode) {
     // One limit for everybody, because there is only one engine to kill.
@@ -460,7 +606,10 @@ export function createApp(services: Services, options: AppOptions) {
       res.status(202).json({ run });
     });
 
-  app.use(["/api", "/v1"], (_req, res) => void res.status(404).json(failure("no_such_address", "there is nothing at this address")));
+  app.use(
+    ["/api", "/v1"],
+    (_req, res) => void res.status(404).json(failure("no_such_address", "there is nothing at this address")),
+  );
 
   if (options.webDir) {
     const root = path.resolve(options.webDir);
@@ -477,19 +626,32 @@ export function createApp(services: Services, options: AppOptions) {
     if (err instanceof z.ZodError) {
       const issue = err.issues[0]!;
       // Name the field as the caller wrote it, or by its new name if it is missing.
-      const field = issue.path.join(".").replace(/^(amount|order_total)_cents$/, (old, start) => (req.body?.[old] === undefined ? `${start}_minor` : old));
+      const field = issue.path
+        .join(".")
+        .replace(/^(amount|order_total)_cents$/, (old, start) =>
+          req.body?.[old] === undefined ? `${start}_minor` : old,
+        );
       return void res.status(400).json(failure("bad_request", `${field || "request"}: ${issue.message}`));
     }
     if (err instanceof Refused) return void res.status(err.status).json(failure(err.code, err.message));
     if (err instanceof EngineUnavailable)
       return void res.status(503).json({
-        ...failure("try_again", req.method === "GET"
-          ? "The engine or the provider did not answer. Please wait a moment."
-          : "The engine did not answer. It is safe to send the same request again with the same key."),
+        ...failure(
+          "try_again",
+          req.method === "GET"
+            ? "The engine or the provider did not answer. Please wait a moment."
+            : "The engine did not answer. It is safe to send the same request again with the same key.",
+        ),
         retry: true,
       });
     if (err.status >= 400 && err.status < 500)
-      return void res.status(err.status).json(err.status === 413 ? failure("too_large", "the request is too large") : failure("bad_request", "the request is not valid JSON"));
+      return void res
+        .status(err.status)
+        .json(
+          err.status === 413
+            ? failure("too_large", "the request is too large")
+            : failure("bad_request", "the request is not valid JSON"),
+        );
     console.error(err);
     res.status(500).json(failure("internal", "something went wrong on our side"));
   });
