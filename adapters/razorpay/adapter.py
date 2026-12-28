@@ -208,7 +208,8 @@ def ledger(razorpay, q, limit):
             for r in page["items"] if note(r, "lognity_key")]
     if q:
         rows = [r for r in rows if q in r["key"] or q in (r["payment_id"], r["job_id"], r["reference"])]
-    return {"payments": rows[:limit], "total": len(rows), "repeated_calls": 0}
+    return {"payments": rows[:limit], "total": len(rows), "repeated_calls": 0,
+            "complete": len(page["items"]) < 100}
 
 
 class Health:

@@ -127,6 +127,12 @@ export interface LedgerEntry {
   at: number;
   calls: number | null; // an adapter for a real company cannot know this
 }
+export interface Ledger {
+  payments: LedgerEntry[];
+  total: number;
+  repeated_calls: number;
+  complete?: boolean; // an adapter says so itself, because it sees only the newest lines
+}
 export interface Behaviour {
   kind?: string; // "simulator", or the name of a real payment company
   mode?: string;
@@ -141,10 +147,7 @@ export interface Behaviour {
 // The API reads the provider's ledger directly. It is evidence that does not
 // come from the engine.
 export class ProviderClient extends JsonClient {
-  ledger = (q = "", limit = 100) =>
-    this.get<{ payments: LedgerEntry[]; total: number; repeated_calls: number }>(
-      `/ledger?limit=${limit}&q=${encodeURIComponent(q)}`,
-    );
+  ledger = (q = "", limit = 100) => this.get<Ledger>(`/ledger?limit=${limit}&q=${encodeURIComponent(q)}`);
   behaviour = () => this.get<Behaviour>("/behaviour");
   changeBehaviour = (b: Behaviour) => this.send("PUT", "/behaviour", b);
 }

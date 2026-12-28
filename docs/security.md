@@ -16,7 +16,8 @@ limits and audit log. Someone can work for several, with a different role in eac
 
 **What still shows through:** refund numbers count up over the whole server, so a business
 can guess how much all of them send together. The Payment records page looks through the newest
-5,000 payments of the whole server, so a busy neighbour can push older ones out of it. All
+5,000 payments of the whole server, so a busy neighbour can push older ones out of it. The page warns about a missing payment only
+where its list still reaches. All
 businesses share one engine: in demo mode, a crash started in one is felt by all.
 
 ## Who may do what

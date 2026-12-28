@@ -92,6 +92,15 @@ export interface Payment {
   calls: number | null;
   match: "matched" | "different" | "pending" | "failed";
 }
+export interface Ledger {
+  payments: Payment[];
+  total: number;
+  repeated_calls: number;
+  missing: {
+    total: number;
+    jobs: Pick<Job, "id" | "order_id" | "type" | "amount_cents" | "currency" | "created_at">[];
+  };
+}
 export interface Behaviour {
   kind?: string;
   mode?: string;
