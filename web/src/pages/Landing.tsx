@@ -35,6 +35,8 @@ export const SiteFooter = () => (
         {SHOWCASE ? <Link to="/app" className="hover:text-birch">See it work</Link> : <>
         <a href="/v1/openapi.json" className="hover:text-birch">OpenAPI file</a>
         <Link to="/app" className="hover:text-birch">Dashboard</Link></>}
+        <Link to="/privacy" className="hover:text-birch">Privacy</Link>
+        <Link to="/terms" className="hover:text-birch">Terms</Link>
       </nav>
     </div>
   </footer>

@@ -49,6 +49,9 @@ whether it exists or not.
 | Request | Body |
 |---|---|
 | `GET /admin/users`, `PUT /admin/users/:id/role` | `role` |
+| `POST /auth/login` | Answers `{"second": true}` when a code is needed. Then `POST /auth/second` with `code` |
+| `POST /auth/second/start`, `/confirm`, `/codes`, `/off` | Turn the second step on, new recovery codes, off |
+| `POST /auth/forgot` | `email`. Always the same answer. 404 when the server sends no emails |
 | `DELETE /admin/users/:id`, `POST /admin/users/:id/reset` | The second answers with a link for a new password |
 | `POST /admin/invites` | `role`. Answers with a link |
 | `GET`, `PUT /business` | `name`, `brand_color`, `allowed_origins`, `daily_limit_cents` |

@@ -11,7 +11,36 @@
 an open sign-up **and** demo mode on a public address, because everybody in demo mode can stop
 the engine. The first account always owns the server.
 
-Lognity sends no emails, so it does not check that a password account's email is real.
+Lognity does not check that a password account's email is real, also when emails are set up.
+
+## A second step at login
+
+Everybody can turn it on in *Settings, Account*. After the password, or after Google or GitHub,
+Lognity then asks for a six-digit code from an app such as Google Authenticator.
+
+- Turning it on shows eight recovery codes. Each works once, for a lost phone.
+- Lost both? **A password link from an admin also turns the second step off.** For the owner,
+  the `owner-link` command does the same. A link asked for by email does not.
+- Ten wrong codes in 15 minutes stop all codes for that account until the 15 minutes are over.
+- The app's key is derived from `LOGNITY_SECRET`. Change that and every app stops matching:
+  use a recovery code, then turn it off and on again.
+
+## Emails
+
+Optional. With them, Lognity sends invitations, password links that people ask for on the login
+page, and a note when a password changes or the second step is turned off. Take any mail service
+that offers SMTP, and put this into `.env`:
+
+```
+SMTP_URL='smtps://name:password@smtp.example.com:465'
+MAIL_FROM='Lognity <hello@example.com>'
+```
+
+Write special characters in the name or the password as in a web address: `@` is `%40`, `:` is
+`%3A`, `/` is `%2F`. `smtp://` with port 587 works too, and must switch to TLS. Many clouds,
+Azure too, block port 25. The most is 5 emails an hour to one person and 200 a day in all.
+
+**Not tested:** a real mail service. The tests talk SMTP to a small stand-in.
 
 ## Google and GitHub
 

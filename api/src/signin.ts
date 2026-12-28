@@ -10,9 +10,10 @@ import { createHash } from "node:crypto";
 import type { Express, Request, RequestHandler, Response } from "express";
 import { z } from "zod";
 import { joinBusiness, openAccount } from "./accounts.js";
-import { findUser, rememberDevice, startSession, type User } from "./auth.js";
+import { findUser, type User } from "./auth.js";
 import { Refused } from "./businesses.js";
 import { inTransaction, type Client, type Pool } from "./db.js";
+import { letIn } from "./second.js";
 import { randomToken, sha256 } from "./secrets.js";
 
 export interface Provider {
@@ -150,9 +151,7 @@ export function signInRoutes(app: Express, pool: Pool, o: {
       const who = await whoIs(p, code, trip.verifier, back(p));
       const user = await inTransaction(pool, (c) => settle(c, p, who, trip));
       if (!user) return res.redirect(303, `/app/settings?connected=${p.id}`);
-      await startSession(pool, res, user.id, o.secure);
-      rememberDevice(res, o.master, user.email, o.secure);
-      res.redirect(303, "/app");
+      res.redirect(303, (await letIn(pool, res, user.id, o)) ? "/app" : "/login?step=code");
     } catch (err) {
       let problem = "failed";
       if (err instanceof Problem) problem = err.message;

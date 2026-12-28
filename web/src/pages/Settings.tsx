@@ -2,6 +2,7 @@ import { CircleCheck, CircleX, Pause, Play, RefreshCw, Skull, UserPlus } from "l
 import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, NavLink, useParams, useSearchParams } from "react-router";
 import { CopyButton } from "../components/Code";
+import { SecondStep } from "../components/SecondStep";
 import { Slide } from "../components/Slide";
 import { leaveFor, Mark, signInProblem, type SignIn } from "../components/SignInWith";
 import { Button, Card, CardTitle, Confirm, ErrorText, Field, inputClass, Modal, Mono, PageTitle, RowsSkeleton, Td, Th } from "../components/ui";
@@ -49,13 +50,14 @@ const Server = () => (
 
 // How people can get in. It is set where the server is started, so this only tells.
 function Doors() {
-  const { signup, signIn } = useMe();
+  const { signup, signIn, canEmail } = useMe();
   return (
     <Card>
       <CardTitle title="How people get in" note="Set where Lognity is started. See docs/sign-in.md." />
       <dl className="divide-y divide-line px-5 pb-2 text-sm">
         <div className="flex justify-between gap-6 py-3"><dt className="font-medium">Create account</dt><dd className="text-right text-soft">{signup ? "Anybody can, with a business of their own" : "Only with an invitation"}</dd></div>
         <div className="flex justify-between gap-6 py-3"><dt className="font-medium">Log in with</dt><dd className="text-right text-soft">{["Password", ...signIn.map((p) => p.name)].join(", ")}{!signIn.length && ". Google and GitHub are not set up"}</dd></div>
+        <div className="flex justify-between gap-6 py-3"><dt className="font-medium">Emails</dt><dd className="text-right text-soft">{canEmail ? "Invitations and password links are sent" : "Not set up, so links are copied by hand"}</dd></div>
       </dl>
     </Card>
   );
@@ -71,6 +73,7 @@ function Account() {
       {connected && <p role="status" className="flex items-center gap-2 text-sm font-medium text-ok-ink"><CircleCheck className="size-4" aria-hidden /> {connected === "google" ? "Google" : "GitHub"} is connected. You can log in with it from now on.</p>}
       <Card><CardTitle title="Your email" note={email} /></Card>
       {hasPassword ? <Password /> : <Card><CardTitle title="Your password" note="You have none, because you log in with another account. If you want one, ask an admin for a password link." /></Card>}
+      <SecondStep />
       <Connected />
     </div>
   );
@@ -245,16 +248,19 @@ function LinkBox({ url, note }: { url: string; note: string }) {
 }
 function Invite() {
   const [open, setOpen] = useState(false);
+  const { canEmail } = useMe();
   const [role, setRole] = useState<Role>("operator");
-  const make = useAction(() => api<{ url: string }>("/admin/invites", { method: "POST", body: { role } }));
+  const [email, setEmail] = useState("");
+  const make = useAction(() => api<{ url: string; sent: boolean }>("/admin/invites", { method: "POST", body: { role, ...(email && { email }) } }));
   return (
     <>
-      <Button icon={UserPlus} onClick={() => { make.reset(); setOpen(true); }}>Invite</Button>
+      <Button icon={UserPlus} onClick={() => { make.reset(); setEmail(""); setOpen(true); }}>Invite</Button>
       <Modal title="Invite someone" open={open} onOpenChange={setOpen}>
-        {make.data ? <LinkBox url={make.data.url} note="Send this link to one person. It is not shown again." /> : (
+        {make.data ? <LinkBox url={make.data.url} note={make.data.sent ? `Sent to ${email}. You can also pass the link on yourself.` : `${email ? "The email could not be sent. " : ""}Send this link to one person. It is not shown again.`} /> : (
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); make.mutate(); }}>
             <Field label="Role"><select className={inputClass} value={role} onChange={(e) => setRole(e.target.value as Role)}>{(Object.keys(ROLE_TEXT) as Role[]).map((r) => <option key={r} value={r}>{ROLE_TEXT[r]}</option>)}</select></Field>
-            <Button type="submit" tone="primary" className="w-full" busy={make.isPending}>Make the link</Button>
+            {canEmail && <Field label="Email (optional)" hint="Lognity sends the link there. Leave it empty to send it yourself."><input type="email" autoCapitalize="none" className={inputClass} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>}
+            <Button type="submit" tone="primary" className="w-full" busy={make.isPending}>{email ? "Send the invitation" : "Make the link"}</Button>
           </form>
         )}
       </Modal>
@@ -268,7 +274,7 @@ function UserActions({ id, email }: { id: number; email: string }) {
     <>
       <Button tone="ghost" busy={reset.isPending} onClick={() => reset.mutate()}>Reset password</Button>
       <Confirm title={`Remove ${email}?`} action="Remove" danger onConfirm={() => remove.mutate()} trigger={<Button tone="ghost">Remove</Button>}>They lose access to this business at once. Their account, and any other business they work for, stay as they are.</Confirm>
-      <Modal title="New password link" open={!!reset.data} onOpenChange={() => reset.reset()}>{reset.data && <LinkBox url={reset.data.url} note={`Send this to ${email}. Whoever opens it can set the password.`} />}</Modal>
+      <Modal title="New password link" open={!!reset.data} onOpenChange={() => reset.reset()}>{reset.data && <LinkBox url={reset.data.url} note={`Send this to ${email}. Whoever opens it can set the password. It also turns off their second step, in case they lost their phone.`} />}</Modal>
     </>
   );
 }

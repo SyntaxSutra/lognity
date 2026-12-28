@@ -80,7 +80,7 @@ export async function startSession(
   });
 }
 
-function readCookie(req: Request, wanted: string): string | null {
+export function readCookie(req: Request, wanted: string): string | null {
   for (const part of (req.headers.cookie ?? "").split(";")) {
     const [name, value] = part.trim().split("=");
     if (name === wanted && value) return value;

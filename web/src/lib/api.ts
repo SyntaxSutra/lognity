@@ -20,6 +20,8 @@ export interface Me {
   connected: string[]; // google, github
   signIn: { id: string; name: string }[]; // what the server offers
   signup: boolean;
+  secondStep: boolean; // a code after the password
+  canEmail: boolean; // the server can send links by itself
 }
 export interface Job {
   id: string;

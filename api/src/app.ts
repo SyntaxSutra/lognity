@@ -15,9 +15,11 @@ import { EngineUnavailable, type Answer, type Behaviour, type EngineClient, type
 import { Lab, SCENARIOS } from "./lab.js";
 import { linkRoutes } from "./links.js";
 import type { LiveUpdates } from "./live.js";
+import type { Mailer } from "./mail.js";
 import type { Monitor } from "./monitor.js";
 import { tryRoutes, type TryIt, type TryLimits } from "./tryit.js";
 import { publicApi } from "./public.js";
+import { secondRoutes } from "./second.js";
 import { signInRoutes, type Provider } from "./signin.js";
 import { failure } from "./errors.js";
 import { ClientKey, JobId, JobInput, toPayload, TYPES } from "./job.js";
@@ -29,6 +31,7 @@ export interface Services {
   copier: Copier;
   monitor: Monitor;
   live: LiveUpdates;
+  mail?: Mailer | null; // null: people copy the links by hand
   tryIt?: TryIt; // a second, empty engine that anybody may kill
 }
 
@@ -181,7 +184,10 @@ export function createApp(services: Services, options: AppOptions) {
 
   app.get("/api/healthz", (_req, res) => void res.json({ ok: true }));
 
-  accountRoutes(app, pool, { person, admin, attempts, secure: options.cookieSecure, master: options.master, publicUrl: options.publicUrl, setupCode: options.setupCode ?? "", signup: options.signup ?? false, signIn: options.signIn ?? [] });
+  accountRoutes(app, pool, { person, admin, attempts, secure: options.cookieSecure, master: options.master, publicUrl: options.publicUrl, setupCode: options.setupCode ?? "", signup: options.signup ?? false, signIn: options.signIn ?? [], mail: services.mail ?? null });
+  // Counted apart, so that a login with a code does not use up two of the tries that a whole
+  // office or college behind one address shares. Codes have a limit per account of their own.
+  secondRoutes(app, pool, { person, attempts: [rateLimit({ ...guesses, limit: options.loginLimit ?? 30 })], secure: options.cookieSecure, master: options.master, mail: services.mail ?? null });
   signInRoutes(app, pool, { person, attempts, list: options.signIn ?? [], publicUrl: options.publicUrl, secure: options.cookieSecure, master: options.master, signup: options.signup ?? false });
   connectRoutes(app, pool, { admin, owner, master: options.master, localWebhooks: options.localWebhooks ?? false, publicUrl: options.publicUrl });
   guideRoutes(app, pool, engine, provider, member);
@@ -195,10 +201,10 @@ export function createApp(services: Services, options: AppOptions) {
       `SELECT b.id::float8 AS id, b.name, m.role FROM members m JOIN businesses b ON b.id = m.business_id
        WHERE m.user_id = $1 ORDER BY b.id`, [id]);
     const { rows: [login] } = await pool.query(
-      "SELECT password_hash IS NOT NULL AS password, ARRAY(SELECT provider FROM identities WHERE user_id = $1 ORDER BY 1) AS connected FROM users WHERE id = $1", [id]);
+      "SELECT password_hash IS NOT NULL AS password, second_on, ARRAY(SELECT provider FROM identities WHERE user_id = $1 ORDER BY 1) AS connected FROM users WHERE id = $1", [id]);
     const business = businesses.find((b) => String(b.id) === req.get(BUSINESS_HEADER)) ?? businesses[0] ?? null;
     res.json({ email, owner, business, businesses, demoMode: options.demoMode, publicUrl: options.publicUrl, localWebhooks: !!options.localWebhooks,
-      hasPassword: login.password, connected: login.connected, signIn: (options.signIn ?? []).map(({ id, name }) => ({ id, name })), signup: !!options.signup });
+      hasPassword: login.password, secondStep: login.second_on, canEmail: !!services.mail, connected: login.connected, signIn: (options.signIn ?? []).map(({ id, name }) => ({ id, name })), signup: !!options.signup });
   });
 
   app.post("/api/jobs", operator, async (req: Request, res: Response) => {
