@@ -113,8 +113,14 @@ export function readConfig(env: Env) {
   const mailFrom = env.MAIL_FROM ?? "";
   if (!mailUrl !== !mailFrom) throw new Error("set both SMTP_URL and MAIL_FROM, or none of them");
 
+  // Shown to everybody on the privacy page, as a link to write to.
+  const contact = env.LOGNITY_CONTACT?.trim() ?? "";
+  if (contact && !/^[^\s@<>"?&]+@[^\s@<>"?&]+\.[^\s@<>"?&]+$/.test(contact))
+    throw new Error("LOGNITY_CONTACT must be one plain email address, such as hello@example.com");
+
   return {
     port,
+    contact,
     mail: mailUrl ? mailSettings(mailUrl, mailFrom) : null,
     signup,
     signupPassword: wish === "1", // or only with Google and GitHub, which have checked the email

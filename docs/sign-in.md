@@ -22,6 +22,9 @@ everybody in demo mode can stop the engine. The first account always owns the se
 - Each gets one business, which may send 200 jobs a day. Your own businesses have no such limit.
 - 240 changes a minute from one address.
 
+**Set `LOGNITY_CONTACT` before you open a server**, to an address made for this. The privacy page
+shows it to everybody. Without it, the page can only say to ask the person who invited you.
+
 To give one business more, change `daily_jobs` in the table `businesses`. Setting
 `LOGNITY_SIGNUP` back to `0` stops new accounts and keeps the ones that are there.
 

@@ -145,6 +145,7 @@ it("writes the audit log in sentences, without raw data", () => {
         daily_limit_cents: 500_000,
       },
     ],
+    ["user.email", "on the server", null],
   ].map(([action, target, detail]) => auditText({ action, target, detail } as any));
   for (const text of said) expect(text).not.toMatch(/[{}_]|undefined|null|NaN|object/);
   expect(said[0]).toBe("Ran the test “Lost reply”");

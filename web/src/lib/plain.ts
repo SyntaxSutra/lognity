@@ -323,6 +323,8 @@ export function auditText({ action, target, detail }: AuditEntry): string {
       return `Created an account and the business ${it}`;
     case "user.password":
       return "Changed their own password";
+    case "user.email":
+      return "Changed their login email, on the server itself";
     case "user.second_on":
       return "Turned on the second step at login";
     case "user.second_off":

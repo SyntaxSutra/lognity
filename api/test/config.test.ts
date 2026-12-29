@@ -95,6 +95,14 @@ it("opens a server to checked emails only, and always with limits", () => {
   expect(readConfig({ LOGNITY_DEMO: "1" }).strangers).toBe(null); // your own computer
 });
 
+it("takes only a plain address for questions about personal data", () => {
+  const contact = (LOGNITY_CONTACT?: string) => readConfig({ ...server, LOGNITY_CONTACT }).contact;
+  expect(contact()).toBe("");
+  expect(contact(" hello@example.com ")).toBe("hello@example.com");
+  for (const bad of ["hello", "https://example.com", "a@example.com, b@example.com", "a@example.com?bcc=b"])
+    expect(() => contact(bad)).toThrow("LOGNITY_CONTACT");
+});
+
 it("offers Google and GitHub only with an ID and a secret", () => {
   const ids = (env: object) => readConfig({ ...server, ...env }).signIn.map((p) => p.id);
   expect(ids({})).toEqual([]);

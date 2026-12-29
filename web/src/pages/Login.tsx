@@ -273,11 +273,12 @@ function PasswordField({
 }
 const post = (path: string, body: object) => api(path, { method: "POST", body });
 
-interface Setup {
+export interface Setup {
   needsFirstAccount: boolean;
   signup: boolean;
   signupPassword: boolean;
   email: boolean;
+  contact?: string; // whom to ask about personal data
   signIn: SignIn[];
 }
 
