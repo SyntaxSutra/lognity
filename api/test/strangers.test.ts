@@ -65,6 +65,11 @@ const keyOf = async (agent: ReturnType<typeof request.agent>) =>
 const sender = (app: App, key: string) => (id: string, job: object) =>
   request(app).post("/v1/jobs").set("Authorization", `Bearer ${key}`).set("Idempotency-Key", id).send(job);
 
+it("tells everybody whom to ask about their data", async () => {
+  const { app } = await open({}, { contact: "hello@example.com" });
+  expect((await request(app).get("/api/setup")).body.contact).toBe("hello@example.com");
+});
+
 it("opens accounts with GitHub, and with a password only for people with an invitation", async () => {
   const { app, owner } = await open();
   expect((await request(app).get("/api/setup")).body).toMatchObject({ signup: true, signupPassword: false });

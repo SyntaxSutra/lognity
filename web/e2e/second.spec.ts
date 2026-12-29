@@ -94,3 +94,18 @@ test("says who can help when the server sends no emails", async ({ browser }) =>
   await expect(page.getByText("This server sends no emails")).toBeVisible();
   await page.context().close();
 });
+
+test("the privacy page says whom to ask about your data", async ({ browser }) => {
+  const page = await (await browser.newContext(nobody)).newPage();
+  let contact = "hello@example.com";
+  await page.route("**/api/setup", (r) =>
+    r.fulfill({ json: { needsFirstAccount: false, signup: true, signIn: [], email: false, contact } }),
+  );
+  await page.goto("/privacy");
+  await expect(page.getByRole("link", { name: contact })).toHaveAttribute("href", `mailto:${contact}`);
+  contact = "";
+  await page.reload();
+  await expect(page.getByText("the person who invited you")).toBeVisible();
+  await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
+  await page.context().close();
+});

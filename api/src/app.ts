@@ -61,6 +61,7 @@ export interface AppOptions {
   setupCode?: string;
   signup?: boolean; // anybody can make an account, with a business of their own
   signupPassword?: boolean; // also with a password, whose email nobody has checked
+  contact?: string; // whom to ask about personal data, shown on the privacy page
   strangers?: Strangers | null; // limits for them
   signIn?: Provider[];
   keyLimit?: number;
@@ -245,6 +246,7 @@ export function createApp(services: Services, options: AppOptions) {
     setupCode: options.setupCode ?? "",
     signup: options.signup ?? false,
     signupPassword: options.signupPassword ?? false,
+    contact: options.contact ?? "",
     strangers: options.strangers ?? null,
     signIn: options.signIn ?? [],
     mail: services.mail ?? null,

@@ -126,6 +126,7 @@ export function accountRoutes(
     setupCode: string;
     signup: boolean;
     signupPassword: boolean;
+    contact: string;
     strangers: Strangers | null;
     signIn: { id: string; name: string }[];
     mail: Mailer | null;
@@ -144,6 +145,7 @@ export function accountRoutes(
       signupPassword: o.signupPassword,
       signIn: o.signIn.map(({ id, name }) => ({ id, name })),
       email: !!o.mail,
+      contact: o.contact,
     });
   });
   app.get("/api/invites/:token", attempts, async (req: Request, res: Response) => {

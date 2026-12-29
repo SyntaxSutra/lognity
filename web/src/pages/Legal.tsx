@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { useGet } from "../lib/hooks";
+import { DASHBOARD, SHOWCASE } from "../lib/site";
 import { SiteFooter, SiteHeader } from "./Landing";
+import type { Setup } from "./Login";
 
 // What these pages say must be true of the code. Change both together: see docs/security.md.
 const Page = ({ title, lead, children }: { title: string; lead: string; children: ReactNode }) => (
@@ -11,7 +14,7 @@ const Page = ({ title, lead, children }: { title: string; lead: string; children
       <p className="mt-5 text-lg text-soft">{lead}</p>
       {children}
       <p className="mt-12 border-t border-line pt-5 text-sm text-muted">
-        Last changed on 28 December 2026. Written in plain words by the maker of Lognity, not by a lawyer.
+        Last changed on 29 December 2026. Written in plain words by the maker of Lognity, not by a lawyer.
       </p>
     </main>
     <SiteFooter />
@@ -44,6 +47,38 @@ const Rows = ({ head, rows }: { head: [string, string]; rows: [string, string][]
     </tbody>
   </table>
 );
+
+// The address is a setting of the server, so it is not in the code and everybody can use their own.
+function WhomToAsk() {
+  const contact = useGet<Setup>(SHOWCASE ? null : "/setup").data?.contact;
+  const link = "font-medium text-accent-ink underline";
+  if (contact)
+    return (
+      <>
+        write to{" "}
+        <a href={`mailto:${contact}`} className={`${link} break-words`}>
+          {contact}
+        </a>{" "}
+        from the email of your account. An admin of your business can help too.
+      </>
+    );
+  if (DASHBOARD)
+    return (
+      <>
+        see{" "}
+        <a href={`${DASHBOARD}/privacy`} className={link}>
+          this page on the dashboard
+        </a>
+        , where accounts are kept. It says whom to ask.
+      </>
+    );
+  return (
+    <>
+      ask an admin of your business or the person who invited you. They can pass it on to whoever runs the
+      server.
+    </>
+  );
+}
 
 export const Privacy = () => (
   <Page
@@ -120,8 +155,7 @@ export const Privacy = () => (
     </Part>
     <Part title="Your data">
       <p>
-        To see, correct or remove what is kept about you, ask an admin of your business or the person who
-        invited you. They can pass it on to whoever runs the server.
+        To see, correct or remove what is kept about you, <WhomToAsk />
       </p>
     </Part>
   </Page>
