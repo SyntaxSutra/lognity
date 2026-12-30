@@ -4,12 +4,13 @@
 
 **Kill the server in the middle of a refund. It still pays once.**
 
-[![One refund goes to two servers, and both are killed right after the bank paid. The ordinary code pays a second time. Lognity reads its log, asks the bank, and pays nothing twice.](docs/crash.gif)](https://lognity.vercel.app/app)
+[![One refund goes to two servers, and both are killed right after the bank paid. The ordinary code pays a second time. Lognity reads its log, asks the bank, and pays nothing twice.](docs/images/crash.gif)](https://lognity.vercel.app/app)
 
 [**Watch it, 90 seconds**](https://lognity.vercel.app/app) ·
 [**Kill the server yourself**](https://lognity.vercel.app) ·
+[**See it in a shop**](https://lognity.vercel.app/shop) ·
 [Start it](#quick-start) ·
-[Add it to your app](docs/quickstart.md) ·
+[Add it to your app](docs/guides/quickstart.md) ·
 [How it works](#how-it-works)
 
 Lognity runs refunds, payments, orders and messages for other apps, and does each one once,
@@ -21,7 +22,7 @@ even if somebody clicks twice, a reply gets lost or a server dies half-way.
 - **Other apps connect** with an API key, a widget and signed webhooks.
 - **Test mode only.** No real money moves, and no card details are stored.
 
-![Home: the server was killed, one refund was paid once, and below it how many jobs are done, waiting or need attention](docs/overview.jpg)
+![Home: the server was killed, one refund was paid once, and below it how many jobs are done, waiting or need attention](docs/images/overview.jpg)
 
 ## Does it work?
 
@@ -35,14 +36,14 @@ at random moments while jobs keep coming in.
 | **Protection removed**: ignores keys, does not ask | 200 | 543 | **75** | 0 |
 
 The last row matters most: it shows that the test can fail. In the first row, 1,583 jobs were
-interrupted half-way. [How this was measured](docs/benchmarks.md), and what a `SIGKILL`
+interrupted half-way. [How this was measured](docs/design/benchmarks.md), and what a `SIGKILL`
 does not prove: [Limits](#limits).
 
 **See it yourself:** the red button on Home sends one refund to Lognity and to a small program
 that just tries again, kills both right after the bank paid, and reads the bank's own record. The
 *Crash Laboratory* stops the engine at one of nine exact moments.
 
-![Crash Laboratory: nine moments to choose from, and every step until the refund was paid exactly once](docs/lab.jpg)
+![Crash Laboratory: nine moments to choose from, and every step until the refund was paid exactly once](docs/images/lab.jpg)
 
 ## Quick start
 
@@ -88,15 +89,15 @@ click the name next to the logo. Each has its own people, keys and refunds.
 | *Webhook address unreachable* | Check the URL and that your app is running, then press *Send a test* |
 | A job *needs attention* | Open it. It says why it failed and what to do next. |
 
-Watching new people try it: [usability-test.md](docs/usability-test.md).
+Watching new people try it: [usability-test.md](docs/project/usability-test.md).
 
 ## Add it to your app
 
-[**quickstart.md**](docs/quickstart.md) is one page, with curl and C++.
-[connect.md](docs/connect.md) has the rest, and [examples/shop](examples/shop) is a small
+[**quickstart.md**](docs/guides/quickstart.md) is one page, with curl and C++.
+[connect.md](docs/guides/connect.md) has the rest, and [examples/shop](examples/shop) is a small
 shop that uses all of it.
 
-![The refund widget on the example shop](docs/widget.jpg)
+![The refund widget on the example shop](docs/images/widget.jpg)
 
 ## How it works
 
@@ -121,29 +122,28 @@ flowchart LR
 This is "effectively once": a request may be sent twice, but the money moves once. It
 depends on the provider honouring its keys.
 
-| Read | To learn |
-|---|---|
-| [architecture.md](docs/architecture.md) | The parts, and the path of one refund |
-| [design.md](docs/design.md) | The log format, the job states, and why |
-| [failure-model.md](docs/failure-model.md) | What is covered and what is not |
-| [recovery.md](docs/recovery.md) | What happens after a crash, and when a person must act |
-| [security.md](docs/security.md) | Roles, logins, demo mode |
-| [sign-in.md](docs/sign-in.md) | Creating accounts, Google and GitHub |
-| [deploy.md](docs/deploy.md) | A server with HTTPS, backups, updates |
-| [connect.md](docs/connect.md) | Keys, SDKs, webhooks, widget, real payments |
-| [api.md](docs/api.md) | Every request |
-| [benchmarks.md](docs/benchmarks.md) | Measurements |
+Read more: [the parts](docs/design/architecture.md), [the log and the job states](docs/design/design.md),
+[what can go wrong](docs/design/failure-model.md), or [all documents](docs/README.md).
 
-| Folder | Contents |
-|---|---|
-| `engine/` | Log, job states, retries, worker pool, HTTP (C++17) |
-| `provider/` | Simulated payment company with its own ledger |
-| `api/` | Businesses, logins, roles, audit log, crash lab, copy to PostgreSQL (Express, TypeScript) |
-| `web/` | Public site, dashboard, widget, SDKs (React, Tailwind) |
-| `adapters/razorpay/` | Sends refunds to a Razorpay test account |
-| `examples/cpp/` | One refund from C++, sent twice on purpose |
-| `examples/shop/` | A shop that sends its refunds through Lognity |
-| `tools/` | Server setup, backup and restore, crash test, load test, log viewer, end-to-end checks |
+## Folders
+
+```text
+lognity/
+├── engine/      The core in C++17: log, job states, retries, HTTP
+│   ├── src/         the engine itself
+│   ├── tests/       GoogleTest
+│   └── tools/       crash, fault and load tests, and a viewer for log files
+├── provider/    A simulated payment company with its own ledger
+├── api/         Businesses, logins, roles, crash lab, copy to PostgreSQL (Express, TypeScript)
+├── web/         Public site, dashboard, widget, SDKs, browser tests (React, Tailwind)
+├── adapters/    Real payment companies: Razorpay, test mode
+├── examples/    A shop, and one refund from C++
+├── tests/       Checks of the whole running system: smoke, restore, attack
+├── tools/       For a server: setup, backup, restore
+├── local/       Running it on Windows without Docker
+├── docker/      The images, and the web server's settings
+└── docs/        guides/, design/, project/
+```
 
 ## Tests
 
@@ -159,8 +159,8 @@ Add `-DSANITIZE=address` or `-DSANITIZE=thread` to the first `cmake` for the san
 ./build/fault_test                            # one crash at each exact point
 ./build/crash_test --kills 10000 --cells 12   # crashes at random points
 ./build/load_test --rate 1000 --seconds 12
-node tools/smoke.mjs                          # needs the stack running
-node tools/restore_check.mjs                  # the same, and it rolls the data back
+node tests/smoke.mjs                          # needs the stack running
+node tests/restore_check.mjs                  # the same, and it rolls the data back
 ```
 
 The API tests need an empty PostgreSQL database in `TEST_DATABASE_URL`, then
@@ -188,8 +188,8 @@ cd web && npm ci && npm run dev               # http://localhost:5173
 - Finished jobs are never deleted, because that record stops a second payment. Memory and disk grow with them.
 - The provider is a simulation. There is an adapter for Razorpay's test mode, which has not
   been run against the real Razorpay yet. No real money moves.
-- Logging in with Google and GitHub was tested with a stand-in, not with the real ones.
+- Logging in with GitHub was tried with the real one, by one person. Google was only tested with a stand-in.
 - Emails are optional and were tested with a stand-in, not with a real mail service. The email of a password account is not checked.
 - Nobody outside the project has reviewed the security.
 - Demo mode is on by default and lets every operator crash the engine. Read
-  [deploy.md](docs/deploy.md) before putting this on the internet.
+  [deploy.md](docs/guides/deploy.md) before putting this on the internet.

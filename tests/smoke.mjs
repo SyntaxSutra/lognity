@@ -1,5 +1,5 @@
 // End-to-end check of a running stack in demo mode, through the public API only.
-// Usage: node tools/smoke.mjs [http://localhost:8080]
+// Usage: node tests/smoke.mjs [http://localhost:8080]
 // Makes the first account. If there is one already, set LOGNITY_EMAIL and
 // LOGNITY_PASSWORD to the account of the server's owner.
 import { createServer } from "node:http";

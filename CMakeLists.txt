@@ -63,13 +63,13 @@ if(BUILD_TESTING)
   target_compile_definitions(lognity-engine-unsafe PRIVATE LOGNITY_TEST_NEVER_ASK)
   target_link_libraries(lognity-engine-unsafe PRIVATE lognity_core)
 
-  add_executable(crash_test tools/crash_test.cpp)
+  add_executable(crash_test engine/tools/crash_test.cpp)
   target_link_libraries(crash_test PRIVATE lognity_core)
-  add_executable(fault_test tools/fault_test.cpp)
+  add_executable(fault_test engine/tools/fault_test.cpp)
   target_link_libraries(fault_test PRIVATE lognity_core)
-  add_executable(wal_dump tools/wal_dump.cpp)
+  add_executable(wal_dump engine/tools/wal_dump.cpp)
   target_link_libraries(wal_dump PRIVATE lognity_core)
-  add_executable(load_test tools/load_test.cpp)
+  add_executable(load_test engine/tools/load_test.cpp)
   target_link_libraries(load_test PRIVATE lognity_core)
 
   # Use an installed GoogleTest if there is one, otherwise download it.

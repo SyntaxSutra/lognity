@@ -1,7 +1,7 @@
 // Really tries a backup: sends jobs, saves in the middle, sends more, restores, and sends
 // everything again. Every job must be there, and none may be paid twice.
 //
-//   node tools/restore_check.mjs http://localhost:8080
+//   node tests/restore_check.mjs http://localhost:8080
 //
 // Needs demo mode, and a Lognity THAT IS NOT YOURS, because the restore rolls it back.
 // SAVE and RESTORE hold the two commands, if they are not the ones below. RESTORE gets

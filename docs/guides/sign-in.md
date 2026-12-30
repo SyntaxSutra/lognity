@@ -97,5 +97,6 @@ GITHUB_CLIENT_SECRET=
 - Lognity keeps no access token. It asks who you are once and forgets it.
 - A password link from an admin also disconnects Google and GitHub, so an intruder is out.
 
-**Not tested:** the real Google and GitHub. The tests use a stand-in for both,
-`tools/fake_sign_in.mjs`.
+**Not tested:** the real Google. Logging in with the real GitHub works on the live server, but nobody
+has created an account with it there yet. The tests use a stand-in for both,
+`tests/fake_sign_in.mjs`.

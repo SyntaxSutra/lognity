@@ -42,7 +42,7 @@ back up PostgreSQL for those.
 ## Backups
 
 `tools/backup.sh` saves everything while Lognity runs, and restores it. How to use it is in
-[deploy.md](deploy.md#backups). Why it can work without stopping:
+[deploy.md](../guides/deploy.md#backups). Why it can work without stopping:
 
 - The log only grows. A copy that is made in the middle of a write ends in half a record, and
   the engine already knows how to drop that.
@@ -52,6 +52,6 @@ back up PostgreSQL for those.
   new name, and webhook messages get new IDs and a higher `sequence`. Otherwise other apps
   would throw them away as old.
 
-`tools/restore_check.mjs` proves it: it sends jobs during a backup, sends more, restores, and
+`tests/restore_check.mjs` proves it: it sends jobs during a backup, sends more, restores, and
 sends all of them again. On 25 December 2026, 116 of 282 jobs were newer than the backup.
 Afterwards all 282 were done, and the ledger showed each one paid one time.

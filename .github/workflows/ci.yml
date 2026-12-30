@@ -22,7 +22,7 @@ jobs:
       - name: C++ and shell
         run: |
           sudo apt-get update && sudo apt-get install -y cppcheck shellcheck
-          cppcheck -q -j 4 --std=c++17 --language=c++ --enable=warning,performance,portability --suppress=passedByValue --suppress=throwInEntryPoint --inline-suppr --error-exitcode=1 engine/src provider tools examples/cpp web/public/sdk
+          cppcheck -q -j 4 --std=c++17 --language=c++ --enable=warning,performance,portability --suppress=passedByValue --suppress=throwInEntryPoint --inline-suppr --error-exitcode=1 engine/src engine/tools provider examples/cpp web/public/sdk
           shellcheck tools/*.sh local/*.sh
 
   images:
@@ -112,12 +112,12 @@ jobs:
         env: { CHANNEL: chrome, LOGNITY_EMAIL: owner@example.com, LOGNITY_PASSWORD: only-for-browser-tests }
       # The browser tests use up most of the 30 logins that one address has in 15 minutes.
       - run: docker compose restart api && curl -fsS --retry 30 --retry-all-errors --retry-delay 1 -o /dev/null http://localhost:8080/api/health
-      - run: node tools/smoke.mjs
+      - run: node tests/smoke.mjs
         env: { LOGNITY_EMAIL: owner@example.com, LOGNITY_PASSWORD: only-for-browser-tests, HOOK_HOST: "http://host.docker.internal", HOOK_BIND: 0.0.0.0 }
-      - run: node tools/restore_check.mjs # backup under load, restore, nothing lost or paid twice
+      - run: node tests/restore_check.mjs # backup under load, restore, nothing lost or paid twice
       # Without LOGNITY_LOCAL_WEBHOOKS, as on a real server.
       - run: docker compose up -d && curl -fsS --retry 30 --retry-all-errors --retry-delay 1 -o /dev/null http://localhost:8080/api/health
-      - run: node tools/attack.mjs
+      - run: node tests/attack.mjs
         env: { LOGNITY_EMAIL: owner@example.com, LOGNITY_PASSWORD: only-for-browser-tests }
       - if: failure() # what the page showed when a browser test failed
         run: cat web/e2e/.state/results/*/error-context.md || true

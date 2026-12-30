@@ -1,7 +1,7 @@
 // Attacks a running Lognity the way a stranger would, over the network only.
 // Use it on a test copy, never on somebody else's server: it adds accounts and
 // businesses, and it locks an account for 15 minutes.
-// Usage: LOGNITY_EMAIL=... LOGNITY_PASSWORD=... node tools/attack.mjs [http://localhost:8080]
+// Usage: LOGNITY_EMAIL=... LOGNITY_PASSWORD=... node tests/attack.mjs [http://localhost:8080]
 import { connect } from "node:net";
 
 const base = process.argv[2] ?? "http://localhost:8080";

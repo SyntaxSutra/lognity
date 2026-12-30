@@ -5,7 +5,7 @@ import { DASHBOARD, SHOWCASE } from "../lib/site";
 import { SiteFooter, SiteHeader } from "./Landing";
 import type { Setup } from "./Login";
 
-// What these pages say must be true of the code. Change both together: see docs/security.md.
+// What these pages say must be true of the code. Change both together: see docs/design/security.md.
 const Page = ({ title, lead, children }: { title: string; lead: string; children: ReactNode }) => (
   <>
     <SiteHeader />

@@ -1,7 +1,7 @@
 // The measured proof: 200 random kills with the protection off, and the same with it on.
 import { useMemo, useState } from "react";
 
-// From docs/benchmarks.md, "Does the test notice a broken system?"
+// From docs/design/benchmarks.md, "Does the test notice a broken system?"
 const MEASURED = { off: { jobs: 543, twice: 75 }, on: { jobs: 548, twice: 0 } };
 
 // Which dots are red is chosen here. How many is measured.

@@ -3,7 +3,7 @@
 Your app sends a job. Lognity does it **once**, also when somebody clicks twice, a reply
 gets lost or a server stops. Test mode only: no real money moves.
 
-**1. Start it and get a key.** Run `docker compose up` ([or without Docker](../local/README.md)),
+**1. Start it and get a key.** Run `docker compose up` ([or without Docker](../../local/README.md)),
 open <http://localhost:8080>, make an account, and press **Connect**, *Make my key*.
 
 **2. Send a job with curl** (Linux, macOS, Git Bash; *Connect* also has PowerShell):
@@ -19,7 +19,7 @@ curl http://localhost:8080/v1/jobs \
 
 Send it twice: you get the same `id`. The key names the job, so take it from your database.
 
-**3. Or with C++.** Put [lognity.hpp](../web/public/sdk/lognity.hpp) next to this `refund.cpp`:
+**3. Or with C++.** Put [lognity.hpp](../../web/public/sdk/lognity.hpp) next to this `refund.cpp`:
 
 ```cpp
 #include <cstdlib>

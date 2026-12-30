@@ -85,7 +85,7 @@ What a restore does:
 - Jobs that are sent again can get other numbers. Apps should go by their own order number or
   key. Webhook messages get new IDs and higher `sequence` numbers, so apps accept them.
 
-`node tools/restore_check.mjs` does all this by itself on a test copy.
+`node tests/restore_check.mjs` does all this by itself on a test copy.
 
 ## Update
 
@@ -128,7 +128,7 @@ log on a disk, so **the dashboard cannot run on Vercel**. What can: the front pa
 developer guide, and a page with a 90-second film where the dashboard would open.
 
 1. On Vercel, *Add New*, *Project*, and choose this repository.
-2. Set **Root Directory** to `web`. [web/vercel.json](../web/vercel.json) holds everything else.
+2. Set **Root Directory** to `web`. [web/vercel.json](../../web/vercel.json) holds everything else.
 3. *Deploy*. Every push to `main` then updates the site.
 
 **Log in** on that site opens the dashboard named by `VITE_DASHBOARD` in `web/.env.showcase`. Without that line there is no such link.

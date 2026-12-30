@@ -21,7 +21,7 @@ shows each case.
 
 ## Covered
 
-Each row is a repeatable test in `tools/fault_test.cpp`, and an experiment in the
+Each row is a repeatable test in `engine/tools/fault_test.cpp`, and an experiment in the
 Crash Laboratory. The names are the values of the `X-Fault` header.
 
 | Failure | Name | What the next start finds | Result |

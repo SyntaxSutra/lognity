@@ -19,7 +19,7 @@ This folder is made for one computer: the engine and PostgreSQL are in Ubuntu (W
 other computer, use `docker compose up` in the folder above.
 
 To log in with Google or GitHub, copy `sign-in.env.example` to `sign-in.env` and fill it in:
-[how](../docs/sign-in.md).
+[how](../docs/guides/sign-in.md).
 
 Forgot your password? While Lognity runs, this shows a link for a new one:
 
