@@ -51,7 +51,7 @@ at each of 7 chosen points. Each refund there was paid once too.
 
 ## Simulated power cuts
 
-    ./build/sim_test --seeds 2500
+    ./build/sim_test --seed 200001 --seeds 5000
 
 Measured on 30 December 2026. `sim_test` runs the engine's own code with a simulated disk, clock,
 provider and thread order. One seed decides everything, so a failure can be repeated exactly:
@@ -59,21 +59,26 @@ provider and thread order. One seed decides everything, so a failure can be repe
 
 | | |
 |---|---|
-| Seeds | 2,500 |
-| Power cuts | 9,487 |
-| Killed processes | 6,421 |
-| Log ends repaired at a restart | 1,389 |
-| Jobs accepted | 155,940 |
+| Seeds | 5,000 |
+| Power cuts | 19,339 |
+| Killed processes | 12,848 |
+| Log ends repaired at a restart | 2,780 |
+| Jobs accepted | 321,760 |
 | **Accepted jobs lost, changed or paid twice** | **0** |
-| Time | 38 s |
+| Time | 111 s, while another run used the same machine |
 
 A power cut keeps what was fsynced. Of the rest it keeps any part, and may leave zeros or
 nonsense in it. After every crash the test compares the engine with what clients were told
 and with what the provider paid.
 
-**It found a real bug.** A power cut during the first write to a new log file could damage the
-start of that file. The engine then said "this is not a log file" and refused to start. No job was
-lost, but a person would have had to repair the file. It is fixed, and `wal_test.cpp` keeps it so.
+**It found two real bugs.** In both, no job was lost, but the engine refused to start after a power
+cut and a person would have had to repair the log. Both are fixed, and `wal_test.cpp` tests them.
+
+1. The first write to a new log file was damaged at its start. The engine said "this is not a log
+   file" (seeds 22 and 534 of the first run).
+2. One write held several records. The disk kept a later one and damaged an earlier one, which
+   looked like damage to saved data. This took 3,500 more seeds to find: 7 of them hit it. Each
+   record now says what was already saved when it was written, see [design.md](design.md#the-log).
 
 **Does it notice a broken engine?** Each of these switches one protection off. `ctest` runs all
 three and fails if the test does not notice.

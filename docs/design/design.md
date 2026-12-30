@@ -34,13 +34,17 @@ little-endian.
 | Offset | Size | Field |
 |---|---|---|
 | 0 | 4 | Magic bytes `F7 4F 4F 57` |
-| 4 | 1 | Format version, now 2 |
+| 4 | 1 | Format version, now 3 |
 | 5 | 1 | Length of type |
 | 6 | 2 | Length of job id |
 | 8 | 4 | Length of data |
 | 12 | 8 | Sequence number |
 | 20 | 4 | CRC-32C of everything except these 4 bytes |
-| 24 | | Type, job id, data |
+| 24 | | Type, job id, data. Data is 8 bytes `synced` and then JSON |
+
+`synced` is the newest record that was surely on disk when this one was written. Version 2 did not
+have it. Its logs still load, but an engine from before this change refuses a log that a newer one
+has written to, so going back to an older version needs the backup from before the update.
 
 The lengths let a reader see that a record is incomplete before it looks at the
 content. The version lets an old program refuse a newer file instead of calling it
@@ -48,8 +52,8 @@ damaged. `./build/wal_dump <file>` prints a log file as text.
 
 | Situation at startup | What happens |
 |---|---|
-| Last record incomplete or damaged, nothing valid after it | It was being written during the crash. Cut it off. |
-| Damaged record with valid records after it | A crash cannot cause this. Refuse to start. |
+| Damaged record that was never synced | It was being written during the crash. Cut it off, with everything after it. |
+| Damaged record, and a later one says it had been synced | A crash cannot cause this. Refuse to start. |
 | Sequence number missing | Refuse to start. |
 | Written by a newer version, or in the old text format | Refuse to start. |
 | Damage in an older segment | Refuse to start. Older segments were fully synced. |

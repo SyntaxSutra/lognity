@@ -97,10 +97,70 @@ TEST(Wal, TornFirstRecordOfANewSegmentIsCutOff) {
     EXPECT_EQ(info.truncated_bytes, good.size());
     EXPECT_EQ(slurp(second), "");
     // The same bytes with a good record behind them are not an unfinished write.
-    spit(second, start + encode_record({3, "CREATED", "k", "{}"}));
+    spit(second, start + encode_record({3, "CREATED", "k", "{}", 2}));
     EXPECT_THROW(replay(d.path), CorruptLog);
     spit(second, "");
   }
+}
+
+// One write can hold many records, and a power cut may keep the last and damage the first.
+// Found by sim_test, seed 101775. Only a record that had been synced before may stop the engine.
+TEST(Wal, DamageInsideAnUnfinishedWriteIsCutOff) {
+  TempDir d;
+  write_records(d.path, 1);
+  const std::string saved = slurp(d.path + kFirst);
+  std::string damaged = encode_record({2, "CREATED", "j", "{}", 1});
+  damaged[30] ^= 1;
+  spit(d.path + kFirst, saved + damaged + encode_record({3, "CREATED", "k", "{}", 1}));
+  EXPECT_EQ(replay(d.path).size(), 1u);
+  EXPECT_EQ(slurp(d.path + kFirst), saved);
+
+  // Record 3 was written when record 2 was already safe, so this is a broken disk.
+  const std::string broken = saved + damaged + encode_record({3, "CREATED", "k", "{}", 2});
+  spit(d.path + kFirst, broken);
+  EXPECT_THROW(replay(d.path), CorruptLog);
+  EXPECT_EQ(slurp(d.path + kFirst), broken);
+}
+
+TEST(Wal, RecordsWrittenTogetherShareWhatWasSynced) {
+  TempDir d;
+  {
+    Wal wal(d.path);
+    wal.recover(0, [](const Record&) {});
+    wal.sync(wal.append("A", "j", "{}"));
+    wal.append("B", "j", "{}");
+    wal.sync(wal.append("C", "j", "{}"));
+  }
+  const auto r = replay(d.path);
+  ASSERT_EQ(r.size(), 3u);
+  EXPECT_EQ(r[0].synced, 0u);
+  EXPECT_EQ(r[1].synced, 1u);
+  EXPECT_EQ(r[2].synced, 1u);
+}
+
+// Logs written by version 2 have no `synced`. They must load, and new records go behind them.
+TEST(Wal, ReadsLogsOfVersionTwo) {
+  const auto old_record = [](uint64_t seq) {
+    const std::string body = "CREATEDj{}";
+    std::string head("\xF7OOW\x02\x07\x01\x00\x02\x00\x00\x00", 12);
+    for (int i = 0; i < 8; ++i) head += static_cast<char>(seq >> (8 * i));
+    const uint32_t crc = crc32c(head + body);
+    for (int i = 0; i < 4; ++i) head += static_cast<char>(crc >> (8 * i));
+    return head + body;
+  };
+  TempDir d;
+  const std::string old = old_record(1) + old_record(2);
+  spit(d.path + kFirst, old);
+  write_records(d.path, 1);
+  const auto r = replay(d.path);
+  ASSERT_EQ(r.size(), 3u);
+  EXPECT_EQ(r[1].data, "{}");
+  EXPECT_EQ(slurp(d.path + kFirst).substr(0, old.size()), old);
+
+  std::string bytes = old;
+  bytes[30] ^= 1;  // record 1 is damaged, and record 2 cannot say that this is harmless
+  spit(d.path + kFirst, bytes);
+  EXPECT_THROW(replay(d.path), CorruptLog);
 }
 
 TEST(Wal, AppendsCleanlyAfterATornTail) {

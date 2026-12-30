@@ -48,17 +48,24 @@ std::string prepare(std::string dir) {
 
 }  // namespace
 
-std::string encode_record(const Record& r) {
+static void check_size(const Record& r) {
   if (r.type.empty() || r.type.size() > 0xFF || r.job_id.empty() || r.job_id.size() > 0xFFFF ||
-      r.data.size() > 0xFFFFFFFF)
+      r.data.size() > 0xFFFFFFFF - sizeof r.synced)
     throw std::invalid_argument("record field is empty or too long");
+}
+
+std::string encode_record(const Record& r) {
+  check_size(r);
+  std::string data;
+  put<uint64_t>(data, r.synced);
+  data += r.data;
   std::string head(kMagic);
   put<uint8_t>(head, kFormatVersion);
   put<uint8_t>(head, static_cast<uint8_t>(r.type.size()));
   put<uint16_t>(head, static_cast<uint16_t>(r.job_id.size()));
-  put<uint32_t>(head, static_cast<uint32_t>(r.data.size()));
+  put<uint32_t>(head, static_cast<uint32_t>(data.size()));
   put<uint64_t>(head, r.seq);
-  const std::string body = r.type + r.job_id + r.data;
+  const std::string body = r.type + r.job_id + data;
   put<uint32_t>(head, crc32c(head + body));
   return head + body;
 }
@@ -73,11 +80,20 @@ Decoded decode_record(std::string_view bytes, Record& out, size_t& size) {
   std::string checked(bytes.substr(0, 20));
   checked += bytes.substr(kHeaderSize, total - kHeaderSize);
   if (take<uint32_t>(bytes, 20) != crc32c(checked)) return Decoded::Damaged;
-  if (take<uint8_t>(bytes, 4) != kFormatVersion) return Decoded::NewerVersion;
+  const auto version = take<uint8_t>(bytes, 4);
+  if (version != kFormatVersion && version != 2) return Decoded::NewerVersion;
   out.seq = take<uint64_t>(bytes, 12);
   out.type = bytes.substr(kHeaderSize, type_len);
   out.job_id = bytes.substr(kHeaderSize + type_len, job_len);
-  out.data = bytes.substr(kHeaderSize + type_len + job_len, data_len);
+  std::string_view data = bytes.substr(kHeaderSize + type_len + job_len, data_len);
+  if (version == 2) {
+    out.synced = out.seq - 1;  // it does not say, so assume the worst about damage before it
+  } else {
+    if (data.size() < sizeof out.synced) return Decoded::Damaged;
+    out.synced = take<uint64_t>(data, 0);
+    data.remove_prefix(sizeof out.synced);
+  }
+  out.data = data;
   size = total;
   return Decoded::Ok;
 }
@@ -136,16 +152,19 @@ void Wal::replay_segment(uint64_t first_seq, bool is_last, uint64_t after_seq, u
       pos += size;
       continue;
     }
-    // Bad record. It is a torn tail only if nothing valid follows it. The length
-    // field may itself be damaged, so look for the next magic bytes instead of
-    // trusting it. Older segments were fully synced, so they cannot tear.
-    bool valid_after = false;
-    for (size_t p = all.find(kMagic, pos + 1); p != std::string_view::npos && !valid_after;
+    // Bad record. It is a torn tail if it was never synced. A disk may save the end of one
+    // write and lose its middle, so good records can follow. They say whether this one was
+    // synced when they were written. The length field may itself be damaged, so look for the
+    // next magic bytes instead of trusting it. Older segments were fully synced.
+    bool was_synced = !is_last;
+    for (size_t p = all.find(kMagic, pos + 1); p != std::string_view::npos && !was_synced;
          p = all.find(kMagic, p + 1)) {
       Record later;
-      valid_after = decode_record(all.substr(p), later, size) == Decoded::Ok;
+      const Decoded found = decode_record(all.substr(p), later, size);
+      was_synced = found == Decoded::NewerVersion ||
+                   (found == Decoded::Ok && later.synced >= expected);
     }
-    if (!is_last || valid_after)
+    if (was_synced)
       throw CorruptLog(path + ": damaged record at byte " + std::to_string(pos) +
                        " (expected record " + std::to_string(expected) + ")");
     info.truncated_bytes = all.size() - pos;
@@ -192,19 +211,19 @@ uint64_t Wal::append(std::string type, std::string job_id, std::string data) {
   if (failed_) throw WalFailed("log is closed after an earlier write error");
   if (fd_ < 0) throw std::logic_error("Wal::append before recover");
   Record r{last_seq_ + 1, std::move(type), std::move(job_id), std::move(data)};
-  std::string bytes = encode_record(r);
-  pending_.push_back({r.seq, std::move(bytes), std::move(r.type), std::move(r.job_id)});
+  check_size(r);
+  pending_.push_back(std::move(r));
   return ++last_seq_;
 }
 
-void Wal::write_batch(int fd, const std::vector<Pending>& batch) {
+void Wal::write_batch(int fd, const std::vector<Record>& batch) {
   std::string bytes;
-  for (const Pending& p : batch) bytes += p.bytes;
+  for (const Record& r : batch) bytes += encode_record(r);
 
   const auto hit = [&](Fault fault, const char* type) {
     if (!options_.faults) return false;
-    for (const Pending& p : batch)
-      if (p.type == type && options_.faults->hit(fault, p.job_id)) return true;
+    for (const Record& r : batch)
+      if (r.type == type && options_.faults->hit(fault, r.job_id)) return true;
     return false;
   };
   if (hit(Fault::BeforeCreatedWrite, "CREATED")) crash_now("before CREATED was written");
@@ -237,13 +256,14 @@ void Wal::sync(uint64_t seq) {
       continue;
     }
     flushing_ = true;
-    std::vector<Pending> batch;
+    std::vector<Record> batch;
     if (options_.group_commit) {
       batch.swap(pending_);
     } else {
       batch.push_back(std::move(pending_.front()));
       pending_.erase(pending_.begin());
     }
+    for (Record& r : batch) r.synced = durable_seq_;
     const int fd = fd_;
     lock.unlock();
 

@@ -24,7 +24,9 @@ namespace oo {
 //        8    4  length of data
 //       12    8  sequence number
 //       20    4  CRC-32C of bytes 0-19 and everything from byte 24 on
-//       24       type, job_id, data (JSON text)
+//       24       type, job_id, data
+//
+// Data is `synced` (8 bytes) and then JSON text. Version 2 has only the text.
 //
 // The first 24 bytes keep this layout in every future version, so an old
 // program can tell "written by a newer version" from "damaged".
@@ -33,9 +35,13 @@ struct Record {
   std::string type;
   std::string job_id;
   std::string data;
+  // The newest record that was surely on disk when this one was written. It tells recovery
+  // whether a damaged record had been saved before (then the disk is broken) or was part of
+  // the same unfinished write (then a power cut explains it).
+  uint64_t synced = 0;
 };
 
-inline constexpr uint8_t kFormatVersion = 2;  // 1 was a text format, no longer read
+inline constexpr uint8_t kFormatVersion = 3;  // 1 was a text format, no longer read
 inline constexpr size_t kHeaderSize = 24;
 
 std::string encode_record(const Record& r);
@@ -103,11 +109,7 @@ class Wal {
   std::vector<Segment> segments() const;
 
  private:
-  struct Pending {
-    uint64_t seq;
-    std::string bytes, type, job_id;
-  };
-  void write_batch(int fd, const std::vector<Pending>& batch);
+  void write_batch(int fd, const std::vector<Record>& batch);
   std::string segment_path(uint64_t first_seq) const;
   void open_segment(uint64_t first_seq);
   void replay_segment(uint64_t first_seq, bool is_last, uint64_t after_seq, uint64_t& expected,
@@ -120,7 +122,7 @@ class Wal {
   mutable std::mutex mu_;
   std::condition_variable cv_;
   std::map<uint64_t, std::string> segments_;  // first seq -> path
-  std::vector<Pending> pending_;              // appended, not yet written
+  std::vector<Record> pending_;               // appended, not yet written
   uint64_t last_seq_ = 0;
   uint64_t durable_seq_ = 0;
   uint64_t fsyncs_ = 0;
