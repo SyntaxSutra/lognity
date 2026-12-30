@@ -43,8 +43,14 @@ export interface Strangers {
   accountsPerDay: number; // all of them together
   jobsPerDay: number; // each business
   changesPerMinute: number; // each address
+  setupsPerHour: number; // each business: its keys, webhooks, test messages, links and invitations
 }
-const STRANGERS: Strangers = { accountsPerDay: 50, jobsPerDay: 200, changesPerMinute: 240 };
+const STRANGERS: Strangers = {
+  accountsPerDay: 50,
+  jobsPerDay: 200,
+  changesPerMinute: 240,
+  setupsPerHour: 200,
+};
 
 // Refuses to start when the settings are not safe for where the site is reached.
 export function readConfig(env: Env) {

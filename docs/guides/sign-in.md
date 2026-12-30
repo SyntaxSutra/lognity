@@ -20,6 +20,8 @@ everybody in demo mode can stop the engine. The first account always owns the se
 
 - 50 new accounts a day, all together. An invitation still works after that.
 - Each gets one business, which may send 200 jobs a day. Your own businesses have no such limit.
+- 200 changes an hour to the keys, webhooks, links and people of one business, test messages included,
+  and 200 refund links a day.
 - 240 changes a minute from one address.
 
 **Set `LOGNITY_CONTACT` before you open a server**, to an address made for this. The privacy page

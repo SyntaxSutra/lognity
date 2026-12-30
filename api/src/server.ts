@@ -2,6 +2,7 @@ import { createApp } from "./app.js";
 import { readConfig } from "./config.js";
 import { Copier } from "./copier.js";
 import { createPool, databaseReady, migrate } from "./db.js";
+import { deleteAccount, describe } from "./delete-account.js";
 import { EngineClient, ProviderClient } from "./engine.js";
 import { LiveUpdates } from "./live.js";
 import { Mailer, smtp } from "./mail.js";
@@ -19,7 +20,15 @@ const command = process.argv[2];
 if (command) {
   // A command does its work and ends. It never starts a second server.
   try {
-    if (command !== "owner-link") throw new Error(`there is no command "${command}". There is: owner-link`);
+    if (command === "delete-account") {
+      const [email, sure, more] = process.argv.slice(3);
+      if (!email || (sure && sure !== "--yes") || more)
+        throw new Error("write it like this: delete-account someone@example.com");
+      console.log(`\n${describe(await deleteAccount(pool, email, sure === "--yes"), sure === "--yes")}\n`);
+      process.exit(0);
+    }
+    if (command !== "owner-link")
+      throw new Error(`there is no command "${command}". There are: owner-link and delete-account`);
     const link = await ownerLink(pool, config.publicUrl);
     if (!link) throw new Error("there is no account yet. Open the site to make the first one");
     console.log(

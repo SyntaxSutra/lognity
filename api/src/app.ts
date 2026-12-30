@@ -236,6 +236,19 @@ export function createApp(services: Services, options: AppOptions) {
 
   app.get("/api/healthz", (_req, res) => void res.json({ ok: true }));
 
+  // Jobs have a limit in businesses.ts. Everything else that leaves a line in the database, or
+  // sends a message to somebody's server, is counted here for each business.
+  if (options.strangers)
+    admin.push(
+      rateLimit({
+        windowMs: 3_600_000,
+        limit: options.strangers.setupsPerHour,
+        skip: (req) => req.method === "GET",
+        keyGenerator: (_req, res) => String(mine(res as Response).id),
+        message: { error: "this business changed too much in one hour, try again later" },
+      }),
+    );
+
   accountRoutes(app, pool, {
     person,
     admin,

@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { copyOnce } from "../src/copier.js";
+import { deleteAccount, describe } from "../src/delete-account.js";
 import { providers } from "../src/signin.js";
 import { tidy } from "../src/tidy.js";
 // @ts-expect-error plain JavaScript, shared with the browser tests
@@ -27,7 +28,13 @@ const open = async (strangers = {}, options = {}) => {
   const { app } = makeApp({
     signup: true,
     signupPassword: false,
-    strangers: { accountsPerDay: 50, jobsPerDay: 3, changesPerMinute: 1000, ...strangers },
+    strangers: {
+      accountsPerDay: 50,
+      jobsPerDay: 3,
+      changesPerMinute: 1000,
+      setupsPerHour: 1000,
+      ...strangers,
+    },
     signIn: providers({ github: { id: "h-id", secret: "github-secret" } }, base),
     ...options,
   });
@@ -177,4 +184,125 @@ it("slows down an address that changes too much, and lets it look on", async () 
   expect(codes).toContain(201);
   expect(codes.at(-1)).toBe(429);
   await agent.get("/api/me").expect(200);
+});
+
+it("limits refund links by the day, also through a key", async () => {
+  const { app, owner } = await open();
+  const { agent } = await join(app, 1);
+  const input = { order_id: "ORD-1", amount_cents: 500, currency: "INR" };
+  const key = await keyOf(agent);
+  const byKey = () => request(app).post("/v1/refund_links").set("Authorization", `Bearer ${key}`).send(input);
+  await agent.post("/api/business/links").send(input).expect(201);
+  await byKey().expect(201);
+  await byKey().expect(201);
+  expect((await byKey().expect(422)).body.code).toBe("daily_links");
+  await agent.post("/api/business/links").send(input).expect(422);
+  for (let i = 0; i < 5; i++) await owner.post("/api/business/links").send(input).expect(201);
+  await pool.query("UPDATE refund_links SET created_at = created_at - interval '25 hours'");
+  await byKey().expect(201);
+});
+
+it("stops one business from sending test messages without end, and no other", async () => {
+  const { app } = await open({ setupsPerHour: 5 });
+  const [{ agent }, other] = [await join(app, 1), await join(app, 2)];
+  const { id } = (
+    await agent.post("/api/business/webhooks").send({ url: "https://shop.example/hook" }).expect(201)
+  ).body;
+  for (let i = 0; i < 4; i++) await agent.post(`/api/business/webhooks/${id}/test`).expect(202);
+  await agent.post(`/api/business/webhooks/${id}/test`).expect(429);
+  await agent.post("/api/admin/invites").send({ role: "viewer" }).expect(429);
+  await agent.get("/api/business").expect(200);
+  await keyOf(other.agent);
+});
+
+it("deletes an account with everything that would still open a door", async () => {
+  const { app, owner } = await open();
+  const { agent } = await join(app, 1);
+  await agent.put("/api/business").send({ name: "Gone soon" }).expect(200);
+  const key = await keyOf(agent);
+  await agent.post("/api/business/webhooks").send({ url: "https://shop.example/hook" }).expect(201);
+  const link = (
+    await agent
+      .post("/api/business/links")
+      .send({ order_id: "ORD-9", amount_cents: 500, currency: "INR" })
+      .expect(201)
+  ).body.url as string;
+  const invite = String((await agent.post("/api/admin/invites").send({ role: "viewer" })).body.url).split(
+    "#",
+  )[1]!;
+  await sender(app, key)("kept-0001", refund).expect(201);
+  while ((await copyOnce(pool, engine)) > 0);
+
+  // The preview says it all and changes nothing.
+  const plan = await deleteAccount(pool, " P1@example.com", false);
+  expect(plan).toMatchObject({ closed: ["Gone soon"], handed: [], left: 0, inLog: 0 });
+  expect(describe(plan, false)).toContain("Nothing has changed yet");
+  expect(describe(plan, false)).not.toContain("p1@example.com");
+  await agent.get("/api/me").expect(200);
+  await sender(app, key)("kept-0001", refund).expect(200);
+
+  expect(await deleteAccount(pool, "p1@example.com", true)).toEqual(plan);
+  await agent.get("/api/me").expect(401);
+  await sender(app, key)("late-0001", refund).expect(401);
+  await request(app)
+    .get(`/api/links/${link.split("/r/")[1]}`)
+    .expect(404);
+  await request(app).get(`/api/invites/${invite}`).expect(404);
+  for (const table of ["webhook_endpoints", "refund_links", "identities", "invites"])
+    expect(await count(table)).toBe(0);
+  expect(await count("jobs")).toBe(1); // the record that stops a second payment
+
+  // The email is nowhere any more, and what happened still is.
+  const { rows } = await pool.query("SELECT email, action, target FROM audit_log ORDER BY id");
+  expect(JSON.stringify(rows)).not.toContain("p1@example.com");
+  expect(rows).toContainEqual(
+    expect.objectContaining({ email: `deleted account ${plan.id}`, action: "key.create" }),
+  );
+  expect(rows.at(-1)).toMatchObject({ action: "user.delete", target: `deleted account ${plan.id}` });
+  await owner.get("/api/me").expect(200);
+
+  // The same person may come back, as somebody new.
+  const again = await join(app, 1);
+  expect((await again.agent.get("/api/me").expect(200)).body.business.name).toBe("My business");
+  expect((await again.agent.get("/api/jobs").expect(200)).body.jobs).toEqual([]);
+});
+
+it("leaves a shared business to the others, and never deletes the owner", async () => {
+  const { app } = await open();
+  const boss = await join(app, 1);
+  const secret = String(
+    (await boss.agent.post("/api/admin/invites").send({ role: "viewer" }).expect(201)).body.url,
+  ).split("#")[1]!;
+  const { agent: viewer } = await join(app, 2, secret);
+  const key = await keyOf(boss.agent);
+  expect(await deleteAccount(pool, "p1@example.com", true)).toMatchObject({
+    closed: [],
+    handed: [{ business: "My business", to: "p2@example.com" }],
+  });
+  expect((await viewer.get("/api/me")).body.business.role).toBe("admin");
+  await sender(app, key)("shared-0001", refund).expect(201);
+
+  await expect(deleteAccount(pool, "owner@example.com", true)).rejects.toThrow("owner of the server");
+  await expect(deleteAccount(pool, "nobody@example.com", true)).rejects.toThrow("no account");
+});
+
+it("lets the audit log forget an email, and nothing else", async () => {
+  await open();
+  await pool.query(
+    "INSERT INTO audit_log (email, action, target) VALUES ('a@example.com', 'x', 'b@example.com')",
+  );
+  const change = (set: string) => pool.query(`UPDATE audit_log SET ${set}`);
+  for (const set of [
+    "email = 'b@example.com'",
+    "target = 'somebody else'",
+    "target = NULL",
+    "action = 'y'",
+    "at = now()",
+    "email = 'deleted account 1', action = 'y'",
+    "detail = '{}'",
+    "business_id = 7",
+  ])
+    await expect(change(set), set).rejects.toThrow("cannot be changed");
+  await expect(pool.query("DELETE FROM audit_log")).rejects.toThrow("cannot be changed");
+  await change("email = 'deleted account 1'");
 });

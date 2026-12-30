@@ -80,7 +80,13 @@ server can also read its database, so the command gives them nothing new.
   database lock before the engine hears of a refund, so parallel requests cannot pass.
 - **The widget** can be framed only by sites that the business listed.
 - **The audit log** records changes by people. A database trigger refuses to change or
-  delete its rows.
+  delete its rows. One change is allowed: when an account is deleted, "deleted account 12"
+  takes the place of its email.
+- **Deleting an account** is a command on the server
+  ([how](../guides/deploy.md#when-something-is-wrong)). It ends the logins and closes a business that
+  nobody else works in, with its keys, webhooks and links. The jobs stay.
+- **A business that a stranger opened** has limits of its own on jobs, links and everything else
+  it can set up: [sign-in.md](../guides/sign-in.md#who-can-create-an-account).
 - **Limits:** 30 login attempts in 15 minutes per address, 20 wrong ones per account,
   600 requests a minute per API key, 3,000 per address, 20 live connections per person, and
   16 KB per request. A browser that logged in before is counted on its own, so strangers who

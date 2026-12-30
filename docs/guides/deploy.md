@@ -109,6 +109,7 @@ restore the backup from before the update.
 | The api container restarts again and again | `docker compose logs api`. It names the setting that is not safe. |
 | A red dot in the dashboard | Click it. It names the part that is not running. |
 | The owner forgot the password | On the server: `docker compose exec api node dist/server.js owner-link`. It shows a link for a new one, which works once and for one hour. Everybody else asks an admin. |
+| Somebody wants their account deleted, or does harm | `docker compose exec api node dist/server.js delete-account someone@example.com` shows what would happen. With `--yes` at the end it does it. Make a backup first. |
 | *password authentication failed* | `.env` is not the one that the database was made with. Put the old one back. |
 
 Watch from outside: let an uptime service ask for `/api/health` every minute. Until you have one,

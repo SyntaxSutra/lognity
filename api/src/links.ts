@@ -28,6 +28,14 @@ export async function createLink(
   businessId: number,
   input: z.infer<typeof LinkInput>,
 ) {
+  // A business that a stranger opened gets as many links a day as jobs.
+  const { rows: today } = await pool.query(
+    `SELECT b.daily_jobs AS most FROM businesses b WHERE b.id = $1 AND b.daily_jobs <=
+       (SELECT count(*) FROM refund_links WHERE business_id = $1 AND created_at > now() - interval '1 day')`,
+    [businessId],
+  );
+  if (today[0])
+    throw new Refused(422, "daily_links", `this business has made its ${today[0].most} links for one day`);
   const token = randomToken();
   const { rows } = await pool.query(
     `INSERT INTO refund_links (token_hash, business_id, order_id, amount_cents, currency, order_total_cents,

@@ -341,6 +341,8 @@ export function auditText({ action, target, detail }: AuditEntry): string {
       return `Made a new password link for ${it}`;
     case "user.role":
       return `Made ${it} ${d.role === "viewer" ? "a viewer" : `an ${d.role}`}`;
+    case "user.delete":
+      return `Deleted an account, on the server itself (${it})`;
     case "user.remove":
       return `Removed ${it} from the business`;
     case "job.retry":

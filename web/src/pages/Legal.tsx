@@ -14,7 +14,7 @@ const Page = ({ title, lead, children }: { title: string; lead: string; children
       <p className="mt-5 text-lg text-soft">{lead}</p>
       {children}
       <p className="mt-12 border-t border-line pt-5 text-sm text-muted">
-        Last changed on 29 December 2026. Written in plain words by the maker of Lognity, not by a lawyer.
+        Last changed on 30 December 2026. Written in plain words by the maker of Lognity, not by a lawyer.
       </p>
     </main>
     <SiteFooter />
@@ -120,7 +120,7 @@ export const Privacy = () => (
           ["Refund links", "Removed 90 days after they were used or ran out. The refund they started stays."],
           [
             "Audit log",
-            "Who changed what, and when. Nobody can edit it, so it also stays when somebody leaves.",
+            "Who changed what, and when. Nobody can edit it. When an account is deleted, a number takes the place of the email.",
           ],
         ]}
       />
@@ -156,6 +156,12 @@ export const Privacy = () => (
     <Part title="Your data">
       <p>
         To see, correct or remove what is kept about you, <WhomToAsk />
+      </p>
+      <p>
+        Deleting your account removes your email, password, logins and connected Google or GitHub. A business
+        in which nobody else works is closed, with its keys and links. Two things stay: the jobs, and your
+        email in the story of a job that you retried or cancelled by hand, because that log cannot change.
+        Backups keep the old data until they are replaced.
       </p>
     </Part>
   </Page>
