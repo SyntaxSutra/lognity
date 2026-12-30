@@ -1,15 +1,13 @@
 // The first thing to see: kill the server in the middle of a refund. The same test runs
 // twice, once with code that just tries again and once with Lognity.
 import { CircleCheck, CircleX, PlugZap, RotateCcw, Server, type LucideIcon } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Busy, downFor, type CrashRun, type CrashSource } from "../lib/crash";
+import { useEffect, useRef, type ReactNode } from "react";
+import { downFor, type CrashSource } from "../lib/crash";
 import type { Crash3d } from "../lib/crash3d";
 import { duration } from "../lib/format";
+import { useCrash } from "../lib/use-crash";
 import { usePicture } from "../lib/use-picture";
 
-const DONE = 7;
-const PACE_MS = 1250; // time to see a step; the real thing is much faster
-const PATIENCE_MS = 45_000;
 const CARELESS = [
   "Waiting for a refund",
   "Gets a refund of ₹499",
@@ -32,7 +30,6 @@ const LOGNITY = [
 ];
 const LINES = ["", "", "CREATED, RUNNING", "", "", "RECOVERED", "RECONCILING", "DONE"];
 const plural = (n: number) => `${n} refund${n === 1 ? "" : "s"}`;
-const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 export function CrashShow({
   source,
@@ -45,68 +42,14 @@ export function CrashShow({
   compact?: boolean;
   children?: ReactNode;
 }) {
-  const [beat, setBeat] = useState(0);
-  const [run, setRun] = useState<CrashRun | null>(null);
-  const [drawn, setDrawn] = useState(""); // why this run is only a drawing
-  const [queued, setQueued] = useState(false);
-  const turn = useRef(0); // a newer run, or leaving the page, ends the older one
-  const live = !!source && !drawn;
-  const running = beat > 0 && beat < DONE;
-  const failed = beat === DONE && live && !run?.passed;
-
-  const kill = async () => {
-    if (running || off) return;
-    const mine = ++turn.current;
-    setRun(null);
-    setDrawn("");
-    setQueued(false);
-    setBeat(1);
-    if (!source) return;
-    const end = Date.now() + PATIENCE_MS;
-    try {
-      let now: CrashRun | null = null;
-      while (!now && turn.current === mine)
-        now = await source.start().catch(async (err: Error) => {
-          if (!(err instanceof Busy) || Date.now() > end) throw err;
-          setQueued(true); // one server, one crash at a time
-          await wait(1200);
-          return null;
-        });
-      while (now && turn.current === mine) {
-        setQueued(false);
-        setRun(now);
-        if (now.finished) return;
-        if (Date.now() > end) throw new Error("the server takes too long");
-        await wait(350);
-        now = await source.load(now.id);
-      }
-    } catch (err) {
-      if (turn.current === mine) setDrawn((err as Error).message || "the server did not answer");
-    }
-  };
+  const { beat, run, drawn, queued, live, running, over, failed, paid, start } = useCrash(source, off);
   const { host, picture, solid } = usePicture<Crash3d>((h, lost) =>
     import("../lib/crash3d").then((m) => m.openCrash(h, lost, () => void latest.current())),
   );
-  const latest = useRef(kill);
-  latest.current = kill;
-  useEffect(() => () => void turn.current++, []);
+  const latest = useRef(start);
+  latest.current = start;
   useEffect(() => picture.current?.show(beat), [beat, solid]);
 
-  // The picture is slower than the server, but it never runs ahead of it.
-  const has = (code: string) => !live || !!run?.steps.some((s) => s.code === code);
-  const ready =
-    beat === 3 ? has("crash") : beat === 4 ? has("recovered") : beat === 6 ? !live || !!run?.finished : true;
-  useEffect(() => {
-    if (!running || !ready) return;
-    const timer = setTimeout(() => setBeat(beat + 1), PACE_MS);
-    return () => clearTimeout(timer);
-  }, [beat, running, ready]);
-
-  const over = beat === DONE;
-  const paid = [
-    over && live && run ? run.careless.length : beat >= 6 ? 2 : beat >= 3 ? 1 : 0,
-    over && live && run ? run.ledger.length : beat >= 3 ? 1 : 0,
-  ] as const;
   const down = run && downFor(run);
   const says =
     beat === 0
@@ -168,7 +111,7 @@ export function CrashShow({
         <button
           type="button"
           disabled={running || !!off}
-          onClick={() => void kill()}
+          onClick={() => void start()}
           className={`flex h-13 items-center justify-center gap-2.5 rounded-lg bg-[#c9302a] px-7 text-lg font-semibold text-white outline-offset-4 transition hover:bg-[#b3261e] focus-visible:outline-birch active:scale-[0.97] disabled:cursor-default max-sm:w-full ${running ? "" : off ? "opacity-50" : beat === 0 ? "kill-glow" : ""}`}
         >
           {over ? (

@@ -193,6 +193,14 @@ function Latest({ data, real }: { data: Overview | undefined; real: string }) {
           <div>
             <Empty icon={tab === "Needs attention" ? CircleCheck : ReceiptText} title={title}>
               {help}
+              {tab === "All" && (
+                <>
+                  {" "}
+                  <Link to="/shop" className="underline">
+                    See what Lognity does in a shop
+                  </Link>
+                </>
+              )}
             </Empty>
           </div>
         ) : (

@@ -1,14 +1,15 @@
 import { ArrowUpRight } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { Link } from "react-router";
 import { Logo } from "../components/Brand";
 import { CodeTabs } from "../components/Code";
 import { CrashShow } from "../components/CrashShow";
 import { Protection } from "../components/Protection";
 import { Walk } from "../components/Walk";
-import { publicCrash, publicCrashIsLive } from "../lib/crash";
+import { publicCrash } from "../lib/crash";
 import { samples } from "../lib/samples";
 import { API_AT, DASHBOARD, SHOWCASE } from "../lib/site";
+import { usePublicCrashIsLive } from "../lib/use-crash";
 
 const wrap = "mx-auto w-full max-w-6xl px-5 sm:px-8";
 
@@ -25,6 +26,9 @@ export function SiteHeader({ dark = false }: { dark?: boolean }) {
             How it works
           </a>
         )}
+        <Link to="/shop" className={`${link} max-sm:hidden`}>
+          In a shop
+        </Link>
         <Link to="/developers" className={`${link} max-sm:hidden`}>
           Developers
         </Link>
@@ -48,6 +52,9 @@ export const SiteFooter = () => (
     <div className={`${wrap} flex flex-wrap items-center justify-between gap-6`}>
       <Logo light />
       <nav aria-label="Footer" className="flex flex-wrap gap-6">
+        <Link to="/shop" className="hover:text-birch">
+          In a shop
+        </Link>
         <Link to="/developers" className="hover:text-birch">
           Developers
         </Link>
@@ -77,15 +84,7 @@ export const SiteFooter = () => (
 );
 
 export function Landing() {
-  // Where a server may be killed, it is a real one. Everywhere else it is a drawing.
-  const [live, setLive] = useState(false);
-  useEffect(() => {
-    let gone = false;
-    void publicCrashIsLive().then((yes) => !gone && setLive(yes));
-    return () => {
-      gone = true;
-    };
-  }, []);
+  const live = usePublicCrashIsLive();
   return (
     <>
       <div className="relative overflow-hidden bg-pine text-birch">
@@ -156,6 +155,12 @@ export function Landing() {
           Asha sends back a ₹499 lamp. Choose what goes wrong, and watch what happens to the money.
         </p>
         <Walk />
+        <Link
+          to="/shop"
+          className="mt-10 inline-flex items-center gap-1.5 border-b-2 border-accent pb-0.5 text-lg font-semibold hover:border-ink"
+        >
+          See what it does to a shop's bank account <ArrowUpRight className="size-5" aria-hidden />
+        </Link>
       </section>
 
       <section className={`later reveal ${wrap} py-20 lg:py-28`}>

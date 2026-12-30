@@ -7,6 +7,7 @@ import { Claim } from "./pages/Claim";
 const Dashboard = lazy(() => import("./Dashboard"));
 const Landing = lazy(() => import("./pages/Landing").then((m) => ({ default: m.Landing })));
 const Developers = lazy(() => import("./pages/Developers").then((m) => ({ default: m.Developers })));
+const Shop = lazy(() => import("./pages/Shop").then((m) => ({ default: m.Shop })));
 const Showcase = lazy(() => import("./pages/Showcase").then((m) => ({ default: m.Showcase })));
 const Login = lazy(() => import("./pages/Login").then((m) => ({ default: m.Login })));
 const Join = lazy(() => import("./pages/Login").then((m) => ({ default: m.Join })));
@@ -20,6 +21,7 @@ export const App = () => (
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/developers" element={<Developers />} />
+      <Route path="/shop" element={<Shop />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/terms" element={<Terms />} />
       {SHOWCASE ? (
