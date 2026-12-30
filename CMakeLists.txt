@@ -71,6 +71,14 @@ if(BUILD_TESTING)
   target_link_libraries(wal_dump PRIVATE lognity_core)
   add_executable(load_test engine/tools/load_test.cpp)
   target_link_libraries(load_test PRIVATE lognity_core)
+  # Runs the engine's own code with a simulated disk, clock and thread order. The linker sends
+  # these calls to the simulation, so nothing in the engine has to know about it.
+  add_executable(sim_test engine/tools/sim_test.cpp)
+  target_link_libraries(sim_test PRIVATE lognity_core)
+  foreach(name open close write fsync rename truncate pthread_mutex_lock
+          _ZNSt18condition_variable4waitERSt11unique_lockISt5mutexE)
+    target_link_options(sim_test PRIVATE "LINKER:--wrap=${name}")
+  endforeach()
 
   # Use an installed GoogleTest if there is one, otherwise download it.
   find_package(GTest QUIET)
@@ -121,4 +129,19 @@ if(BUILD_TESTING)
   set_tests_properties(crash_smoke crash_smoke_detects_double_payment
     crash_smoke_asking_first_is_enough crash_smoke_detects_engine_that_never_asks
     PROPERTIES RUN_SERIAL TRUE)
+
+  # The same questions in a simulated world, where a power cut loses and damages data. Every
+  # seed runs twice and must do exactly the same. Then one protection at a time is switched
+  # off, and the test must notice.
+  if(SANITIZE)
+    set(SIM_SEEDS 30)
+  else()
+    set(SIM_SEEDS 500)
+  endif()
+  add_test(NAME sim COMMAND sim_test --seeds ${SIM_SEEDS} --twice)
+  set_tests_properties(sim PROPERTIES RUN_SERIAL TRUE)
+  foreach(sabotage no-fsync no-folder-sync never-ask)
+    add_test(NAME sim_detects_${sabotage}
+      COMMAND sim_test --seeds 40 --sabotage ${sabotage} --expect-failure)
+  endforeach()
 endif()

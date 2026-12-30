@@ -78,6 +78,31 @@ TEST(Wal, TornLastRecordIsCutOffAtEveryPossibleByte) {
   }
 }
 
+// A power cut during the first write to a new segment may leave zeros or nonsense at its
+// very start. Found by sim_test, seeds 22 and 534: the engine refused to start.
+TEST(Wal, TornFirstRecordOfANewSegmentIsCutOff) {
+  TempDir d;
+  {
+    Wal wal(d.path);
+    wal.recover(0, [](const Record&) {});
+    wal.sync(wal.append("CREATED", "j", "{}"));
+    wal.rotate();
+  }
+  const std::string second = d.path + "/wal-00000000000000000002.log";
+  const std::string good = encode_record({2, "CREATED", "j", "{}"});
+  for (const std::string& start : {std::string(good.size(), '\0'), "\x01" + good.substr(1)}) {
+    spit(second, start);
+    Wal::RecoveryInfo info;
+    EXPECT_EQ(replay(d.path, 0, &info).size(), 1u);
+    EXPECT_EQ(info.truncated_bytes, good.size());
+    EXPECT_EQ(slurp(second), "");
+    // The same bytes with a good record behind them are not an unfinished write.
+    spit(second, start + encode_record({3, "CREATED", "k", "{}"}));
+    EXPECT_THROW(replay(d.path), CorruptLog);
+    spit(second, "");
+  }
+}
+
 TEST(Wal, AppendsCleanlyAfterATornTail) {
   TempDir d;
   write_records(d.path, 2);

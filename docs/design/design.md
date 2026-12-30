@@ -51,7 +51,7 @@ damaged. `./build/wal_dump <file>` prints a log file as text.
 | Last record incomplete or damaged, nothing valid after it | It was being written during the crash. Cut it off. |
 | Damaged record with valid records after it | A crash cannot cause this. Refuse to start. |
 | Sequence number missing | Refuse to start. |
-| Written by a newer version, or not our format | Refuse to start. |
+| Written by a newer version, or in the old text format | Refuse to start. |
 | Damage in an older segment | Refuse to start. Older segments were fully synced. |
 
 Details that are easy to get wrong:

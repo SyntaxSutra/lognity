@@ -49,6 +49,45 @@ row uses `lognity-engine-unsafe`, which is built for this test only. All four ru
 Random kills rarely hit one exact moment, so `./build/fault_test` stops the engine once
 at each of 7 chosen points. Each refund there was paid once too.
 
+## Simulated power cuts
+
+    ./build/sim_test --seeds 2500
+
+Measured on 30 December 2026. `sim_test` runs the engine's own code with a simulated disk, clock,
+provider and thread order. One seed decides everything, so a failure can be repeated exactly:
+`./build/sim_test --seed 22 --trace` prints every step.
+
+| | |
+|---|---|
+| Seeds | 2,500 |
+| Power cuts | 9,487 |
+| Killed processes | 6,421 |
+| Log ends repaired at a restart | 1,389 |
+| Jobs accepted | 155,940 |
+| **Accepted jobs lost, changed or paid twice** | **0** |
+| Time | 38 s |
+
+A power cut keeps what was fsynced. Of the rest it keeps any part, and may leave zeros or
+nonsense in it. After every crash the test compares the engine with what clients were told
+and with what the provider paid.
+
+**It found a real bug.** A power cut during the first write to a new log file could damage the
+start of that file. The engine then said "this is not a log file" and refused to start. No job was
+lost, but a person would have had to repair the file. It is fixed, and `wal_test.cpp` keeps it so.
+
+**Does it notice a broken engine?** Each of these switches one protection off. `ctest` runs all
+three and fails if the test does not notice.
+
+| Switched off | What the test reports |
+|---|---|
+| `fsync` of the log | an accepted job is gone |
+| `fsync` of the folder | an accepted job is gone |
+| Asking the provider before trying again | paid twice |
+
+**What it does not cover:** the HTTP server, real disks that lie about `fsync`, damage to data
+that was already saved, and two threads touching the same memory at the same instant, because
+only one thread runs at a time here. ThreadSanitizer looks for the last one.
+
 ## Group commit
 
     ./build/load_test --seconds 5 --no-group-commit

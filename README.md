@@ -158,6 +158,7 @@ Add `-DSANITIZE=address` or `-DSANITIZE=thread` to the first `cmake` for the san
 ```bash
 ./build/fault_test                            # one crash at each exact point
 ./build/crash_test --kills 10000 --cells 12   # crashes at random points
+./build/sim_test --seeds 2500                 # power cuts that damage the log, repeatable by seed
 ./build/load_test --rate 1000 --seconds 12
 node tests/smoke.mjs                          # needs the stack running
 node tests/restore_check.mjs                  # the same, and it rolls the data back

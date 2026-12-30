@@ -35,6 +35,12 @@ bool parse_u64(std::string_view s, uint64_t& out) {
   return r.ec == std::errc() && r.ptr == s.data() + s.size() && !s.empty();
 }
 
+// Version 1 was a text format. Each line began with a checksum: "a1b2c3d4 1 CREATED ...".
+bool is_version_1(std::string_view bytes) {
+  return bytes.size() > 8 && bytes[8] == ' ' &&
+         bytes.substr(0, 8).find_first_not_of("0123456789abcdef") == std::string_view::npos;
+}
+
 std::string prepare(std::string dir) {
   make_dirs(dir);
   return dir;
@@ -108,8 +114,9 @@ void Wal::replay_segment(uint64_t first_seq, bool is_last, uint64_t after_seq, u
   const std::string path = segments_.at(first_seq);
   const std::string bytes = read_file(path);
   const std::string_view all = bytes;
-  // Never treat a file in some other format as one big torn record.
-  if (all.size() >= kMagic.size() && all.substr(0, kMagic.size()) != kMagic)
+  // Never treat an old log as one big torn record. Other strange bytes at the start are no
+  // reason to refuse: a power cut during the first write to a new segment leaves such bytes.
+  if (is_version_1(all))
     throw CorruptLog(path + ": this is not a log file this version can read");
   Record r;
   size_t pos = 0, size = 0;

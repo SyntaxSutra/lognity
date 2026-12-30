@@ -52,7 +52,7 @@ later. The next try is safe anyway, because it carries the same key.
 | The disk is lost | There is one copy of the log |
 | The machine is down for long | There is no second engine to take over |
 | A disk that lies about `fsync` | Software cannot detect it |
-| Real power cuts | Never tested. `power_cut` only imitates one by cutting the file |
+| Real power cuts | Never tested on a real machine. `power_cut` and [thousands of simulated ones](benchmarks.md#simulated-power-cuts) imitate them |
 | The provider forgets keys | Real ones often keep them for about a day |
 | Damage to exactly the newest record, later on | It looks the same as a torn write and is dropped |
 | A person paying by hand while the engine retries | It is outside the system |
