@@ -194,8 +194,9 @@ cd web && npm ci && npm run dev               # http://localhost:5173
 - Nobody outside the project has reviewed the security.
 - Demo mode is on by default and lets every operator crash the engine. Read
   [deploy.md](docs/guides/deploy.md) before putting this on the internet.
-- The copied HTTP library in the engine, cpp-httplib 0.28, has known holes that newer versions
-  close. Only the API can reach the engine: keep its port closed, as `docker-compose.yml` does.
+- The engine has no login. Only the API may reach it: keep its port closed, as `docker-compose.yml`
+  does. Its HTTP library is a copy, so nobody is told when a new version closes a hole. See
+  [how to update it](engine/third_party/README.md).
 
 ## Licence
 

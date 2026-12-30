@@ -28,7 +28,10 @@ find_package(Threads REQUIRED)
 add_library(third_party STATIC engine/third_party/httplib/httplib.cc)
 target_include_directories(third_party SYSTEM PUBLIC engine/third_party engine/third_party/httplib)
 target_link_libraries(third_party PUBLIC Threads::Threads)
-target_compile_definitions(third_party PUBLIC CPPHTTPLIB_LISTEN_BACKLOG=1024)
+# MSG_NOSIGNAL: writing to a connection that the other side closed is an error, not the end of
+# the program.
+target_compile_definitions(third_party PUBLIC CPPHTTPLIB_LISTEN_BACKLOG=1024
+  CPPHTTPLIB_SEND_FLAGS=MSG_NOSIGNAL)
 
 # Everything except main(), so that tests can link the same code.
 add_library(lognity_core STATIC
