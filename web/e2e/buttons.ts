@@ -7,6 +7,7 @@ test.describe.configure({ mode: "parallel" });
 const PAGES = [
   "/",
   "/developers",
+  "/shop",
   "/privacy",
   "/terms",
   "/forgot",
