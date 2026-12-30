@@ -78,6 +78,8 @@ test("asks for an email address when the server can send links", async ({ browse
   });
   await page.goto("/login");
   await page.getByRole("link", { name: "Lost your password?" }).click();
+  // The login page has an email field too, and stays until the next page is ready.
+  await expect(page.getByRole("heading", { name: "Lost your password?" })).toBeVisible();
   await page.getByLabel("Email").fill("someone@example.com");
   await page.getByRole("button", { name: "Send me a link" }).click();
   await expect(page.getByText("If someone@example.com has an account")).toBeVisible();
