@@ -4,7 +4,7 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { providers } from "../src/signin.js";
 // @ts-expect-error plain JavaScript, shared with the browser tests
-import { fakeSignIn } from "../../tools/fake_sign_in.mjs";
+import { fakeSignIn } from "../../tests/fake_sign_in.mjs";
 import { login, makeApp, pool, reset, setUp, tearDown } from "./helpers.js";
 
 const world = fakeSignIn();

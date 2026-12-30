@@ -1,4 +1,4 @@
-// Needs the stand-in for Google and GitHub: node tools/fake_sign_in.mjs 7199, and the API
+// Needs the stand-in for Google and GitHub: node tests/fake_sign_in.mjs 7199, and the API
 // started with LOGNITY_TEST_SIGN_IN_URL=http://127.0.0.1:7199. Without it these are skipped.
 import type { Page } from "@playwright/test";
 import { expect, invite, PASSWORD, test, unique } from "./helpers";

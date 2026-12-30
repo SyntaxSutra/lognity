@@ -106,7 +106,7 @@ function Doors() {
   const names = signIn.map((p) => p.name);
   return (
     <Card>
-      <CardTitle title="How people get in" note="Set where Lognity is started. See docs/sign-in.md." />
+      <CardTitle title="How people get in" note="Set where Lognity is started. See docs/guides/sign-in.md." />
       <dl className="divide-y divide-line px-5 pb-2 text-sm">
         <div className="flex justify-between gap-6 py-3">
           <dt className="font-medium">Create account</dt>

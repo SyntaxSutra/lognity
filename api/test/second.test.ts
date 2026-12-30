@@ -10,7 +10,7 @@ import { appKey, base32, codeFor, stepAt } from "../src/second.js";
 import { providers } from "../src/signin.js";
 import { tidy } from "../src/tidy.js";
 // @ts-expect-error plain JavaScript, shared with the browser tests
-import { fakeSignIn } from "../../tools/fake_sign_in.mjs";
+import { fakeSignIn } from "../../tests/fake_sign_in.mjs";
 import { login, makeApp, pool, reset, setUp, tearDown } from "./helpers.js";
 
 beforeAll(setUp);

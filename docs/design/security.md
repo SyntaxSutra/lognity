@@ -37,12 +37,12 @@ business without being invited to it.
 
 After that, joining a business needs an invitation from an admin, which works once and for three
 days. Whether strangers may create an account with a business of their own is a setting, and it is
-off on a server. So is logging in with Google or GitHub: [sign-in.md](sign-in.md). Admins can also change roles and remove people. They can make a link for a new
+off on a server. So is logging in with Google or GitHub: [sign-in.md](../guides/sign-in.md). Admins can also change roles and remove people. They can make a link for a new
 password only for somebody who works nowhere else, because it opens the whole account.
 Nobody can do these things to their own account, so one admin always remains.
 
 An owner who forgot the password gets a link from a command on the server itself
-([how](deploy.md#when-something-is-wrong)). It works once and for one hour, ends all other sessions,
+([how](../guides/deploy.md#when-something-is-wrong)). It works once and for one hour, ends all other sessions,
 and leaves a line in the audit log. No page or API does this. Whoever can run commands on the
 server can also read its database, so the command gives them nothing new.
 
@@ -95,14 +95,14 @@ server can also read its database, so the command gives them nothing new.
 
 ## Attack it yourself
 
-`tools/attack.mjs` attacks a running Lognity over the network: made-up logins, rights that a
+`tests/attack.mjs` attacks a running Lognity over the network: made-up logins, rights that a
 viewer does not have, database commands in every search field, broken requests, files outside
 the website, requests from other sites, webhooks into the private network, and guessing.
 `web/e2e/attack.spec.ts` puts scripts into names and notes and checks that none runs. All 27
 checks and the browser test passed on 25 December 2026. Use a test copy: it locks an account.
 
 ```sh
-LOGNITY_EMAIL=... LOGNITY_PASSWORD=... node tools/attack.mjs http://localhost:8080
+LOGNITY_EMAIL=... LOGNITY_PASSWORD=... node tests/attack.mjs http://localhost:8080
 ```
 
 These are the attacks we thought of. Nobody from outside has examined Lognity yet.
@@ -130,7 +130,7 @@ crash the engine on purpose, so do not use it for anything else.
 
 ## On the internet
 
-[deploy.md](deploy.md) is the way to do it. `tools/setup.sh` and `docker-compose.https.yml`
+[deploy.md](../guides/deploy.md) is the way to do it. `tools/setup.sh` and `docker-compose.https.yml`
 take care of these:
 
 - Everything goes over HTTPS, and only Caddy's ports are open. **The engine, the provider and
@@ -148,7 +148,7 @@ take care of these:
 GitHub runs these on every change and every Monday. They were also run by hand on
 25 December 2026 and found nothing open. The official images of PostgreSQL and Caddy are not
 part of it: trivy lists serious holes in both that only their makers can fix, so
-[update every month](deploy.md#update).
+[update every month](../guides/deploy.md#update).
 
 | What | With |
 |---|---|

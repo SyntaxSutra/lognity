@@ -22,7 +22,7 @@ asks the provider before it pays.
 
 **Four types, one path.** A job is a `refund`, `payment`, `order` or `message`. The engine
 treats them alike, and only refunds and payments need an amount
-([job_type.h](../engine/src/job_type.h)). A job without a type is a refund, so older logs
+([job_type.h](../../engine/src/job_type.h)). A job without a type is a refund, so older logs
 still load. The rule is checked where requests come in, never during replay: a job that was
 accepted stays accepted.
 

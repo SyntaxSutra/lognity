@@ -109,7 +109,7 @@ for (const path of PAGES)
       r.fulfill({ contentType: "text/event-stream", body: ": quiet\n\n" }),
     );
     // These would stop the server or the login for the pages tested at the same time.
-    // They are pressed for real in kill.ts, login.spec.ts and tools/smoke.mjs.
+    // They are pressed for real in kill.ts, login.spec.ts and tests/smoke.mjs.
     await page.route(/\/api\/(auth\/logout|admin\/(pause|resume)|demo\/kill)$/, (r) =>
       r.fulfill({ json: {} }),
     );

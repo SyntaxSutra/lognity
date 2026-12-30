@@ -1,6 +1,6 @@
 """Connects Lognity's engine to Razorpay, in test mode only.
 
-It speaks the protocol from docs/connect.md on one side and Razorpay's refund
+It speaks the protocol from docs/guides/connect.md on one side and Razorpay's refund
 API on the other. Python's standard library is all it needs.
 
 Settings, from the environment or from the file named in RAZORPAY_SETTINGS:

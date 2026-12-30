@@ -1,7 +1,7 @@
 import { addBusiness, expect, search, test, unique } from "./helpers";
 
 // Somebody types a script where a name belongs. It must appear as text everywhere,
-// and never run. The network side of this is in tools/attack.mjs.
+// and never run. The network side of this is in tests/attack.mjs.
 test("scripts in names and orders are shown, never run", async ({ page, browser, problems }) => {
   await page.addInitScript(() => Object.assign(window, { stolen: 0 }));
   const evil = (id: string) => `<img src=x onerror=stolen++>${id}`;

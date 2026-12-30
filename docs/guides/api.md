@@ -81,7 +81,7 @@ with the first account may send them.
 
 | Request | Body |
 |---|---|
-| `POST /lab`, then `GET /lab` for the steps | `scenario`: a name from [failure-model.md](failure-model.md), `timeout`, `lost_reply`, `double_click` or `plain` |
+| `POST /lab`, then `GET /lab` for the steps | `scenario`: a name from [failure-model.md](../design/failure-model.md), `timeout`, `lost_reply`, `double_click` or `plain` |
 
 ## Help for people
 

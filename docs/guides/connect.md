@@ -30,8 +30,8 @@ deleted. Your own service can look up the customer from `order_id`.
 | `POST /v1/jobs/{id}/retry` | After `needs_attention`. It stays the same job. |
 | `POST /v1/jobs/{id}/cancel` | While nothing can have happened yet |
 
-There are helpers for [C++](../web/public/sdk/lognity.hpp), [Node](../web/public/sdk/lognity.mjs)
-and [Python](../web/public/sdk/lognity.py). They send again by themselves when no clear
+There are helpers for [C++](../../web/public/sdk/lognity.hpp), [Node](../../web/public/sdk/lognity.mjs)
+and [Python](../../web/public/sdk/lognity.py). They send again by themselves when no clear
 answer comes. Every other language can use `/v1/openapi.json`.
 
 `/v1/refunds` is the older address. It still works, for refunds only, and in its older words
@@ -76,7 +76,7 @@ original payment. The page does not ask for bank details.
 
 ## Razorpay (test mode)
 
-[adapters/razorpay](../adapters/razorpay/README.md) sends refunds to a Razorpay test
+[adapters/razorpay](../../adapters/razorpay/README.md) sends refunds to a Razorpay test
 account.
 
 ## Another payment, order or message service

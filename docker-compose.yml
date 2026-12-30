@@ -1,4 +1,4 @@
-# For trying it out on your own computer. docs/deploy.md is about a real server.
+# For trying it out on your own computer. docs/guides/deploy.md is about a real server.
 # Only the API is reachable from outside. The engine, the provider and the
 # database have no login of their own, so do not publish their ports.
 services:
@@ -18,7 +18,7 @@ services:
 
   provider:
     image: lognity-engine
-    build: { context: ., dockerfile: Dockerfile.engine }
+    build: { context: ., dockerfile: docker/Dockerfile.engine }
     command: lognity-provider
     restart: unless-stopped
     environment: { PROVIDER_BIND: 0.0.0.0, PROVIDER_DATA_DIR: /data }
@@ -26,7 +26,7 @@ services:
 
   engine:
     image: lognity-engine
-    build: { context: ., dockerfile: Dockerfile.engine }
+    build: { context: ., dockerfile: docker/Dockerfile.engine }
     restart: unless-stopped # this line is what brings the engine back after a kill
     environment:
       LOGNITY_HOST: 0.0.0.0
@@ -42,7 +42,7 @@ services:
 
   api:
     image: lognity-api
-    build: { context: ., dockerfile: Dockerfile.api }
+    build: { context: ., dockerfile: docker/Dockerfile.api }
     restart: unless-stopped
     environment:
       PORT: 8080

@@ -18,11 +18,11 @@ Do one full practice run first.
 > Built Lognity, a C++17 job engine with a write-ahead log and idempotency keys; 10,000 forced
 > crashes produced 0 duplicate and 0 lost jobs out of 22,845.
 
-Every number is in [benchmarks.md](benchmarks.md) with its command. Say "against a simulated
+Every number is in [benchmarks.md](../design/benchmarks.md) with its command. Say "against a simulated
 provider, on one laptop" when somebody asks. Do not claim real users or real payments.
 
 The film on the website and at the top of the README (`web/showcase/how-to.mp4`) is silent and
 shows the same path. For a job application, record the 90 seconds above in your own voice.
 
 Still to do by a person: record that, and watch somebody from outside connect their own
-app with [quickstart.md](quickstart.md). [usability-test.md](usability-test.md) has the form.
+app with [quickstart.md](../guides/quickstart.md). [usability-test.md](usability-test.md) has the form.

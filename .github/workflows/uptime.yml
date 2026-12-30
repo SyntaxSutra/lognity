@@ -1,6 +1,6 @@
 # Asks the live site whether it is well. When it is not, this run fails and GitHub sends an
 # email to the owner. Every two hours, because a private repository has limited free minutes.
-# For an alert within a minute, use an uptime service as docs/deploy.md says.
+# For an alert within a minute, use an uptime service as docs/guides/deploy.md says.
 name: Is it up
 on:
   schedule: [{ cron: "17 */2 * * *" }]
