@@ -235,14 +235,14 @@ function Crash() {
     <section
       data-tour="crash"
       aria-labelledby="crash"
-      className="relative overflow-hidden rounded-lg bg-pine p-4 text-birch sm:p-7"
+      className="relative overflow-hidden rounded-lg bg-pine p-4 text-birch sm:p-5"
     >
       <div
         aria-hidden
         className="absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_38%,#1d6149,transparent_75%)]"
       />
       <div className="relative flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h2 id="crash" className="text-2xl font-semibold sm:text-3xl">
+        <h2 id="crash" className="text-xl font-semibold sm:text-2xl">
           Kill the server. It still pays once.
         </h2>
         <Link

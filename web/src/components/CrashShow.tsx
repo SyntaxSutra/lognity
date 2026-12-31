@@ -70,18 +70,19 @@ export function CrashShow({
     <div data-crash={live ? "live" : "drawing"} data-beat={beat} className="relative">
       <div
         data-3d={solid ? "ready" : "flat"}
-        className={`relative ${compact ? "h-52 sm:h-64" : "h-[clamp(8.5rem,calc(100svh-34.5rem),13rem)] sm:h-[clamp(10rem,calc(100svh-32.5rem),23rem)]" /* the red button stays in sight */}`}
+        className={`relative ${compact ? "h-28 sm:h-36" : "h-[clamp(8.5rem,calc(100svh-34.5rem),13rem)] sm:h-[clamp(10rem,calc(100svh-32.5rem),23rem)]" /* the red button stays in sight */}`}
       >
         <div ref={host} aria-hidden className={`absolute inset-0 ${solid ? "anim-fade" : "opacity-0"}`} />
         {!solid && (
           <div aria-hidden className="absolute inset-0 grid grid-cols-2 items-center">
-            <Flat beat={beat} coins={paid[0]} bad={paid[0] > 1} />
-            <Flat beat={beat} coins={paid[1]} log />
+            <Flat small={compact} beat={beat} coins={paid[0]} bad={paid[0] > 1} />
+            <Flat small={compact} beat={beat} coins={paid[1]} log />
           </div>
         )}
       </div>
       <div className="relative grid grid-cols-2 gap-px overflow-hidden rounded-lg bg-birch/15">
         <Lane
+          small={compact}
           name="Without Lognity"
           text={failed ? "The test did not finish" : CARELESS[beat]!}
           line={beat >= 2 ? "no log" : ""}
@@ -91,6 +92,7 @@ export function CrashShow({
           dead={beat === 4}
         />
         <Lane
+          small={compact}
           name="With Lognity"
           text={failed ? "The test did not finish" : LOGNITY[beat]!}
           line={
@@ -107,12 +109,12 @@ export function CrashShow({
       <p className="sr-only" role="status">
         {says}
       </p>
-      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className={`flex flex-wrap items-center gap-x-6 gap-y-3 ${compact ? "mt-4" : "mt-5"}`}>
         <button
           type="button"
           disabled={running || !!off}
           onClick={() => void start()}
-          className={`flex h-13 items-center justify-center gap-2.5 rounded-lg bg-[#c9302a] px-7 text-lg font-semibold text-white outline-offset-4 transition hover:bg-[#b3261e] focus-visible:outline-birch active:scale-[0.97] disabled:cursor-default max-sm:w-full ${running ? "" : off ? "opacity-50" : beat === 0 ? "kill-glow" : ""}`}
+          className={`flex items-center justify-center gap-2.5 rounded-lg bg-[#c9302a] ${compact ? "h-11 px-5" : "h-13 px-7 text-lg"} font-semibold text-white outline-offset-4 transition hover:bg-[#b3261e] focus-visible:outline-birch active:scale-[0.97] disabled:cursor-default max-sm:w-full ${running ? "" : off ? "opacity-50" : beat === 0 ? "kill-glow" : ""}`}
         >
           {over ? (
             <RotateCcw className="size-5" aria-hidden />
@@ -158,6 +160,7 @@ export function CrashShow({
 }
 
 function Lane({
+  small,
   name,
   text,
   line,
@@ -166,6 +169,7 @@ function Lane({
   good,
   dead,
 }: {
+  small: boolean;
   name: string;
   text: string;
   line: string;
@@ -175,24 +179,30 @@ function Lane({
   dead: boolean;
 }) {
   const Icon: LucideIcon = good ? CircleCheck : CircleX;
+  const size = small ? "sm:text-2xl" : "mt-1 sm:text-3xl";
   return (
     <div
-      className={`p-4 transition-colors duration-500 sm:px-6 sm:py-5 ${over ? (good ? "bg-[#14593f]" : "bg-[#7d1f19]") : dead ? "bg-[#3a1512]" : "bg-pine-deep"}`}
+      className={`transition-colors duration-500 ${small ? "p-3 sm:px-5" : "p-4 sm:px-6 sm:py-5"} ${over ? (good ? "bg-[#14593f]" : "bg-[#7d1f19]") : dead ? "bg-[#3a1512]" : "bg-pine-deep"}`}
     >
       <h2 className="font-sans! text-sm font-semibold text-birch/85">{name}</h2>
       {over ? (
-        <p className="display anim-pop mt-1 flex origin-left items-center gap-2 text-xl leading-tight font-semibold text-white sm:text-3xl">
-          <Icon className="size-5 shrink-0 max-sm:hidden sm:size-7" aria-hidden />
+        <p
+          className={`display anim-pop flex origin-left items-center gap-2 text-xl leading-tight font-semibold text-white ${size}`}
+        >
+          <Icon className={`shrink-0 max-sm:hidden ${small ? "size-5" : "size-7"}`} aria-hidden />
           <span>
             1 request, <span className="whitespace-nowrap">{plural(count)}</span>
           </span>
         </p>
       ) : (
-        <p className="display mt-1 text-xl leading-tight font-semibold text-birch tabular-nums sm:text-3xl">
+        <p className={`display text-xl leading-tight font-semibold text-birch tabular-nums ${size}`}>
           {plural(count)}
         </p>
       )}
-      <p key={text} className="anim-rise mt-2 min-h-10 text-sm text-birch/90 sm:min-h-5 sm:text-base">
+      <p
+        key={text}
+        className={`anim-rise min-h-10 text-sm text-birch/90 sm:min-h-5 ${small ? "mt-1" : "mt-2 sm:text-base"}`}
+      >
         {text}
       </p>
       <p className="mt-1 min-h-4 font-mono text-xs text-birch/75">{line}</p>
@@ -201,19 +211,31 @@ function Lane({
 }
 
 // Where a browser cannot show 3D.
-const Flat = ({ beat, coins, bad, log }: { beat: number; coins: number; bad?: boolean; log?: boolean }) => (
-  <div className="flex flex-col items-center gap-5">
+const Flat = ({
+  small,
+  beat,
+  coins,
+  bad,
+  log,
+}: {
+  small: boolean;
+  beat: number;
+  coins: number;
+  bad?: boolean;
+  log?: boolean;
+}) => (
+  <div className={`flex items-center ${small ? "justify-center gap-4" : "flex-col gap-5"}`}>
     <span
-      className={`relative grid size-24 place-items-center rounded-lg border-2 transition-all duration-500 sm:size-28 ${beat === 4 ? "translate-y-2 rotate-12 border-[#ff7a70] bg-[#3a1512] text-[#ff9c94]" : "border-birch/50 bg-pine text-birch"}`}
+      className={`relative grid place-items-center rounded-lg border-2 transition-all duration-500 ${small ? "size-16" : "size-24 sm:size-28"} ${beat === 4 ? "translate-y-2 rotate-12 border-[#ff7a70] bg-[#3a1512] text-[#ff9c94]" : "border-birch/50 bg-pine text-birch"}`}
     >
-      <Server className="size-11" />
+      <Server className={small ? "size-8" : "size-11"} />
       {log && beat >= 2 && (
         <span className="absolute -right-3 -bottom-3 rounded-sm bg-birch px-1.5 font-mono text-xs text-pine">
           log
         </span>
       )}
     </span>
-    <span className="flex h-9 gap-2">
+    <span className={`flex h-9 gap-2 ${small ? "w-20 max-sm:w-9 max-sm:gap-0 max-sm:-space-x-6" : ""}`}>
       {Array.from({ length: coins }, (_, i) => (
         <span
           key={i}
