@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { ApiError, sendJob } from "./api";
+import { ApiError, businessHeader, openBusiness, sendJob, showBusiness } from "./api";
 import { bytes, duration, explain, parseAmount, shortKey, startOfDay, lastDays } from "./format";
 import { sender } from "./plain";
 
@@ -84,4 +84,17 @@ it("reads who sent a refund from its key", () => {
 it("lists the last days over the end of a month and a year", () => {
   expect(lastDays(3, new Date(2027, 0, 1, 23, 59))).toEqual(["2026-12-30", "2026-12-31", "2027-01-01"]);
   expect(lastDays(2, new Date(2028, 2, 1, 0, 0))).toEqual(["2028-02-29", "2028-03-01"]);
+});
+
+it("saves the business that somebody chose, not the one that a tab happens to show", () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => saved.get(k) ?? null,
+    setItem: (k: string, v: string) => saved.set(k, v),
+  });
+  vi.stubGlobal("window", { location: { assign: vi.fn() } });
+  openBusiness(7); // chosen in one tab
+  showBusiness(3); // drawn again in another
+  expect(saved.get("business")).toBe("7");
+  expect(businessHeader()).toEqual({ "lognity-business": "3" });
 });

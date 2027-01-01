@@ -194,7 +194,6 @@ let business: number | null = null;
 const SAVED = "business";
 export function showBusiness(id: number): void {
   business = id;
-  localStorage.setItem(SAVED, String(id));
 }
 export const businessHeader = (): Record<string, string> => {
   const id = business ?? (typeof localStorage === "undefined" ? null : localStorage.getItem(SAVED));
@@ -203,6 +202,9 @@ export const businessHeader = (): Record<string, string> => {
 // A full reload, so that nothing of the old business stays on screen or in memory.
 export function openBusiness(id: number, path = "/app"): void {
   showBusiness(id);
+  // Only a choice is saved, for the next page that opens. Saving what a tab happens to show
+  // would undo what somebody has just chosen in another tab.
+  localStorage.setItem(SAVED, String(id));
   window.location.assign(path);
 }
 
