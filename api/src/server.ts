@@ -4,6 +4,7 @@ import { Copier } from "./copier.js";
 import { createPool, databaseReady, migrate } from "./db.js";
 import { deleteAccount, describe } from "./delete-account.js";
 import { EngineClient, ProviderClient } from "./engine.js";
+import { listen } from "./listen.js";
 import { LiveUpdates } from "./live.js";
 import { Mailer, smtp } from "./mail.js";
 import { Monitor } from "./monitor.js";
@@ -82,9 +83,8 @@ const app = createApp(
 const webhooks = new WebhookSender(pool, master, config.localWebhooks, live.notify);
 webhooks.start();
 const stopTidying = tidyOften(pool);
-const server = app.listen(config.port, () =>
-  console.log(`API on http://localhost:${config.port} demo=${config.demoMode}`),
-);
+const server = listen(app, config.port);
+server.once("listening", () => console.log(`API on http://localhost:${config.port} demo=${config.demoMode}`));
 
 for (const signal of ["SIGINT", "SIGTERM"] as const)
   process.once(signal, async () => {
