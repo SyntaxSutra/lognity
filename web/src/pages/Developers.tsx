@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Code, CodeTabs } from "../components/Code";
 import { samples } from "../lib/samples";
-import { API_AT, SHOWCASE } from "../lib/site";
+import { API_AT, DASHBOARD, SHOWCASE } from "../lib/site";
 import { SiteFooter, SiteHeader } from "./Landing";
 
 const C = ({ children }: { children: ReactNode }) => (
@@ -30,12 +30,26 @@ export function Developers() {
 
         <Step n={1} title="Get a key">
           <p>
-            An admin opens{" "}
-            <Link to="/app/connect" className="font-medium text-accent-ink underline">
-              Connect
-            </Link>{" "}
-            and presses <b className="text-ink">Make my key</b>. Keep the key on your server, never in a web
-            page or an app on a phone.
+            {DASHBOARD ? (
+              <>
+                <a href={`${DASHBOARD}/signup`} className="font-medium text-accent-ink underline">
+                  Create an account
+                </a>{" "}
+                with GitHub. It is a free test server, so use made-up orders. Then open{" "}
+                <a href={`${DASHBOARD}/app/connect`} className="font-medium text-accent-ink underline">
+                  Connect
+                </a>
+              </>
+            ) : (
+              <>
+                An admin opens{" "}
+                <Link to="/app/connect" className="font-medium text-accent-ink underline">
+                  Connect
+                </Link>
+              </>
+            )}{" "}
+            and {DASHBOARD ? "press" : "presses"} <b className="text-ink">Make my key</b>. Keep the key on
+            your server, never in a web page or an app on a phone.
           </p>
         </Step>
 
@@ -150,12 +164,15 @@ export function Developers() {
           />
           <p>
             For every other language there is{" "}
-            {SHOWCASE ? (
+            {SHOWCASE && !DASHBOARD ? (
               <>
                 an OpenAPI file, which your own Lognity serves at <C>/v1/openapi.json</C>
               </>
             ) : (
-              <a href="/v1/openapi.json" className="font-medium text-accent-ink underline">
+              <a
+                href={`${DASHBOARD ?? ""}/v1/openapi.json`}
+                className="font-medium text-accent-ink underline"
+              >
                 openapi.json
               </a>
             )}

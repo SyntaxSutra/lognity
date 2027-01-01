@@ -1,5 +1,5 @@
-import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router";
+import { lazy, Suspense, useEffect } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router";
 import { SHOWCASE } from "./lib/site";
 import { Claim } from "./pages/Claim";
 
@@ -16,28 +16,49 @@ const Privacy = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Pri
 const Terms = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Terms })));
 const Reset = lazy(() => import("./pages/Login").then((m) => ({ default: m.Reset })));
 
-export const App = () => (
-  <Suspense fallback={null}>
-    <Routes>
-      <Route path="/" element={<Landing />} />
-      <Route path="/developers" element={<Developers />} />
-      <Route path="/shop" element={<Shop />} />
-      <Route path="/privacy" element={<Privacy />} />
-      <Route path="/terms" element={<Terms />} />
-      {SHOWCASE ? (
-        ["/app/*", "/login", "/signup"].map((path) => <Route key={path} path={path} element={<Showcase />} />)
-      ) : (
-        <>
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Login isNew />} />
-          <Route path="/join" element={<Join />} />
-          <Route path="/forgot" element={<Forgot />} />
-          <Route path="/reset" element={<Reset />} />
-          <Route path="/r/:token" element={<Claim />} />
-          <Route path="/app/*" element={<Dashboard />} />
-        </>
-      )}
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
-  </Suspense>
-);
+// The name in the browser's tab and history. Every other page keeps the one from index.html.
+const TITLES: Record<string, string> = {
+  "/shop": "Lognity in a shop",
+  "/developers": "Quick start for developers, Lognity",
+  "/privacy": "Privacy, Lognity",
+  "/terms": "Terms, Lognity",
+  ...(SHOWCASE && { "/app": "See Lognity work" }),
+};
+const first = document.title;
+function useTitle() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    document.title = TITLES[pathname] ?? first;
+  }, [pathname]);
+}
+
+export function App() {
+  useTitle();
+  return (
+    <Suspense fallback={null}>
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="/developers" element={<Developers />} />
+        <Route path="/shop" element={<Shop />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
+        {SHOWCASE ? (
+          ["/app/*", "/login", "/signup"].map((path) => (
+            <Route key={path} path={path} element={<Showcase />} />
+          ))
+        ) : (
+          <>
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Login isNew />} />
+            <Route path="/join" element={<Join />} />
+            <Route path="/forgot" element={<Forgot />} />
+            <Route path="/reset" element={<Reset />} />
+            <Route path="/r/:token" element={<Claim />} />
+            <Route path="/app/*" element={<Dashboard />} />
+          </>
+        )}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
+  );
+}

@@ -1,4 +1,5 @@
 import { Code } from "../components/Code";
+import { CODE_AT, DASHBOARD } from "../lib/site";
 import { SiteFooter, SiteHeader } from "./Landing";
 
 // Stands where the dashboard would be, on a website that has no server behind it.
@@ -24,14 +25,31 @@ export function Showcase() {
           <source src="/how-to.mp4" type="video/mp4" />
         </video>
         <h2 className="mt-14 text-3xl font-semibold">Use it yourself</h2>
-        <p className="mt-3 mb-5 max-w-[60ch] text-soft">
-          This address is only the website. The dashboard needs the engine, which keeps its log on a disk, so
-          it runs on your own computer or server. With Docker installed, get the code and run this in its
-          folder:
+        {DASHBOARD && (
+          <>
+            <p className="mt-3 max-w-[60ch] text-soft">
+              Create an account with GitHub, name your business, and send a first refund. It costs nothing,
+              and only play money moves. Use made-up orders, because this is a test server.
+            </p>
+            <a
+              href={`${DASHBOARD}/signup`}
+              className="mt-5 inline-flex h-12 items-center rounded-lg bg-accent-fill px-6 font-semibold text-white hover:brightness-110"
+            >
+              Create account
+            </a>
+          </>
+        )}
+        <h3 className="mt-10 text-xl font-semibold">Or on your own computer</h3>
+        <p className="mt-2 mb-5 max-w-[60ch] text-soft">
+          With Git and Docker installed, this gets{" "}
+          <a href={CODE_AT} className="font-medium text-accent-ink underline">
+            the code
+          </a>{" "}
+          and starts everything:
         </p>
         <Code
           title="Terminal"
-          code={"docker compose up\n\n# the first start takes a few minutes, then open http://localhost:8080"}
+          code={`git clone ${CODE_AT}.git\ncd lognity\ndocker compose up\n\n# the first start takes a few minutes, then open http://localhost:8080`}
         />
         <p className="mt-4 text-sm text-muted">Test mode only. Lognity never holds money or card details.</p>
       </main>

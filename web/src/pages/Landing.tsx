@@ -8,13 +8,14 @@ import { Protection } from "../components/Protection";
 import { Walk } from "../components/Walk";
 import { publicCrash } from "../lib/crash";
 import { samples } from "../lib/samples";
-import { API_AT, DASHBOARD, SHOWCASE } from "../lib/site";
+import { API_AT, CODE_AT, DASHBOARD, SHOWCASE } from "../lib/site";
 import { usePublicCrashIsLive } from "../lib/use-crash";
 
 const wrap = "mx-auto w-full max-w-6xl px-5 sm:px-8";
 
 export function SiteHeader({ dark = false }: { dark?: boolean }) {
   const link = `rounded-md px-3 py-2 text-sm font-medium ${dark ? "text-birch/85 hover:text-birch" : "text-soft hover:text-ink"}`;
+  const main = `ml-1 rounded-md px-4 py-2 text-sm font-semibold whitespace-nowrap ${dark ? "bg-birch text-pine hover:bg-white" : "bg-accent-fill text-white hover:brightness-110"}`;
   return (
     <header className={`${wrap} relative z-10 flex h-20 items-center justify-between`}>
       <Link to="/">
@@ -33,16 +34,27 @@ export function SiteHeader({ dark = false }: { dark?: boolean }) {
           Developers
         </Link>
         {DASHBOARD && (
-          <a href={`${DASHBOARD}/app`} className={`${link} whitespace-nowrap`}>
-            Log in
-          </a>
+          <Link to="/app" className={`${link} max-lg:hidden`}>
+            See it work
+          </Link>
         )}
-        <Link
-          to="/app"
-          className={`ml-1 rounded-md px-4 py-2 text-sm font-semibold whitespace-nowrap ${dark ? "bg-birch text-pine hover:bg-white" : "bg-accent-fill text-white hover:brightness-110"}`}
-        >
-          {SHOWCASE ? "See it work" : "Open dashboard"}
-        </Link>
+        <a href={CODE_AT} className={`${link} max-md:hidden`}>
+          Code
+        </a>
+        {DASHBOARD ? (
+          <>
+            <a href={`${DASHBOARD}/app`} className={`${link} whitespace-nowrap max-[22rem]:hidden`}>
+              Log in
+            </a>
+            <a href={`${DASHBOARD}/signup`} className={main}>
+              Create account
+            </a>
+          </>
+        ) : (
+          <Link to="/app" className={main}>
+            {SHOWCASE ? "See it work" : "Open dashboard"}
+          </Link>
+        )}
       </nav>
     </header>
   );
@@ -51,7 +63,7 @@ export const SiteFooter = () => (
   <footer className="bg-pine-deep py-10 text-sm text-birch/75">
     <div className={`${wrap} flex flex-wrap items-center justify-between gap-6`}>
       <Logo light />
-      <nav aria-label="Footer" className="flex flex-wrap gap-6">
+      <nav aria-label="Footer" className="-my-2 flex flex-wrap gap-x-6 *:py-2">
         <Link to="/shop" className="hover:text-birch">
           In a shop
         </Link>
@@ -72,6 +84,9 @@ export const SiteFooter = () => (
             </Link>
           </>
         )}
+        <a href={CODE_AT} className="hover:text-birch">
+          Code on GitHub
+        </a>
         <Link to="/privacy" className="hover:text-birch">
           Privacy
         </Link>
@@ -147,6 +162,37 @@ export function Landing() {
         </div>
       </section>
 
+      <section className="later bg-raised">
+        <div className={`${wrap} grid gap-12 py-20 lg:grid-cols-[1fr_1.6fr] lg:py-28`}>
+          <div>
+            <h2 className="text-4xl leading-[1.02] font-bold tracking-[-0.035em] sm:text-5xl">
+              Who needs this
+            </h2>
+            <p className="mt-5 max-w-[40ch] text-lg leading-relaxed text-soft">
+              Developers whose app does something that must not happen twice. The app gives each action a
+              name, such as the number of the return, and Lognity does one name once.{" "}
+            </p>
+          </div>
+          <dl className="divide-y divide-line border-y border-line">
+            <Feature name="Online shops">
+              A customer presses <i>Refund</i> three times on a slow phone. One refund leaves the bank.
+            </Feature>
+            <Feature name="Schools and clubs">
+              The fee page freezes, and a parent pays again. It is the same fee, so it is taken once.
+            </Feature>
+            <Feature name="Food and delivery">
+              The kitchen's system does not answer. The order is sent again, and cooked once.
+            </Feature>
+            <Feature name="Booking and support">
+              A reminder is retried after a fault. The customer gets one message, not five.
+            </Feature>
+            <Feature name="People who learn this">
+              Crash it at nine exact moments and read each step. All the code is open.
+            </Feature>
+          </dl>
+        </div>
+      </section>
+
       <section id="how" className={`later ${wrap} scroll-mt-6 pb-20 lg:pb-28`}>
         <h2 className="text-4xl leading-[1.02] font-bold tracking-[-0.035em] sm:text-5xl">
           Follow one refund
@@ -219,6 +265,35 @@ export function Landing() {
         </div>
       </section>
 
+      <section className={`later reveal ${wrap} grid gap-10 pt-20 lg:grid-cols-[1fr_1.6fr] lg:pt-28`}>
+        <h2 className="text-4xl leading-[1.02] font-bold tracking-[-0.035em] sm:text-5xl">How it is built</h2>
+        <div className="space-y-4 text-lg leading-relaxed text-soft">
+          <p>
+            An engine in C++17 writes each step to its own log on disk before it acts. A Node and TypeScript
+            API keeps a copy in PostgreSQL for searching, and React shows it.
+          </p>
+          <p>
+            Every change runs unit, API, browser and crash tests, with two checkers for memory and thread
+            mistakes. One test takes the protection away and must fail.
+          </p>
+          <p className="flex flex-wrap gap-x-8 gap-y-3 pt-2">
+            {[
+              ["Read the code", ""],
+              ["How the log works", "/blob/main/docs/design/design.md"],
+              ["What it cannot do", "#limits"],
+            ].map(([name, path]) => (
+              <a
+                key={name}
+                href={CODE_AT + path}
+                className="inline-flex items-center gap-1.5 border-b-2 border-accent pb-0.5 font-semibold text-ink hover:border-ink"
+              >
+                {name} <ArrowUpRight className="size-5" aria-hidden />
+              </a>
+            ))}
+          </p>
+        </div>
+      </section>
+
       <section className={`later reveal ${wrap} py-20 lg:py-28`}>
         <h2 className="text-4xl font-bold tracking-[-0.035em] sm:text-5xl">Fair questions</h2>
         <div className="mt-10 max-w-3xl divide-y divide-line border-y border-line">
@@ -232,8 +307,8 @@ export function Landing() {
             unclear answer. The payment company has to honour that name. Most large ones support this.
           </Question>
           <Question q="Where does my data live?">
-            On your own server. Lognity runs there, and nothing is sent anywhere except the webhooks you set
-            up.
+            On the server where your account is. You can try it on ours with made-up orders, or run it on your
+            own. Nothing is sent anywhere except the webhooks you set up.
           </Question>
           <Question q="Does it store card numbers?">
             No. It knows the order, the amount, the reason and your payment company's reference.
